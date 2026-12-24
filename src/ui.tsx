@@ -2,6 +2,9 @@ import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } fr
 import { X, Check, ChevronDown } from 'lucide-react'
 import { scoringLabel, scoringName, scoringText } from './elo'
 import { displayName } from './policy'
+import { EloNumber, type useTournamentElo } from './EloMotion'
+import { PlayerStats } from './PlayerStats.tsx'
+import type { Change } from './eloChanges'
 import type { Branding, Session, State, Tournament, Player, Match, RankingRow, ScoreChange, ScoringMode } from './types'
 
 export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
@@ -16,6 +19,7 @@ export function shortName(name: string) {
   return parts.length === 1 ? name : parts[0] + ' ' + parts.at(-1)![0] + '.'
 }
 interface AppData {
+  elo: ReturnType<typeof useTournamentElo>
   branding: Branding
   data: State
   session: Session
@@ -90,9 +94,11 @@ export function Confirm({title, text, label, action, danger = false}:{title:stri
   </Dialog>
 }
 
-export function RankingTable({rows, expanded = false, method = 'elo'}: {
-  rows: RankingRow[], expanded?:boolean, method?:ScoringMode
+export function RankingTable({rows, expanded = false, method = 'elo',tournamentId,changes}: {
+  rows: RankingRow[], expanded?:boolean, method?:ScoringMode, tournamentId?:string, changes?:Map<string,Change>
 }) {
+  const {players,show,elo} = useApp()
+  const motion = changes ?? elo?.changes
   const showDiff = expanded && method !== 'goalDifference'
   const showRate = expanded && method !== 'winRate'
   return <div className="table-scroll">
@@ -105,18 +111,23 @@ export function RankingTable({rows, expanded = false, method = 'elo'}: {
         <th title={scoringName(method)}>{scoringLabel(method)}</th>
       </tr></thead>
       <tbody>{rows.map(row => {
+        const player = players.get(row.id)!
         const diff = showDiff && scoringText(row,'goalDifference')
         const rate = showRate && scoringText(row,'winRate')
         return <tr key={row.id}>
           <td><span className={'rank rank-' + (row.played ? row.rank : 'none')}>{row.played ? row.rank : '–'}</span></td>
-          <td><Person id={row.id} size={32}/>
+          <td><button className="ranking-profile" type="button" aria-haspopup="dialog"
+            aria-label={'Statistik von '+displayName(player)} title="Spielerstatistik"
+            onClick={()=>show(<PlayerStats player={player} tournamentId={tournamentId}/>)}>
+            <Person id={row.id} size={32}/>
+          </button>
             {expanded && <span className="mobile-stats">{row.goalsFor}:{row.goalsAgainst}{showDiff && ' ('+diff+')'}{showRate && ' · '+rate}</span>}
           </td>
           <td>{row.played}</td><td>{row.wins}</td><td>{row.losses}</td>
           {expanded && <td>{row.goalsFor}:{row.goalsAgainst}</td>}
           {showDiff && <td>{diff}</td>}
           {showRate && <td>{rate}</td>}
-          <td>{scoringText(row,method)}</td>
+          <td>{method==='elo' ? <EloNumber value={row.rating} change={motion?.get(row.id)}/> : scoringText(row,method)}</td>
         </tr>
       })}</tbody>
     </table>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, ChevronRight, ListOrdered, Maximize, Minimize, Pause, Play, Swords, Trophy, Users, VideoOff, WifiOff, X } from 'lucide-react'
 import { DashboardPhoto } from './DashboardPhoto'
 import { Dismissible } from './Dismissible'
+import { EloNumber, signed } from './EloMotion'
 import { useFeed } from './Camera.tsx'
 import { AppearanceButton } from './appearance'
 import { classicWinner, groupTable, stageName } from './classic'
@@ -149,12 +150,16 @@ function useRowMotion<T extends HTMLElement>(items:unknown[], page=0, capacity=0
   return list
 }
 
-function Team({ids,compact=true}: {ids:string[],compact?:boolean}) {
-  const {players} = useApp()
+function Team({ids,compact=true,showElo=false}: {ids:string[],compact?:boolean,showElo?:boolean}) {
+  const {players,elo} = useApp()
   return <div className="tv-team">{ids.map(id=>{
     const player = players.get(id)!
     const name = displayName(player)
-    return <span key={id} title={name}><Avatar player={player}/><b>{compact && ids.length > 1 ? shortName(name) : name}</b></span>
+    const change = showElo && elo?.changes.get(id)
+    const delta = change && signed(change.to-change.from)
+    return <span key={id} title={name}><Avatar player={player}/><b>{compact && ids.length > 1 ? shortName(name) : name}</b>
+      {delta && <small className="elo-badge" data-delta={delta} aria-label={elo?.label+' '+delta}>{delta}</small>}
+    </span>
   })}</div>
 }
 
@@ -207,6 +212,7 @@ function useNewResult(matches:Match[]) {
 }
 
 function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[],pending:Match[],offline:boolean}) {
+  const {elo} = useApp()
   const [viewing,setViewing] = useState(!document.hidden)
   const [photo,setPhoto] = useState(false)
   useEffect(()=>{
@@ -225,12 +231,13 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
   const schedule = featured && !t.classic ? t.rounds.find(r=>r.matches.includes(featured))!.matches : matches
   const match = result ?? (!live ? last : undefined)
   const compact = featured && !result
+  const showElo = !!result && elo?.matches.length===1 && elo.matches[0].id===result.id
   const score = match?.score && <>
-    <div className="tv-scorelabel">{(result || compact) && <CheckCircle2 size={17}/>}{result?'Spiel beendet':'Letztes Ergebnis'}</div>
+    <div className="tv-scorelabel">{(result || compact) && <CheckCircle2 size={17}/>}{result?'Spiel beendet':'Letztes Ergebnis'}{showElo && ' · '+elo.label}</div>
     <div className="tv-versus">
-      {compact ? <SideName ids={match.a}/> : <Team ids={match.a}/>}
+      {compact ? <SideName ids={match.a}/> : <Team ids={match.a} showElo={showElo}/>}
       <strong className="tv-score"><b className={match.score[0]===5?'winner':''}>{match.score[0]}</b>:<b className={match.score[1]===5?'winner':''}>{match.score[1]}</b></strong>
-      {compact ? <SideName ids={match.b}/> : <Team ids={match.b}/>}
+      {compact ? <SideName ids={match.b}/> : <Team ids={match.b} showElo={showElo}/>}
     </div>
   </>
   return <>
@@ -302,7 +309,7 @@ function useRankChanges(tables:{ids:string[],rank:number,played:number}[][]) {
 }
 
 function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
-  const {players,data} = useApp()
+  const {players,data,elo} = useApp()
   const groups = t.rounds.length === 1 ? t.classic?.groups : undefined
   const teams = !!groups && t.classic?.format !== 'single'
   const method = t.scoring?.mode ?? 'elo'
@@ -376,7 +383,7 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
             <td>{row.played}</td>
             {groups ? <><td>{row.goalsFor}:{row.goalsAgainst}</td><td>{diff>0 && '+'}{diff}</td></> :
               <><td>{row.wins}</td><td>{row.losses}</td></>}
-            <td>{row.text}</td>
+            <td>{!groups && method==='elo' ? <EloNumber value={row.value} change={elo?.changes.get(row.ids[0])}/> : row.text}</td>
           </tr>
         })}</tbody>
       </table> : <p className="tv-empty">Noch keine Teilnehmer</p>}

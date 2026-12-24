@@ -112,6 +112,13 @@ Nur die Hauptleitung und Personen mit eingeschaltetem **Admin**-Schalter können
 2. Der QR-Code erscheint automatisch mit dem Kickerboard-Symbol und dem gespeicherten Spitznamen. Fehlt der Spitzname, steht dort der Benutzername. Kickerboard erzeugt den Code lokal ohne externen Dienst.
 3. Prüfe für Handys die [Netzwerkadresse](#server-starten-und-adresse-wählen). Bei HTTPS muss das Handy vor dem ersten Scan dem [Zertifikat vertrauen](#einmalig-das-lokale-zertifikat-einrichten). Lass die Person den Code scannen und den Link öffnen. Mit **QR-Code speichern** erhältst du eine PNG-Datei, mit **Kopieren** den Link.
 
+**Willkommensseite.** Beim ersten Öffnen des QR-Codes oder des kopierten Links begrüßt dich die App mit dem Seitentitel und deinem Namen. Der Server merkt sich die Begrüßung einmal pro Spielerprofil, auch bei einem Gerätewechsel oder Ersatzlink. Über **Mein Profil → Willkommensseite** kannst du sie jederzeit wieder öffnen.
+
+- Mit **Profil bearbeiten** änderst du dein Profilbild und legst einen Spitznamen fest. Nach dem Speichern kehrst du zur Begrüßung zurück.
+- **Offene Turniere** zeigt laufende und geplante Turniere mit offener Anmeldung. Erst mit **Mitspielen** trittst du dem ausgewählten Turnier bei und öffnest seinen Spielplan. Der Scan allein meldet dich zu keinem Turnier an.
+- Bei einer bestehenden Teilnahme siehst du deine nächste Partie und wie viele Spiele noch vor dir liegen. Bei mehreren laufenden Turnieren kannst du oben im Bild wechseln. **Zum Turnier** öffnet den Spielplan.
+- Weiter unten erklärt **So spielst du mit** die Ergebniseingabe, Spielaufrufe und Pausen sowie die Statistik, Galerie und das Gästebuch.
+
 Pro Profil gilt jeweils ein Link. Er lässt sich bis zum Ablauf auf dem Server mehrfach verwenden. Über **QR-Code anzeigen** rufst du den Code erneut auf.
 
 - **Link ersetzen** → Gültigkeitsdauer wählen → **Neuen Link erstellen**. Der alte Link und sein QR-Code werden sofort ungültig.
@@ -442,6 +449,20 @@ Bleibt es nach diesen Kriterien beim Gleichstand, teilen sich die Spieler den Ra
 **Gesamt-Elo** gilt für die ewige Rangliste, die turnierübergreifenden Jahres-, Einzel- und Doppelwertungen sowie die Spielerprofile. Du findest es unter **Ranglisten → Alle Turniere → Gesamt-Elo** und über das Zahnrad in den **Einstellungen**. Jedes Ergebnis aus einem eigenen Turnier zählt sofort, auch wenn dort beispielsweise klassische Punkte gelten. Korrekturen und Löschungen fließen automatisch ein. Andere geöffnete Geräte prüfen den Spielstand alle zwei Sekunden. Der Beispielcup bleibt ausgenommen.
 
 Neue Turniere übernehmen bei der Erstellung eine Kopie der aktuellen Elo-Parameter. Jede Turnierwertung bleibt danach unabhängig. Beim Update behalten ältere Turniere ihre bisherigen Werte. Auch beim Einlesen einer älteren Sicherung gelten für die darin enthaltenen Turniere die Elo-Parameter dieser Sicherung.
+
+### Elo-Änderungen nach dem Spiel
+
+Nach einem neuen Ergebnis siehst du kurz die aktualisierten Elo-Werte der Beteiligten und ihre Veränderung mit Vorzeichen. In der Turnieransicht und im Dashboard gilt dafür das **Turnier-Elo**. Bei einer anderen Turnierwertung zeigt die Ergebnismeldung stattdessen das **Gesamt-Elo**. Die Turniertabelle behält ihre eigene Wertung. Im Beispielturnier gibt es keine Änderung am Gesamt-Elo.
+
+Die Differenz ergibt sich aus den gerundeten Werten vor und nach der Neuberechnung. Treffen mehrere Ergebnisse zwischen zwei Aktualisierungen ein, zeigt die Tabelle die gemeinsame Änderung. Beim Öffnen der Seite, beim Wechsel des Filters oder bei Korrekturen erscheint keine neue Spielmeldung. Bei reduzierter Bewegung im Betriebssystem siehst du die Werte direkt.
+
+### Spielerstatistik
+
+Öffne **Spieler → Statistik**, tippe in der Rangliste auf einen Namen oder wähle **Mein Profil → Meine Statistik**. Die Statistik ist für alle sichtbar. Das Profil selbst kann weiterhin nur die berechtigte Person bearbeiten.
+
+- Wähle die Gesamtbilanz oder ein einzelnes Turnier. Die Platzierung und der Wert oben richten sich nach der gewählten Wertung. Die Gesamtbilanz verwendet immer Elo und lässt das Beispielturnier aus.
+- Du siehst Spiele, Siege, Niederlagen, Teamtore, Siegquote und die aktuelle Serie. Die letzten fünf Ergebnisse stehen aus deiner Sicht von links nach rechts, das neueste rechts. Fehlt bei älteren Ergebnissen die Spielzeit, gilt die Reihenfolge nach Rundendatum und Spielplan.
+- Die Aufteilung in Einzel und Doppel richtet sich nach deiner eigenen Seite. Im Doppel zählen die Teamtore. **Häufigstes Doppel** zeigt den Partner mit den meisten gemeinsamen Spielen und eure Siege.
 
 ### Filter und Elo-Berechnung
 

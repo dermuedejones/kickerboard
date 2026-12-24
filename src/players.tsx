@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
+import { Camera, ChartNoAxesColumn, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, Trophy, UserPlus } from 'lucide-react'
 import { Actions, Avatar, Confirm, Dialog, Empty, games, linkTo, replace, Selector, uid, useApp } from './ui'
 import { demoId, realTournaments, today } from './seed'
 import { rankings, scoringName } from './elo'
@@ -9,6 +9,8 @@ import type { Classic, Player, Tournament, TournamentScoring } from './types'
 import { displayName, nameTaken, normalized } from './policy'
 import { Access, AdminLink, Approvals, Logout, RedeemAdminLink } from './account'
 import { PlayerLink } from './PlayerLink'
+import { PlayerStats } from './PlayerStats.tsx'
+import { TournamentWelcome } from './TournamentWelcome'
 import { queueDefaults } from './schedule'
 import { Artwork, QueueFields, Registration, validQueue, minimum } from './planning'
 import { DrawEditor } from './rounds'
@@ -29,7 +31,7 @@ async function playerPhoto(file: File) {
 
 const same = (name:string, other:string) => normalized(name) === normalized(other)
 
-export function PlayerEditor({player,register}: {player?:Player,register?:Tournament}) {
+export function PlayerEditor({player,register,backToWelcome}: {player?:Player,register?:Tournament,backToWelcome?:()=>void}) {
   const {data, busy, show, save, session, action} = useApp()
   const [nickname,setNickname] = useState(player?.nickname || '')
   const [name, setName] = useState(player?.name || '')
@@ -49,6 +51,7 @@ export function PlayerEditor({player,register}: {player?:Player,register?:Tourna
       if (sharing || duplicate || !entry.name || loading) return
       if (!managing) {
         action(register ? 'player/register' : 'player/profile', {...entry,tournamentId:register?.id},register ? 'Du bist angemeldet' : 'Profil gespeichert')
+          .then(saved=>{if (saved) backToWelcome?.()})
         return
       }
       save({players: player ? data.players.map(p => p.id === player.id ? entry : p) : [...data.players, entry]}, player ? 'Spieler aktualisiert' : 'Spieler angelegt')
@@ -75,7 +78,19 @@ export function PlayerEditor({player,register}: {player?:Player,register?:Tourna
         <label className="field">{managing ? 'Name' : 'Benutzername'}<input required readOnly={!managing && !register} value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder="Vor- und Nachname"/></label>
         <label className="field">Spitzname (optional)<input maxLength={32} placeholder="Name im Spielplan und in der Tabelle" value={nickname} onChange={e=>setNickname(e.target.value)}/></label>
         {register && <p className="hint small">Dein Profil ist für alle sichtbar. Der Zugang wird in diesem Browser gespeichert.</p>}
-        {!managing && !register && <>
+        {!managing && !register && !backToWelcome && <>
+          {player && <div className="profile-shortcuts">
+            <button type="button" className="text-button"
+              disabled={loading || busy || nickname !== (player.nickname || '') || image !== player.image}
+              onClick={() => show(<PlayerStats player={player}/>)}>
+              <ChartNoAxesColumn size={17}/>Meine Statistik
+            </button>
+            <button type="button" className="text-button"
+              disabled={loading || busy || nickname !== (player.nickname || '') || image !== player.image}
+              onClick={() => show(<TournamentWelcome/>)}>
+              <Trophy size={17}/>Willkommensseite
+            </button>
+          </div>}
           <PushPreference/>
           <div className="account-actions">
             {!session.canAdmin && <button className="text-button" type="button" onClick={()=>show(<RedeemAdminLink/>)}><ShieldCheck size={16}/>Admin-Link einlösen</button>}
@@ -91,7 +106,7 @@ export function PlayerEditor({player,register}: {player?:Player,register?:Tourna
           <button type="button" className="text-button delete" onClick={() => show(<Confirm title="Spieler löschen?" text={player.name + ' wird aus der Spielerliste entfernt.'} danger label="Spieler löschen" action={() => save({players:data.players.filter(p => p.id !== player.id)},'Spieler gelöscht')}/>)}>
             <Trash2 size={16}/> Spieler löschen
           </button>)}
-        <Actions><button type="submit" className="btn primary" disabled={!name.trim() || duplicate || busy || loading}>{register ? 'Registrieren' : 'Speichern'}</button></Actions>
+        <Actions back={backToWelcome} label={backToWelcome ? 'Zurück' : 'Abbrechen'}><button type="submit" className="btn primary" disabled={!name.trim() || duplicate || busy || loading}>{register ? 'Registrieren' : 'Speichern'}</button></Actions>
       </div>
     </form>
   </Dialog>
@@ -108,12 +123,18 @@ export function Players() {
     <Approvals/>
     <div className="search"><Search size={18}/><input aria-label="Spieler suchen" value={query} onChange={e => setQuery(e.target.value)} placeholder="Spieler suchen"/></div>
     <div className="player-grid">
-      {list.map(p => <button key={p.id} className="panel player-tile" disabled={!session.admin && !!session.playerId && session.playerId !== p.id} onClick={() => show(session.admin || session.playerId === p.id ? <PlayerEditor player={p}/> : <Access player={p}/>)}>
-        <span className="profile"><Avatar player={p} size={52}/>{!p.image && <Camera size={17}/>}</span>
-        <span><strong>{displayName(p)}</strong>{p.nickname && <small>{p.name}</small>}<small>{rows.get(p.id)?.played || 0} Spiele · {rows.get(p.id)?.rating ?? 1000} Elo</small>
-          {grants.has(p.id) && <small className="admin-badge"><ShieldCheck size={13}/>{grants.get(p.id)?.active?'Admin':'Admin-Link offen'}</small>}
-        </span>{(session.admin || session.playerId === p.id) && <Pencil size={16}/>}
-      </button>)}
+      {list.map(p => <div key={p.id} className="panel player-card">
+        <button className="player-tile" disabled={!session.admin && !!session.playerId && session.playerId !== p.id} onClick={() => show(session.admin || session.playerId === p.id ? <PlayerEditor player={p}/> : <Access player={p}/>)}>
+          <span className="profile"><Avatar player={p} size={52}/>{!p.image && <Camera size={17}/>}</span>
+          <span><strong id={'player-name-' + p.id}>{displayName(p)}</strong>{p.nickname && <small>{p.name}</small>}<small>{rows.get(p.id)?.played || 0} Spiele · {rows.get(p.id)?.rating ?? 1000} Elo</small>
+            {grants.has(p.id) && <small className="admin-badge"><ShieldCheck size={13}/>{grants.get(p.id)?.active?'Admin':'Admin-Link offen'}</small>}
+          </span>{(session.admin || session.playerId === p.id) && <Pencil size={16}/>}
+        </button>
+        <button type="button" className="player-stat-link" aria-haspopup="dialog" aria-describedby={'player-name-' + p.id}
+          onClick={() => show(<PlayerStats player={p}/>)}>
+          <ChartNoAxesColumn size={17}/>Statistik
+        </button>
+      </div>)}
     </div>
     {!list.length && <Empty title={query ? 'Kein Treffer' : 'Noch keine Spieler'} text={query ? 'Versuche einen anderen Suchbegriff.' : 'Lege Spieler mit Namen und optionalem Foto an.'}/>}
   </>

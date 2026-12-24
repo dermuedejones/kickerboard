@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
+import { demoId } from './seed.ts'
 import type { Session, State } from './types.ts'
 
 const day = 86_400_000
@@ -27,6 +28,7 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       playerId TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL,
       nonce TEXT, authority TEXT
     );
+    CREATE TABLE IF NOT EXISTS auth_site_welcomes (playerId TEXT PRIMARY KEY NOT NULL);
     CREATE TABLE IF NOT EXISTS auth_admin_links (
       playerId TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL, authority TEXT NOT NULL
     );
@@ -128,6 +130,14 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         OR (playerId IS NOT NULL AND playerId NOT IN (SELECT value FROM json_each(?)))`)
         .run(Date.now(), roster)
     }
+    db.prepare('DELETE FROM auth_site_welcomes WHERE playerId NOT IN (SELECT value FROM json_each(?))').run(roster)
+  }
+
+  function qrWelcome(state: State, playerId: string) {
+    // The welcome belongs to the profile, independent of devices, links and memberships.
+    if (!db.prepare('INSERT OR IGNORE INTO auth_site_welcomes (playerId) VALUES (?)').run(playerId).changes) return
+    const active = state.tournaments.filter(t => !t.finished && t.players.includes(playerId))
+    return { playerId, tournamentId: (active.find(t => t.id !== demoId) ?? active[0])?.id }
   }
 
   function identify(req: IncomingMessage, res: ServerResponse, state: State): Session {
@@ -316,16 +326,19 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         .get(hash, 'delegate:' + hash, now)
       if (!link || !member(link.playerId)) return send(410, 'Der Link ist ungültig oder abgelaufen.')
       const reusable = link.nonce !== null
-      if (reusable && session.playerId === link.playerId) return send()
-      if ((session.admin || session.canAdmin) && input.confirmSwitch !== true) {
-        return send(409, 'Dieser Spielerlink beendet deinen Admin-Zugang in allen Tabs dieses Browsers. Öffne den Link in einem anderen Browserprofil, wenn du den Zugang behalten möchtest.')
+      const target = link.playerId as string
+      if (!reusable || session.playerId !== target) {
+        if ((session.admin || session.canAdmin) && input.confirmSwitch !== true) {
+          return send(409, 'Dieser Spielerlink beendet deinen Admin-Zugang in allen Tabs dieses Browsers. Öffne den Link in einem anderen Browserprofil, wenn du den Zugang behalten möchtest.')
+        }
+        if (reusable && session.playerId && input.confirmSwitch !== true) {
+          return send(409, 'Dieser Link wechselt dein Spielerprofil in allen Tabs dieses Browsers. Möchtest du das Profil wechseln?')
+        }
+        // Delegates can display every reusable link. None may transfer an
+        // outstanding invitation when signing in a different device.
+        bind(req, res, target, reusable || link.digest !== hash)
       }
-      if (reusable && session.playerId && input.confirmSwitch !== true) {
-        return send(409, 'Dieser Link wechselt dein Spielerprofil in allen Tabs dieses Browsers. Möchtest du das Profil wechseln?')
-      }
-      // Delegates can display every reusable link. None may transfer an
-      // outstanding invitation when signing in a different device.
-      bind(req, res, link.playerId as string, reusable || link.digest !== hash)
+      if (reusable && input.welcome === true) return send(200, { ok: true, welcome: qrWelcome(state, target) })
     } else if (action === 'logout') {
       rotate(req, res)
     }

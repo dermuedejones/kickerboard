@@ -23,7 +23,8 @@ function setup(t: TestContext, db = new DatabaseSync(':memory:')) {
     req.headers = { cookie, 'x-forwarded-proto': 'https' }
     req.method = action ? 'POST' : 'GET'
     const res = new ServerResponse(req)
-    let data: { ok?: boolean, token?: string | null, expiresAt?: number | null, active?: boolean, error?: string } = {}
+    let data: { ok?: boolean, token?: string | null, expiresAt?: number | null, active?: boolean, error?: string,
+      welcome?: { playerId: string, tournamentId?: string } } = {}
     res.end = ((value: string) => {
       data = JSON.parse(value)
       return res
@@ -284,6 +285,75 @@ test('24-hour links are reusable until their original expiry, without extending 
   const owner = visit('', 'admin', { key }).cookie
   assert.deepEqual(visit(owner, 'show-link', { playerId }).data, { token: null, expiresAt: null })
   assert.equal(visit(next.cookie).session.playerId, playerId)
+})
+
+function cup(id: string, players = ['a', 'b']): State['tournaments'][number] {
+  return { id, name: id, date: '2026-03-01', kind: 'day', finished: false, players, rounds: [] }
+}
+
+test('only an opted-in personal QR scan welcomes a player, even if already signed in', t => {
+  const { visit, admin, issueLink, invite, state } = setup(t)
+  const playerId = 'a'
+  state.tournaments = [{ ...cup('past'), finished: true }, cup('others', ['b'])]
+  const login = visit('', 'redeem', { token: issueLink(), welcome: true })
+  assert.deepEqual(login.data, { ok: true })
+  assert.deepEqual(visit(login.cookie, 'redeem-admin', { token: invite(), welcome: true }).data, { ok: true })
+  const code = visit(admin, 'link', { playerId, lifetime: '24h' }).data
+  for (const welcome of [undefined, false, 'true']) {
+    assert.deepEqual(visit(login.cookie, 'redeem', { ...code, welcome }).data, { ok: true })
+  }
+  const scan = () => visit(login.cookie, 'redeem', { ...code, welcome: true })
+  const first = scan()
+  assert.deepEqual(first.data, { ok: true, welcome: { playerId } })
+  assert.equal(first.header, '')
+  assert.equal(visit(login.cookie).session.canAdmin, true)
+  assert.deepEqual(scan().data, { ok: true })
+  state.tournaments[1].players.push(playerId)
+  assert.deepEqual(scan().data, { ok: true })
+  state.tournaments[1].players.pop()
+  assert.deepEqual(scan().data, { ok: true })
+})
+
+test('QR welcomes wait for a successful login and occur once per player across devices, restarts and new links', t => {
+  const { visit, admin, state, db } = setup(t)
+  const playerId = 'a'
+  state.tournaments = [cup('demo-cup'), cup('first'), cup('second')]
+  const issue = (playerId: string) => ({ ...visit(admin, 'link', { playerId, lifetime: 'forever' }).data, welcome: true })
+  const code = issue(playerId)
+  const other = visit('', 'bind', { playerId: 'b' }).cookie
+  const conflict = visit(other, 'redeem', code)
+  assert.equal(conflict.status, 409)
+  assert.equal(conflict.data.welcome, undefined)
+  const first = visit(other, 'redeem', { ...code, confirmSwitch: true })
+  assert.deepEqual(first.data, { ok: true, welcome: { playerId, tournamentId: 'first' } })
+  assert.deepEqual(visit(first.cookie, 'redeem', code).data, { ok: true })
+  const replacement = issue(playerId)
+  const restarted = createAuth(db, key)
+  const device = visit('', 'redeem', replacement, restarted)
+  assert.deepEqual(device.data, { ok: true })
+  assert.deepEqual(visit('', 'redeem', issue('b')).data.welcome, { playerId: 'b', tournamentId: 'first' })
+  state.tournaments.push(cup('next'))
+  assert.deepEqual(visit(device.cookie, 'redeem', replacement, restarted).data, { ok: true })
+  for (const tournament of state.tournaments) tournament.finished = true
+  assert.deepEqual(visit(device.cookie, 'redeem', replacement, restarted).data, { ok: true })
+})
+
+test('only deleting the player resets the QR welcome', t => {
+  const { visit, admin, state, auth } = setup(t)
+  const playerId = 'a'
+  const freshScan = () => visit('', 'redeem', {
+    ...visit(admin, 'link', { playerId, lifetime: 'forever' }).data, welcome: true,
+  }).data
+  const tournament = cup('demo-cup')
+  state.tournaments = [tournament]
+  const expected = { ok: true, welcome: { playerId, tournamentId: tournament.id } }
+  assert.deepEqual(freshScan(), expected)
+  auth.prune({ ...state, tournaments: [cup(tournament.id, ['b'])] })
+  assert.deepEqual(freshScan(), { ok: true })
+  auth.prune({ ...state, tournaments: [] })
+  assert.deepEqual(freshScan(), { ok: true })
+  auth.prune({ ...state, players: [] })
+  assert.deepEqual(freshScan(), expected)
 })
 
 test('rescanning preserves the same player session and grants, switching requires consent and grants never transfer', t => {

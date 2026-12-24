@@ -4,6 +4,9 @@ import { ChartNoAxesColumn, CheckCircle2, Plus, Settings, ShieldCheck, ShieldOff
 import { AppearanceProvider } from './appearance'
 import { HeaderOptions } from './HeaderOptions'
 import { AccountButton, AdminMode } from './account'
+import { TournamentWelcome } from './TournamentWelcome'
+import { PlayerStats } from './PlayerStats.tsx'
+import { EloToast, useTournamentElo } from './EloMotion'
 import { AppContext, Confirm, useApp } from './ui'
 import { Enrollment, Players } from './players'
 import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
@@ -26,26 +29,27 @@ async function getSession():Promise<{session:Session,version:number,appVersion?:
   return result.json()
 }
 type LinkConflict = { warning:string, resource:string, body:object, message:string }
+type Welcome = { playerId:string, tournamentId?:string }
 function SwitchAccess({warning,resource,body,message}:LinkConflict) {
   const {action} = useApp()
   return <Confirm title="Zugang wechseln?" text={warning} label="Zugang wechseln" danger
     action={()=>action(resource,{...body,confirmSwitch:true},message)}/>
 }
 
-async function authenticate():Promise<string|LinkConflict> {
+async function authenticate():Promise<string|LinkConflict|Welcome> {
   const access = /^#(admin|zugang|mitadmin)\/([A-Za-z0-9_-]+)$/.exec(location.hash)
   if (!access) return ''
   history.replaceState(null,'',location.pathname)
   const admin = access[1] === 'admin'
   const invite = access[1] === 'mitadmin'
-  const body = admin ? {key:access[2]} : {token:access[2]}
+  const body = admin ? {key:access[2]} : invite ? {token:access[2]} : {token:access[2],welcome:true}
   const resource = 'auth/' + (admin ? 'admin' : invite ? 'redeem-admin' : 'redeem')
   const res = await fetch('/api/'+resource, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
   if (invite) return res.ok ? 'Admin-Modus aktiviert. Du bleibst mit deinem Spielerprofil verbunden.' : (await res.json()).error
   const message = admin ? 'Turnierleitung angemeldet' : 'Spielerprofil verbunden'
   if (res.status === 409) return {warning:(await res.json()).error,resource,body,message}
   if (!res.ok) return 'Zugangslink ungültig oder abgelaufen. Bitte fordere einen neuen Link an.'
-  return message
+  return admin ? message : (await res.json()).welcome ?? message
 }
 let startup:ReturnType<typeof authenticate>|null = authenticate()
 type Notice = string | {message:string, tournamentId:string, matchId:string}
@@ -75,6 +79,7 @@ function App() {
   const [session,setSession] = useState<Session>({admin:false,playerId:null,pending:null,requests:[]})
   const [hash,setHash] = useState(location.hash)
   const [modal,setModal] = useState<ReactNode>(null)
+  const [welcome,setWelcome] = useState<Welcome>()
   const [busy,setBusy] = useState(false)
   const [offline,setOffline] = useState(false)
   const [accessNotice,setAccessNotice] = useState('')
@@ -84,6 +89,14 @@ function App() {
   const serverVersion = useRef<string | undefined>(undefined)
   function show(node:ReactNode) { setError(''); setModal(node) }
   const close = () => show(null)
+  useEffect(()=>{
+    // The link can be redeemed before the first roster and cookie arrive.
+    if (!data || !welcome) return
+    if (session.playerId===welcome.playerId && data.players.some(p=>p.id===welcome.playerId)) {
+      show(<TournamentWelcome tournamentId={welcome.tournamentId}/>)
+    }
+    setWelcome(undefined)
+  },[welcome,data,session.playerId])
   useEffect(() => {
     const navigate = () => {
       if (/^#(admin|zugang|mitadmin)\//.test(location.hash)) {location.reload(); return}
@@ -102,7 +115,9 @@ function App() {
   useEffect(() => {
     // Keep access current even inside forms, but preserve the data the form is editing.
     if (busy) return
-    const editing = data && modal && !(isValidElement(modal) && modal.type === EnlargedTable)
+    const viewing = isValidElement(modal) &&
+      (modal.type === EnlargedTable || modal.type === TournamentWelcome || modal.type === PlayerStats)
+    const editing = data && modal && !viewing
     let cancelled = false
     let running = false
     async function sync() {
@@ -113,8 +128,10 @@ function App() {
           const login = await startup.catch(() => 'Anmeldung fehlgeschlagen. Bitte öffne den Zugangslink erneut.')
           if (cancelled) return
           startup = null
-          if (typeof login !== 'string') show(<SwitchAccess {...login}/>)
-          else if (login) setToast(login)
+          if (typeof login === 'string') {
+            if (login) setToast(login)
+          } else if ('warning' in login) show(<SwitchAccess {...login}/>)
+          else setWelcome(login)
         }
         const access = await getSession()
         if (cancelled || saving.current) return
@@ -127,7 +144,7 @@ function App() {
         }
         const next = access.session
         if (access.branding) setBranding(old=>old.revision === access.branding.revision ? old : access.branding)
-        if (editing && (session.admin !== next.admin || session.playerId !== next.playerId)) close()
+        if ((editing && session.admin !== next.admin) || (data && modal && session.playerId !== next.playerId)) close()
         if (next.admin) setAccessNotice('')
         else if (session.admin && next.canAdmin) {
           setAccessNotice('Der Admin-Modus wurde in einem anderen Tab ausgeschaltet. Über „Admin“ oben kannst du ihn wieder einschalten.')
@@ -194,7 +211,10 @@ function App() {
       }
       setOffline(false)
       close()
-      setToast(message)
+      if (resource==='auth/redeem' && updated.welcome) {
+        setToast('')
+        setWelcome(updated.welcome)
+      } else setToast(message)
       if (route) location.hash = route
       return true
     } catch (e) {
@@ -206,11 +226,12 @@ function App() {
       return false
     } finally { saving.current = false; setBusy(false) }
   }
-  if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const [page,id] = hash.slice(1).split('/')
   const active = page === 'spieler' || page === 'ranglisten' ? page : 'turniere'
-  const list = realTournaments(data.tournaments)
-  const t = page === 'turnier' || page === 'dashboard' ? data.tournaments.find(t => t.id === id) : !page && (list.find(t => !t.finished) || list[0] || data.tournaments[0])
+  const list = realTournaments(data?.tournaments ?? [])
+  const t = page === 'turnier' || page === 'dashboard' ? data?.tournaments.find(t => t.id === id) : !page ? list.find(t => !t.finished) || list[0] || data?.tournaments[0] : undefined
+  const elo = useTournamentElo(data,t)
+  if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const onScreen = page === 'dashboard' && !!t
   const notice = typeof toast === 'string' ? toast : toast.message
   // The game can move to a different filter or queue position after removal.
@@ -224,7 +245,7 @@ function App() {
     </button>
     <button className="btn primary new-cup" aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
   </>
-  return <AppContext.Provider value={{data,players,session,branding,action:send,show,close,save,saveScore,busy,error}}>
+  return <AppContext.Provider value={{data,players,session,branding,elo,action:send,show,close,save,saveScore,busy,error}}>
     <header className="top" hidden={onScreen}><div className={'wrap bar'+(session.canAdmin?' dual-role':'')}>
       <a className="brand" href="#" title={branding.title}>
         <img alt="" src={branding.icon || '/mark.svg'} width="40" height="40"/><span>{branding.title}</span>
@@ -254,7 +275,9 @@ function App() {
     </main>
     {modal}
     </ReactionProvider>
-    {notice && <Dismissible key={notice} className="toast" role="status" label="Benachrichtigung schließen" onDismiss={()=>setToast('')}>
+    {elo && !onScreen && !modal && (!notice || notice==='Ergebnis gespeichert') && !elo.dismissed
+      ? <EloToast key={elo.version} elo={elo} saved={!!notice} onDismiss={()=>{elo.dismiss(); setToast('')}}/>
+      : notice && <Dismissible key={notice} className="toast" role="status" label="Benachrichtigung schließen" onDismiss={()=>setToast('')}>
       {notice.length < 60 && <CheckCircle2 size={18}/>}<span>{notice}</span>
       {cleared && t && <button className="score-again" onClick={()=>{
         setToast('')

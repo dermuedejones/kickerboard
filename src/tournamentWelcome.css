@@ -1,0 +1,103 @@
+dialog:has(.tournament-welcome) {width:min(560px,calc(100% - 24px));scroll-padding-bottom:92px}
+.dialog-inner:has(>.tournament-welcome) {
+  --pad:clamp(16px,5vw,24px);
+  --face:44px;
+  padding:var(--pad) var(--pad) 0;position:relative;
+}
+.dialog-inner:has(>.tournament-welcome) .dialog-title {
+  padding-left:calc(var(--face) + 15px);min-height:var(--face);margin-bottom:var(--pad);gap:6px;
+}
+.dialog-inner:has(>.tournament-welcome) h2 {font-size:clamp(20px,5.9vw,25px);text-wrap:balance}
+.welcome-logo {position:absolute;top:var(--pad);left:var(--pad);height:var(--face);width:var(--face);border-radius:20%;object-fit:contain}
+.welcome-logo[src="/mark.svg"] {filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+.profile-shortcuts {display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
+.tournament-welcome {overflow-wrap:anywhere}
+.tournament-welcome p,.welcome-guide li {font-size:14px;color:var(--muted);line-height:1.45}
+.welcome-profile {display:flex;align-items:flex-start;gap:13px;background:var(--soft);border-radius:14px;padding:15px 15px 6px}
+.welcome-profile strong {font:800 17px/1.3 var(--display);letter-spacing:-.02em}
+.welcome-profile p {margin-top:4px}
+.welcome-profile button {font-size:13px;gap:6px;min-height:40px}
+.welcome-open {margin:20px 0}
+.welcome-open h3,.welcome-guide h3 {display:flex;gap:8px;align-items:center;margin:0 0 5px}
+.welcome-guide ul,.welcome-open ul {list-style:none;padding:0;margin:0}
+.welcome-join {display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.welcome-join>div {display:grid;min-width:0;gap:3px;flex:1}
+.welcome-join img {width:52px;height:60px;border-radius:10px;object-fit:cover;flex:none}
+.welcome-join strong {font-weight:690}
+.welcome-join small {color:var(--green);font-size:12px;font-weight:600}
+.welcome-join time {font-size:12px;color:var(--muted)}
+.welcome-join .btn {padding:0 14px;min-height:44px;font-size:13px}
+.welcome-guide {padding-top:18px;border-top:1px solid var(--line);margin-top:22px}
+.welcome-guide li {display:flex;align-items:flex-start;gap:12px;margin-top:14px}
+.welcome-guide svg,.welcome-open h3 svg {color:var(--green)}
+.welcome-guide svg {box-sizing:content-box;background:var(--pale);padding:8px;border-radius:11px;width:18px;height:18px}
+.welcome-guide strong {display:block;color:var(--ink);font-weight:680;margin-bottom:2px}
+@media (max-width:440px) {
+  .welcome-profile {padding:12px 12px 4px;gap:10px}
+  .welcome-profile .avatar {width:36px!important;height:36px!important;font-size:14px!important}
+  .welcome-profile strong {font-size:16px}
+  .tournament-welcome p,.welcome-guide li {font-size:13px}
+  .welcome-join {gap:8px}
+  .welcome-join .btn {font-size:12px;padding:0 10px}
+  .welcome-join img {width:40px;height:56px}
+  .welcome-join small,.welcome-join time {font-size:11px}
+}
+@media(max-width:365px) {.welcome-join img {display:none}}
+.welcome-banner {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:15px;
+  background:var(--ribbon,#072a20);color:white;padding:clamp(15px,4.2vw,20px);
+  min-height:clamp(128px,18dvh,154px);display:flex;flex-direction:column;align-items:flex-start;
+}
+.welcome-banner img,.welcome-banner::before,.welcome-banner::after {position:absolute;inset:0;z-index:-1}
+.welcome-banner img {z-index:-2;width:100%;height:100%;object-fit:cover}
+.welcome-banner img[src="/kicker.webp"] {object-position:72% center}
+.welcome-banner::before {content:'';background:linear-gradient(0deg,#03130ff2,#03130f91 55%,#03130f0a),linear-gradient(90deg,#03130f66,transparent)}
+.welcome-banner::after {content:'';background:var(--trim,none) center/auto 100%;opacity:.4}
+.welcome-kind,.welcome-picker,.welcome-facts,.welcome-facts>* {display:flex;align-items:center;gap:7px}
+.welcome-kind,.welcome-picker {
+  background:#071b18cc;color:var(--lime);padding:6px 10px;border-radius:999px;
+  font-size:12px;line-height:1.3;font-weight:690;margin-bottom:auto;
+}
+.welcome-picker {position:relative;min-height:36px;padding:7px 12px;color:white}
+.welcome-picker svg:first-child {color:var(--lime)}
+.welcome-picker select {position:absolute;inset:0;height:100%;opacity:0;font-size:16px}
+.welcome-picker:hover {background:#071b18}
+.welcome-picker:focus-within {outline:3px solid var(--lime);outline-offset:3px}
+.welcome-banner h3 {
+  color:white;margin:20px 0 0;font-size:clamp(23px,6.6vw,29px);line-height:1.17;letter-spacing:-.035em;
+  overflow-wrap:anywhere;max-width:100%;text-wrap:balance;text-shadow:0 1px 5px #0006;
+}
+.welcome-facts {margin-top:11px;gap:7px 17px;font-size:13px;font-weight:540;flex-wrap:wrap}
+.welcome-facts svg {color:var(--lime)}
+.welcome-timing,.welcome-timing h3,.welcome-wait {display:flex;align-items:center}
+.welcome-timing {margin:var(--pad) 0 18px;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.welcome-timing h3 {margin:0;gap:7px;font-size:16px}
+.welcome-timing svg,.welcome-wait svg {color:var(--green)}
+.welcome-timing span {font-size:12px;font-weight:660;color:var(--muted)}
+.welcome-timing .welcome-now {padding:5px 10px;border-radius:30px;background:var(--pale);color:var(--deep)}
+.welcome-opponents {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:6px}
+.welcome-opponents>span:nth-child(2) {color:var(--muted);font-size:13px;font-weight:570;margin-top:14px}
+.welcome-opponents .score-side {font-size:14px}
+.welcome-wait {background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:15px;gap:14px;margin-top:16px}
+.welcome-wait p {font-size:14px;line-height:1.48;color:var(--muted);margin:4px 0 0}
+.welcome-footer {position:sticky;bottom:0;background:var(--panel);padding:14px 0;z-index:1;border-top:1px solid var(--line);margin-top:20px}
+.welcome-guide h3 {scroll-margin-top:18px}
+.welcome-footer {display:flex;align-items:center;gap:16px}
+.welcome-footer .text-button {font-size:13px;gap:4px;min-height:44px}
+.welcome-footer .btn {min-height:48px;font-size:15px;flex:1}
+.welcome-footer .btn:hover {background:var(--button-hover,#07593e)}
+@media(max-width:385px),(max-height:620px) {
+  .dialog-inner:has(>.tournament-welcome) {--pad:14px;--face:44px}
+  .welcome-banner {padding:13px;min-height:138px}
+  .welcome-facts {font-size:12px;gap:6px 11px}
+  .welcome-facts>* {gap:5px}
+  .welcome-timing {margin:16px 0 13px}
+  .welcome-timing h3 {font-size:15px}
+  .welcome-timing h3 svg {display:none}
+  .welcome-timing span {font-size:11.5px}
+  .welcome-opponents .score-side {font-size:13px}
+  .welcome-opponents .avatar {width:39px!important;height:39px!important}
+  .welcome-opponents>span:nth-child(2) {margin-top:11px}
+  .welcome-footer {gap:10px}
+  .welcome-footer .btn {min-height:44px;font-size:13px;padding:0 10px}
+}

@@ -1,0 +1,51 @@
+.rankings .ranking-profile {display:flex;align-items:center;min-height:42px;width:100%;border-radius:8px}
+.ranking-profile .person {min-width:0}
+.ranking-profile:hover .person {color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.elo-counter {font-variant-numeric:tabular-nums;position:relative}
+.elo-counter[data-count] {color:transparent}
+.elo-counter[data-count]::before {content:attr(data-count);position:absolute;right:0;color:var(--green)}
+.tv-board .elo-counter::before,.elo-toast .elo-counter::before {color:white}
+.elo-shift {display:inline-grid;justify-items:end;line-height:1.1;gap:2px;vertical-align:middle}
+.elo-shift::after {
+  content:attr(data-delta);font-size:max(11px,.76em);font-weight:770;
+  color:var(--green);background:var(--pale);border-radius:5px;padding:1px 5px;
+}
+.elo-shift[data-delta^="-"]::after {color:#a03928;background:#ffede7}
+:root[data-theme=dark] .elo-shift[data-delta^="-"]::after {color:#ffbaaf;background:#572822}
+.tv-table .elo-shift {font-size:min(100%,42cqh);gap:0}
+.tv-table .elo-shift::after {padding:0;background:none;color:#a0f4bd}
+.tv-table .elo-shift[data-delta^="-"]::after {color:#ffaca2;background:none}
+
+.toast.elo-toast {
+  width:min(94%,365px);background:var(--ribbon,#103b2e);padding:11px 15px 13px;
+  box-shadow:0 10px 40px #0e231e40;display:block;border:1px solid #ffffff26;
+  border-radius:17px;font-size:13px;font-weight:600;letter-spacing:-.01em
+}
+.elo-toast .dismiss-button {position:absolute;right:7px;top:7px;width:32px;height:32px}
+.elo-head {display:flex;align-items:center;gap:6px;min-height:24px;padding-right:28px;font-size:12px}
+.elo-head b {color:var(--lime);font-weight:740;margin-left:auto}
+.elo-head svg {color:var(--lime)}
+.elo-people {display:grid;gap:7px;border-top:1px solid #ffffff2b;margin-top:8px;padding-top:10px}
+.elo-person {display:grid;grid-template-columns:24px 1fr auto 3.2em;align-items:center;gap:9px}
+.elo-person>span:nth-child(2) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.elo-person strong {font-size:15px;letter-spacing:-.03em;font-weight:740}
+.elo-badge {font-variant-numeric:tabular-nums;line-height:1.3;padding:2px .38em;border-radius:6px;font-weight:750;
+  text-shadow:none;text-align:center;flex:none;color:#aff9cb;background:#a5fec51c}
+.elo-badge[data-delta^="-"] {color:#ffbcb7;background:#f9908721}
+.elo-badge[data-delta="0"] {color:white;background:#ffffff1a}
+.tv-result .elo-badge {font-size:max(11px,.78em)}
+@container (width < 380px) {
+  .tv-result:has(.elo-badge) .tv-scorelabel {font-size:9px;letter-spacing:.07em}
+  .tv-result:has(.elo-badge) .tv-versus {padding-inline:6px;gap:6px}
+}
+@media(max-width:375px) {
+  .toast.elo-toast {padding-inline:11px}
+  .elo-head {font-size:11px;gap:5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .elo-toast {animation:elo-notice .28s cubic-bezier(.16,.85,.23,1)}
+  .elo-shift::after,.elo-badge {animation:elo-rise .54s cubic-bezier(.18,.75,.19,1.14) both}
+  :is(.elo-shift,.elo-badge)[data-delta^="-"] {--elo-offset:-7px}
+}
+@keyframes elo-rise {from {opacity:0;transform:translateY(var(--elo-offset,7px)) scale(.86)}}
+@keyframes elo-notice {from {opacity:0;transform:translate(-50%,10px)}}

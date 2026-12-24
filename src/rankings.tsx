@@ -6,6 +6,7 @@ import { UpdatePanel } from './UpdatePanel'
 import { BrandingEditor } from './BrandingEditor'
 import { Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui'
 import { rankings, scoringName } from './elo'
+import { useRatingMotion } from './EloMotion'
 import { demoId, realTournaments, today } from './seed'
 import { RemoveDemo } from './players'
 import { GlobalEloForm, scoringRule, TournamentScoringEditor } from './Scoring'
@@ -44,7 +45,7 @@ export function EnlargedTable({id}: {id:string}) {
   const t = data.tournaments.find(t => t.id === id)
   const {rows,method} = useTournamentRows(t)
   if (!t) return <Dialog title="Turnier entfernt"><p className="hint">Dieses Turnier wurde auf einem anderen Gerät gelöscht.</p></Dialog>
-  return <Dialog title={t.name} hint={scoringName(method) + " · Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz"} wide><RankingTable rows={rows} method={method} expanded/></Dialog>
+  return <Dialog title={t.name} hint={scoringName(method) + " · Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz"} wide><RankingTable rows={rows} method={method} tournamentId={t.id} expanded/></Dialog>
 }
 
 export function LiveTable({t}: {t:Tournament}) {
@@ -58,7 +59,7 @@ export function LiveTable({t}: {t:Tournament}) {
         <Expand size={18}/>
       </button>
     </div>
-    <RankingTable rows={rows} method={method}/>
+    <RankingTable rows={rows} method={method} tournamentId={t.id}/>
     <a className="table-link" href={'#ranglisten/' + t.id}>Zur Rangliste <ArrowUpRight size={16}/></a>
   </aside>
 }
@@ -86,6 +87,10 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
   const method = selected?.scoring?.mode ?? 'elo'
   const settings = selected?.scoring?.elo ?? data.settings
   const rows = useMemo(() => rankings(matches,settings,mode,mode === 'all' && selected && !year ? selected.players : [],method), [matches,settings,mode,selected,year,method])
+  const view = useMemo(()=>method==='elo' ? {
+    scope:JSON.stringify([scope,year,until,mode,settings]),matches,settings,rows,
+  } : undefined,[scope,year,until,mode,settings,method,matches,rows])
+  const motion = useRatingMotion(view,data.version)
   return <>
     <div className="page-title"><h1>Ranglisten</h1></div>
     <div className="panel ranking-panel">
@@ -115,7 +120,7 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
           <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamt-Elo'}
         </button>}
       </div>
-      {rows.length ? <RankingTable rows={rows} expanded method={method}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
+      {rows.length ? <RankingTable rows={rows} expanded method={method} tournamentId={selected?.id} changes={motion?.changes}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
       <div className="rank-foot"><Info size={16}/>Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz</div>
     </div>
     <div className="ranking-note">
