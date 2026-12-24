@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="78" height="52" viewBox="0 0 78 52">
+  <pattern id="bavaria" width="39" height="52" patternUnits="userSpaceOnUse" patternTransform="skewX(-19)">
+    <path d="M0 26 19.5 0 39 26 19.5 52Z" fill="#b3e4ff" fill-opacity=".114"/>
+    <path d="M0 26 19.5 0 39 26 19.5 52Z" fill="none" stroke="#cbeeff" stroke-opacity=".09"/>
+  </pattern>
+  <rect width="78" height="52" fill="url(#bavaria)"/>
+</svg>

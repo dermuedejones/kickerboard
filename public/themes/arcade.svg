@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 92">
+  <defs>
+    <radialGradient id="sky" cx=".49" cy=".54" r=".61">
+      <stop stop-color="#095659"/><stop offset=".54" stop-color="#082a38"/><stop offset="1" stop-color="#020e18"/>
+    </radialGradient>
+    <linearGradient id="grid" x2="0" y2="1">
+      <stop stop-color="#23eff6"/><stop offset=".55" stop-color="#008a9d"/><stop offset="1" stop-color="#3d407c"/>
+    </linearGradient>
+    <radialGradient id="stick" cx=".32" cy=".23" r=".82">
+      <stop stop-color="#f8ff93"/><stop offset=".5" stop-color="#c1ff37"/><stop offset=".9" stop-color="#60de1e"/><stop offset="1" stop-color="#15a76a"/>
+    </radialGradient>
+    <path id="spark" d="M-1.6-8h3.2v4.8h1.6v1.6H8v3.2H3.2v1.6H1.6V8h-3.2V3.2h-1.6V1.6H-8v-3.2h4.8v-1.6h1.6Z"/>
+    <g id="button">
+      <ellipse rx="12" ry="7" cy="3" fill="#030f22"/>
+      <rect x="-10" y="-1" width="20" height="9" rx="5" fill="currentColor"/>
+      <rect x="-10" y="-1" width="20" height="9" rx="5" fill="#04072a" opacity=".45"/>
+      <ellipse rx="10" ry="5.6" fill="currentColor"/>
+      <path d="M-6-1Q-4-3 1-3" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="220" height="92" fill="url(#sky)"/>
+  <path d="M0 47H220V92H0Z" fill="#0b1230"/>
+  <path d="M0 47H220M0 51H220M0 58H220M0 69H220M0 86H220M13 47-205 92M39 47-121 92M65 47-36 92M86 47 32 92M102 47 84 92M118 47 136 92M134 47 188 92M155 47 256 92M181 47 341 92M207 47 425 92"
+    stroke="url(#grid)" stroke-width="1.2" fill="none" opacity=".68"/>
+  <use href="#spark" x="37" y="23" fill="#23eff6"/>
+  <use href="#spark" x="177" y="30" fill="#c1ff37"/>
+  <use href="#spark" transform="translate(137 14) scale(.66)" fill="#ff469f"/>
+  <path d="M12 36h4v4h-4zM194 9h4v4h-4zM112 23h3v3h-3z" fill="#ff469f"/>
+  <path d="M53 7h3v3h-3zM49 35h3v3h-3zM203 34h3v3h-3zM156 16h3v3h-3z" fill="#88ffff"/>
+  <ellipse cx="110" cy="80" rx="64" ry="7" fill="#030514" opacity=".8"/>
+  <path d="M57 63H163V75Q163 81 156 81H64Q57 81 57 75Z" fill="#111631" stroke="#23eff6" stroke-width="2.2"/>
+  <path d="M57 65 68 43Q70 39 75 39H145Q150 39 152 43L163 65Q163 68 158 68H62Q57 68 57 65Z" fill="#194358" stroke="#23eff6" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M66 74H105M149 74H155" stroke="#ff469f" stroke-width="3"/>
+  <path d="M129 74H135M139 74H145" stroke="#c1ff37" stroke-width="3"/>
+  <use href="#button" x="141" y="48" color="#23eff6"/>
+  <use href="#button" x="119" y="54" color="#ff469f"/>
+  <ellipse cx="89" cy="54" rx="17" ry="8" fill="#070e25" stroke="#23eff6" stroke-width="1.5"/>
+  <ellipse cx="89" cy="52" rx="11" ry="5.4" fill="#326482"/>
+  <g transform="translate(89 52) rotate(-17)">
+    <rect x="-5.5" y="-30" width="11" height="32" rx="3" fill="#69c0df" stroke="#08152e" stroke-width="2"/>
+    <path d="M-2-26V-1" stroke="#fff" stroke-width="3"/>
+    <circle cy="-30" r="17" fill="url(#stick)" stroke="#071a2c" stroke-width="2"/>
+    <circle cy="-30" r="15.7" fill="none" stroke="#c1ff37" stroke-width="1.7"/>
+    <path d="M-10-33Q-8-40-1-41" stroke="white" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

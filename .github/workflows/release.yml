@@ -42,11 +42,11 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npm run build
       - run: npm test
-      - name: Check live ratings, player profiles, QR welcome, settings and updates
+      - name: Check live ratings, player profiles, QR welcome, themes, settings and updates
         run: |
           CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 \
             test/updates.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
-            test/eloMotion.mjs test/playerStats.mjs test/qrWelcome.mjs
+            test/eloMotion.mjs test/playerStats.mjs test/qrWelcome.mjs test/themes.mjs
       - name: Create and verify the standalone package
         run: |
           node scripts/package.mjs

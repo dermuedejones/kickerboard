@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="398" height="52" viewBox="0 0 398 52">
+  <defs><path id="wave" d="M0 4H88C140 4 126 60 180 60H212C266 60 252 4 304 4H398" fill="none" stroke-width="6"/></defs>
+  <g opacity=".33">
+    <use href="#wave" stroke="#ffca66" y="-15"/>
+    <use href="#wave" stroke="#ef6834" y="-9"/>
+    <use href="#wave" stroke="#ffc783" y="-3"/>
+    <use href="#wave" stroke="#35b3a5" y="3"/>
+  </g>
+  <path stroke="#ffdfa1" opacity=".34" d="M0 48H101M297 48H398"/>
+</svg>

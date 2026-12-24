@@ -50,6 +50,70 @@
   --green:#c0a3ff; --deep:#dac7ff; --solid:#7240da; --pale:#37245b;
   --secondary:#5be6ec; --tint:#153a4a;
 }
+:root[data-palette=arcade] {
+  --browser-color:#06393e; --floor:#edf9f7; --panel:#faffff; --soft:#edf8f7; --subtle:#deefee;
+  --ink:#062d30; --muted:#436569; --line:#cfe3e1;
+  --green:#006971; --deep:#00535d; --solid:#006b75; --pale:#c6f7f5;
+  --secondary:#395d00; --tint:#e1f9aa; --lime:#c0ff38; --mark:hue-rotate(26deg) saturate(1.7);
+  --trim:url('/themes/grid.svg');
+  --ribbon:linear-gradient(112deg,#061522,#063b42 43%,#062930 68%,#242047);
+  --screen:#040e15; --screen-card:#0c222c; --screen-glow:#00525c; --screen-edge:#5e175e;
+  --screen-quiet:#b1d3d9; --screen-accent:#36f7ff;
+}
+:root[data-palette=arcade][data-theme=dark] {
+  --browser-color:#081b23; --floor:#061118; --panel:#0d222b; --soft:#112d36; --subtle:#173843;
+  --ink:#ecffff; --muted:#a3c4ca; --line:#254650;
+  --green:#3df4ed; --deep:#7efff5; --solid:#00737d; --pale:#0a404a;
+  --secondary:#c0ff38; --tint:#273d1a;
+}
+:root[data-palette=stadium] {
+  --browser-color:#0a2064; --floor:#eef3ff; --panel:#fff; --soft:#f1f5ff; --subtle:#e3ebfd;
+  --ink:#101d44; --muted:#505f80; --line:#d7e1f5;
+  --green:#234bc7; --deep:#16379c; --solid:#204dc8; --pale:#dfe9ff;
+  --secondary:#7a4b04; --tint:#fff0c7; --lime:#ffdc76; --mark:hue-rotate(78deg) saturate(2);
+  --trim:url('/themes/beams.svg');
+  --ribbon:linear-gradient(110deg,#08184e,#113895 42%,#092475 72%,#06133e);
+  --screen:#040b23; --screen-card:#101f48; --screen-glow:#143f9b; --screen-edge:#323e9d;
+  --screen-quiet:#b9c9ee; --screen-accent:#87c5ff;
+}
+:root[data-palette=stadium][data-theme=dark] {
+  --browser-color:#091436; --floor:#070f29; --panel:#111f42; --soft:#162851; --subtle:#1d3362;
+  --ink:#f6f9ff; --muted:#b3c2e1; --line:#2c4271;
+  --green:#92bdff; --deep:#c4dcff; --solid:#345bda; --pale:#1b3775;
+  --secondary:#ffdc76; --tint:#493b24;
+}
+:root[data-palette=retro] {
+  --browser-color:#843c25; --floor:#f9eed8; --panel:#fffaf0; --soft:#fcf2df; --subtle:#f2e4cd;
+  --ink:#3b261e; --muted:#71594b; --line:#e4d4b8;
+  --green:#a43417; --deep:#872d16; --solid:#b13717; --pale:#ffe1cb;
+  --secondary:#065c55; --tint:#d3eee3; --lime:#ffda82; --mark:hue-rotate(230deg) saturate(1.6);
+  --trim:url('/themes/stripes.svg');
+  --ribbon:linear-gradient(110deg,#53281c,#883318 36%,#6b301f 57%,#124440);
+  --screen:#1f1310; --screen-card:#39241c; --screen-glow:#84361c; --screen-edge:#076d62;
+  --screen-quiet:#e3c9b2; --screen-accent:#71e1cf;
+}
+:root[data-palette=retro][data-theme=dark] {
+  --browser-color:#281913; --floor:#201511; --panel:#33221b; --soft:#402c22; --subtle:#4d3427;
+  --ink:#fff2d6; --muted:#d6bba7; --line:#604332;
+  --green:#ffab76; --deep:#ffd098; --solid:#b43e1d; --pale:#5b2c1e;
+  --secondary:#87e2cc; --tint:#184339;
+}
+:root[data-palette=oktoberfest] {
+  --browser-color:#075078; --floor:#f0f8fc; --panel:#fffefd; --soft:#eef7fc; --subtle:#dfeef7;
+  --ink:#183749; --muted:#4b6170; --line:#cfdfeb;
+  --green:#005f96; --deep:#054e79; --solid:#00649e; --pale:#d8f0ff;
+  --secondary:#8c410a; --tint:#ffe8c9; --lime:#ffdf91; --mark:hue-rotate(54deg) saturate(1.65);
+  --trim:url('/themes/diamonds.svg');
+  --ribbon:linear-gradient(110deg,#063956,#07547c 34%,#064068 68%,#083451);
+  --screen:#091c2a; --screen-card:#123249; --screen-glow:#07567e; --screen-edge:#a85715;
+  --screen-quiet:#c4e0ef; --screen-accent:#83daff;
+}
+:root[data-palette=oktoberfest][data-theme=dark] {
+  --browser-color:#0c2639; --floor:#0a1c29; --panel:#122d40; --soft:#19384e; --subtle:#21435b;
+  --ink:#fff9ed; --muted:#b4cfdf; --line:#33546b;
+  --green:#84d5ff; --deep:#b6e5ff; --solid:#086fa3; --pale:#164866;
+  --secondary:#ffbf76; --tint:#523721;
+}
 
 /* The familiar class names and semantic colors for scores, controls and links
    stay shared across the tournament, gallery, player and admin screens. */
@@ -113,16 +177,44 @@
 [data-swatch=christmas] {--dots:#076649;--dots2:#d82c4d;--dots3:#ffc75a}
 [data-swatch=birthday] {--dots:#df347c;--dots2:#ad86ff;--dots3:#ffb547}
 [data-swatch=party] {--dots:#693dff;--dots2:#ff52d7;--dots3:#22e1db}
+[data-swatch=arcade] {--dots:#006971;--dots2:#23e5ec;--dots3:#aff22d}
+[data-swatch=stadium] {--dots:#152a70;--dots2:#346fff;--dots3:#ffc643}
+[data-swatch=retro] {--dots:#08766d;--dots2:#d04b22;--dots3:#ffb13e}
+[data-swatch=oktoberfest] {--dots:#00649e;--dots2:#8dd8ff;--dots3:#de821c}
 .palette-card i,.header-options [data-swatch] {width:10px;height:10px;margin-right:26px;border-radius:50%;background:var(--dots);
   box-shadow:13px 0 var(--dots2),26px 0 var(--dots3)}
 .appearance-actions small {font-size:13px;line-height:1.4;margin-right:auto;color:var(--muted)}
 .appearance-actions button {min-width:95px}
+@media (min-width:740px) {
+  dialog:has(.palettes) {width:min(882px,94%)}
+  .palettes {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .appearance-modes {max-width:330px}
+}
+@media (min-width:740px) and (max-width:850px) {
+  .palette-card span {padding:10px 8px;font-size:13px}
+}
 @media (max-width:590px) {
   .palettes {gap:10px}
   .palette-card span {padding:11px 9px;font-size:13px}
 }
-@media (max-width:375px) {
+@media (max-width:390px), (min-width:740px) and (max-width:790px) {
   .palette-card i {display:none}
   .palette-card b {top:5px;right:5px;width:19px;height:19px}
   .palette-card b svg {width:13px}
+}
+@media (max-width:739px) and (max-height:820px), (min-width:440px) and (max-width:739px) and (max-height:960px) {
+  .dialog-inner:has(.palettes) {padding:14px 16px 0}
+  .dialog-inner:has(.palettes) .dialog-title {margin-bottom:9px}
+  #palette-heading {margin-top:13px;font-size:16px}
+  .palettes {gap:9px;margin-top:8px}
+  .palette-card span {padding:8px;font-size:13px}
+  .palette-card img {max-height:clamp(48px,calc(23dvh - 100px),86px)}
+  .appearance-actions {margin-top:12px;padding:10px 0 12px}
+}
+@media (max-width:739px) and (max-height:630px) {
+  #palette-heading {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+  .dialog-inner:has(.palettes) {padding-top:8px}
+  .palettes {margin-top:12px;gap:8px}
+  .palette-card span {padding-block:6px}
+  .appearance-actions {margin-top:9px;padding-block:8px}
 }

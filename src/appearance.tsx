@@ -7,6 +7,10 @@ const palettes = [
   { id: 'christmas', name: 'Weihnachten' },
   { id: 'birthday', name: 'Geburtstag' },
   { id: 'party', name: 'Party' },
+  { id: 'arcade', name: 'Neon Arcade' },
+  { id: 'stadium', name: 'Flutlicht' },
+  { id: 'retro', name: 'Retro' },
+  { id: 'oktoberfest', name: 'Oktoberfest' },
 ] as const
 
 type Appearance = { mode: 'light'|'dark', palette: typeof palettes[number]['id'] }

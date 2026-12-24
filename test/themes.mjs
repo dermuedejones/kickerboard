@@ -8,20 +8,50 @@ import { createServer } from '../server.ts'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const modes = { light: 'Hell', dark: 'Dunkel' }
-const palettes = { classic: 'Klassisch', christmas: 'Weihnachten', birthday: 'Geburtstag', party: 'Party' }
+const added = { arcade: 'Neon Arcade', stadium: 'Flutlicht', retro: 'Retro', oktoberfest: 'Oktoberfest' }
+const palettes = { classic: 'Klassisch', christmas: 'Weihnachten', birthday: 'Geburtstag', party: 'Party', ...added }
 
 async function checkSelection(page, mode, palette) {
   await page.locator('html[data-theme="' + mode + '"][data-palette="' + palette + '"]').waitFor()
   const dialog = page.getByRole('dialog')
+  const states = await dialog.locator('button[aria-pressed]').evaluateAll(buttons =>
+    Object.fromEntries(buttons.map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')])))
   for (const [value, label] of Object.entries({ ...modes, ...palettes })) {
-    assert.equal(await button(dialog, label).getAttribute('aria-pressed'), String(value === mode || value === palette), label)
+    assert.equal(states[label], String(value === mode || value === palette), label)
   }
   assert.ok(await dialog.evaluate(async el => {
     await document.fonts.ready
     const box = el.getBoundingClientRect()
-    return box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth &&
+    const labelsFit = [...el.querySelectorAll('.palette-card span')].every(label => {
+      const card = label.closest('button').getBoundingClientRect()
+      const rect = label.getBoundingClientRect()
+      return rect.width > 0 && label.scrollWidth <= label.clientWidth && rect.bottom <= card.bottom
+    })
+    return labelsFit && box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
       document.documentElement.scrollWidth <= document.documentElement.clientWidth
   }), 'Appearance dialog must fit a small phone')
+}
+
+// Measure actual foreground/background pairs after button transitions have settled.
+async function checkContrast(page, pairs, theme) {
+  const ratios = await page.evaluate(async pairs => {
+    const ctx = document.createElement('canvas').getContext('2d')
+    function luminance(color) {
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, n => n / 255)
+        .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    return Promise.all(pairs.map(async ([text, panel = text]) => {
+      const el = document.querySelector(text)
+      await Promise.allSettled(el.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))
+      const a = luminance(getComputedStyle(el).color)
+      const b = luminance(getComputedStyle(document.querySelector(panel)).backgroundColor)
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    }))
+  }, pairs)
+  ratios.forEach((ratio, i) => assert.ok(ratio >= 4.5, theme + ' ' + pairs[i][0] + ' contrast ' + ratio.toFixed(2)))
 }
 
 // Sample rendered surfaces and accents, independently of the theme switch and its swatches.
@@ -48,7 +78,7 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
   t.after(() => browser.close())
   const context = await browser.newContext({
-    isMobile: true, hasTouch: true, viewport: { width: 320, height: 640 }, colorScheme: 'light', reducedMotion: 'reduce',
+    isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 }, colorScheme: 'light', reducedMotion: 'reduce',
   })
   const phone = await context.newPage()
   phone.setDefaultTimeout(10000)
@@ -68,8 +98,12 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
   await phone.goto(url)
   await open()
   await checkSelection(phone, 'light', 'classic')
-  await dialog.locator('.palette-card img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())))
-  assert.equal(await dialog.locator('.palette-card img').count(), 4)
+  assert.deepEqual(await dialog.locator('.palette-card span').allTextContents(), Object.values(palettes))
+  const previews = await dialog.locator('.palette-card img').evaluateAll(imgs => Promise.all(imgs.map(async img => {
+    await img.decode()
+    return img.naturalWidth && new URL(img.currentSrc).pathname
+  })))
+  assert.deepEqual(previews, Object.keys(palettes).map(id => '/themes/' + id + '.svg'))
   await finish()
 
   await phone.evaluate(() => {
@@ -79,31 +113,43 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
   await phone.reload()
   await open()
   await checkSelection(phone, 'dark', 'classic')
-  const mainColors = new Set()
-  const boardColors = new Set()
-  for (const [value, label] of Object.entries(palettes)) {
-    if (value !== 'classic') {
-      await open()
+  // Keep the spectator tab open as the phone switches modes and palettes.
+  const tv = await context.newPage()
+  tv.setDefaultTimeout(10000)
+  await tv.goto(url + '/#dashboard/demo-cup')
+  await tv.locator('.tv-board').waitFor()
+  for (const mode of ['light', 'dark']) {
+    const mainColors = new Set()
+    const boardColors = new Set()
+    await button(dialog, modes[mode]).tap()
+    for (const [value, label] of Object.entries(palettes)) {
       await button(dialog, label).tap()
+      await checkSelection(phone, mode, value)
+      assert.deepEqual(await saved(), [mode, value])
+      await tv.locator('html[data-theme="' + mode + '"][data-palette="' + value + '"]').waitFor()
+      mainColors.add(await colors(phone, ['html', '.cup-head', '.cup-state', 'nav a[aria-current]']))
+      boardColors.add(await colors(tv, ['.tv-board', '.tv-standings', '.tv-section-head h2 svg']))
+      if (value in added) {
+        await checkContrast(phone, [['dialog h2', 'dialog'], ['.appearance-actions small', 'dialog'],
+          ['.appearance-actions button']], mode + ' ' + label)
+        await checkContrast(tv, [['.tv-queue h2', '.tv-queue'], ['.tv-standings h2', '.tv-standings'],
+          ['.tv-standings small', '.tv-standings']], mode + ' ' + label)
+      }
     }
-    await checkSelection(phone, 'dark', value)
-    mainColors.add(await colors(phone, ['html', '.cup-head', '.cup-state', 'nav a[aria-current]']))
-    await finish()
-    assert.deepEqual(await saved(), ['dark', value])
-    await button(phone, 'Dashboard').tap()
-    await phone.locator('.tv-board').waitFor()
-    boardColors.add(await colors(phone, ['.tv-board', '.tv-standings', '.tv-section-head h2 svg', '.tv-rank']))
-    await button(phone, 'Dashboard schließen').tap()
-    await phone.locator('.tv-board').waitFor({ state: 'hidden' })
+    assert.equal(mainColors.size, Object.keys(palettes).length, mode + ' tournament palettes')
+    assert.equal(boardColors.size, Object.keys(palettes).length, mode + ' dashboard palettes')
   }
-  assert.equal(mainColors.size, 4, 'Each palette should change the tournament view')
-  assert.equal(boardColors.size, 4, 'Each palette should change the dashboard')
+  await finish()
+  await button(phone, 'Dashboard').tap()
+  await phone.locator('.tv-board').waitFor()
+  await button(phone, 'Dashboard schließen').tap()
+  await phone.locator('.tv-board').waitFor({ state: 'hidden' })
 
   await phone.reload()
   await open()
-  await checkSelection(phone, 'dark', 'party')
+  await checkSelection(phone, 'dark', 'oktoberfest')
   await button(dialog, 'Hell').tap()
-  await checkSelection(phone, 'light', 'party')
+  await checkSelection(phone, 'light', 'oktoberfest')
   await button(dialog, 'Klassisch').tap()
   await checkSelection(phone, 'light', 'classic')
   await button(dialog, 'Dunkel').tap()
@@ -112,22 +158,18 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
   assert.deepEqual(await saved(), ['dark', 'classic'])
 
   // The spectator tab uses the same browser preferences without leaving the display.
-  const tv = await context.newPage()
-  tv.setDefaultTimeout(10000)
-  await tv.goto(url + '/#dashboard/demo-cup')
-  await tv.locator('.tv-board').waitFor()
   await open()
-  await button(dialog, 'Weihnachten').tap()
+  await button(dialog, 'Neon Arcade').tap()
   await finish()
-  await tv.locator('html[data-palette=christmas]').waitFor()
+  await tv.locator('html[data-palette=arcade]').waitFor()
   await button(tv, 'Darstellung').tap()
-  await button(tv.getByRole('dialog'), 'Geburtstag').tap()
+  await button(tv.getByRole('dialog'), 'Retro').tap()
   await tv.keyboard.press('Escape')
   await tv.getByRole('dialog').waitFor({ state:'hidden' })
   assert.equal(new URL(tv.url()).hash, '#dashboard/demo-cup')
-  await phone.locator('html[data-palette=birthday]').waitFor()
+  await phone.locator('html[data-palette=retro]').waitFor()
   await options.tap()
   await button(phone, 'Hellmodus').tap()
-  await tv.locator('html[data-palette=birthday][data-theme=light]').waitFor()
+  await tv.locator('html[data-palette=retro][data-theme=light]').waitFor()
   assert.ok(await button(phone, 'Dunkelmodus').isHidden())
 })
