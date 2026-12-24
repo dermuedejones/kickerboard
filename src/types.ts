@@ -1,5 +1,6 @@
 export type DrawMode = 'auto' | 'single' | 'mixed' | 'double'
 export type RankingMode = 'all' | 'single' | 'double'
+export type Branding = { title:string, icon:string, revision:number }
 export type ScoringMode = 'elo' | 'points' | 'winRate' | 'goalDifference'
 export type Match = {
   id: string

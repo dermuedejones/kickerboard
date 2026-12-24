@@ -1,10 +1,11 @@
 import qrcode from 'qrcode-generator'
+import type { Branding } from './types'
 
 // Keep the entire login URL, including its secret fragment, on this device.
 // Render once at print resolution. The preview and the PNG use the same pixels.
-export async function loginQr(url:string, name:string, expiresAt:number|null) {
+export async function loginQr(url:string, name:string, expiresAt:number|null, branding?:Branding) {
   const logo = new Image()
-  logo.src = '/mark.svg'
+  logo.src = branding?.icon || '/mark.svg'
   await Promise.all([logo.decode(),document.fonts.load('800 48px Manrope'),document.fonts.load('650 48px Inter')])
 
   const qr = qrcode(0,'H')
@@ -77,7 +78,7 @@ export async function loginQr(url:string, name:string, expiresAt:number|null) {
   ctx.fillStyle = 'white'
   ctx.textAlign = 'left'
   ctx.font = '800 '+unit*3+'px Manrope, sans-serif'
-  ctx.fillText('Kickerboard',unit*3,barY+unit*5)
+  ctx.fillText(branding?.title || 'Kickerboard',unit*3,barY+unit*5,size*.39)
   ctx.fillStyle = '#d1fc96'
   ctx.textAlign = 'right'
   ctx.font = '650 '+unit*2.35+'px Inter, sans-serif'

@@ -1,0 +1,53 @@
+.branding-editor {min-width:0;overflow-wrap:anywhere}
+.branding-preview,.branding-label {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.branding-preview {
+  padding:15px 16px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--soft);
+}
+.branding-preview img {flex:none;object-fit:contain;border-radius:20%}
+.branding-preview .branding-mark {filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+.branding-preview strong {
+  font:800 22px/1.3 var(--display);
+  letter-spacing:-.05em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.branding-label {
+  justify-content:space-between;
+  font-size:13px;
+  font-weight:640;
+  margin-bottom:7px;
+}
+.branding-label label + span {font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.branding-input {position:relative;margin-bottom:12px}
+.branding-input input:not([type=checkbox]) {padding-right:44px}
+.branding-input .icon-btn {position:absolute;top:2px;right:2px;color:var(--muted);width:40px;height:40px}
+.branding-input + .branding-label {min-height:36px;margin-bottom:1px}
+.branding-editor .text-button {font-size:13px;gap:6px;white-space:normal}
+.branding-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.branding-choices .btn,.branding-ai .btn {padding:8px;min-height:44px;white-space:normal}
+.branding-choices [aria-expanded=true] {border-color:var(--green);background:var(--pale);color:var(--green)}
+.branding-editor .hint.small {margin:8px 0 12px}
+.branding-ai {padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.branding-ai .field {margin:0}
+.branding-ai .field textarea {width:100%;min-width:0}
+.branding-ai .text-button {text-align:left}
+.branding-ai .btn {width:100%}
+.branding-editor .branding-reset {color:var(--muted)}
+.branding-editor .actions {margin-top:8px}
+@media(max-width:420px) {
+  .branding-preview {padding:12px}
+  .branding-preview img {width:36px;height:36px}
+  .branding-preview strong {font-size:19px}
+  .branding-choices {gap:8px}
+  .branding-choices .btn,.branding-ai .btn {font-size:13px;gap:6px;padding-inline:5px}
+  .branding-ai {padding:12px}
+  .branding-ai .field textarea {font-size:16px}
+}

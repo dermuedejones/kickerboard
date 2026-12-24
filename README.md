@@ -94,6 +94,16 @@ Der Ordner `data` enthält die Datenbank mit Spielständen, Profilen, Galerie, G
 - **Mitglieder.** Die Turnierleitung kann Profile bearbeiten und noch nicht verwendete Profile löschen. **… → Teilnahme verwalten** pausiert einzelne Spieler oder holt sie zurück. Wer noch keiner Partie zugeordnet ist, kann aus dem Turnier entfernt werden. Frühere Spielergebnisse bleiben erhalten.
 - **Darstellung.** Öffne oben rechts **⋯ (Weitere Optionen) → Darstellung** und wähle **Klassisch**, **Weihnachten**, **Geburtstag** oder **Party**. Alle vier Farbschemata gibt es in **Hell** und **Dunkel**. Über **⋯ → Dunkelmodus** oder **⋯ → Hellmodus** wechselst du direkt zwischen beiden Modi. Die Auswahl wird sofort übernommen und bleibt in diesem Browser gespeichert. Sie gilt auch für weitere geöffnete Tabs mit derselben Kickerboard-Adresse. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
 
+### Seitentitel und Symbol
+
+Öffne als Hauptleitung oder mit aktivem Admin-Modus **Einstellungen → Seitentitel & Symbol**. Der Seitentitel hat bis zu 60 Zeichen und lautet standardmäßig **Kickerboard**. Die Vorschau zeigt dir, wie Titel und Symbol in der Kopfzeile aussehen.
+
+- **Hochladen** akzeptiert PNG, JPEG oder WebP bis 10 MB. Die App schneidet das Bild mittig auf ein Quadrat zu und erhält transparente Bereiche.
+- **Generieren** schlägt eine Bildbeschreibung zum eingegebenen Titel vor. Du kannst sie anpassen. Erst **Mit OpenAI generieren** sendet die Beschreibung an OpenAI und kann Kosten verursachen. Dafür verwendet der Server den [hinterlegten Schlüssel](#openai-schlüssel-einrichten) aus `OPENAI_API_KEY`. Der Schlüssel bleibt auf dem Server.
+- **Speichern** übernimmt die Änderung für alle Geräte. Titel und Symbol lassen sich einzeln oder zusammen zurücksetzen. Bereits installierte Startbildschirm-Verknüpfungen behalten manchmal das alte Symbol. Füge die Verknüpfung bei Bedarf neu hinzu.
+
+Titel und Symbol liegen in der SQLite-Datenbank und sind in der vollständigen Sicherung beim Update enthalten. Ein JSON-Export oder -Import der Turnierdaten lässt diese Einstellungen aus.
+
 ### Zugangslinks und QR-Codes
 
 Nur die Hauptleitung und Personen mit eingeschaltetem **Admin**-Schalter können persönliche Zugangslinks verwalten. Wer den Link oder QR-Code hat, kann sich mit dem Profil anmelden. Gib beides nur der betreffenden Person.
@@ -407,7 +417,7 @@ Unter **Beschreibung & Turnierbild** kannst du ein Foto hochladen oder **Bild ge
   ```
 
   Starte den Server anschließend neu, unter Windows mit `.\Start.ps1`. Bei **Bild generieren** zeigt die App der Turnierleitung an, ob ein Schlüssel hinterlegt ist. Lass in diesem Fall das Eingabefeld leer. Die Anzeige prüft die Konfiguration. Die API selbst wird erst beim Generieren aufgerufen.
-- **Für ein einzelnes Bild.** Auf `localhost` oder über HTTPS kannst du einen Schlüssel direkt im Formular eingeben. Er hat für diese Anfrage Vorrang vor dem Serverschlüssel. Die App löscht die Eingabe beim Absenden.
+- **Für ein einzelnes Turnierbild.** Auf `localhost` oder über HTTPS kannst du einen Schlüssel direkt im Formular eingeben. Er hat für diese Anfrage Vorrang vor dem Serverschlüssel. Die App löscht die Eingabe beim Absenden.
 - **Schutz des Schlüssels.** Die Datei `.env` enthält den Schlüssel im Klartext. Schütze sie und gib sie niemals weiter. Die App speichert den Schlüssel weder in den Turnierdaten noch in der JSON-Sicherung. Die ZIP-Datei enthält keine lokalen Zugangsdaten. Die Cloud-Vorschau und dein eigener PC haben jeweils eine eigene Umgebung. Bei einem manuellen Update übernimm deine eigene `.env` separat. Beim automatischen Update bleibt sie am selben Ort.
 
 #### Falls die Bildgenerierung fehlschlägt

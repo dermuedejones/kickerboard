@@ -8,6 +8,7 @@ import { localHttps } from './src/localHttps.ts'
 import { createCamera, localSource } from './src/camera.ts'
 import { controlRound, needsLateEntry, reconcile, remainingTime } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
+import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
 import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
 import { isOpen, nameTaken } from './src/policy.ts'
@@ -318,12 +319,38 @@ const mime: Record<string, string> = {
   '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json',
 }
 
-async function serveFile(root: string, pathname: string, response: ServerResponse) {
+async function serveFile(root: string, pathname: string, response: ServerResponse, branding:ReturnType<typeof createBranding>) {
   const route = extname(pathname) ? pathname : '/index.html'
   const type = route === '/THIRD_PARTY_LICENSES.txt' ? 'text/plain; charset=utf-8' : mime[extname(route).toLowerCase()]
+  if (route === '/kickerboard-192.png' || route === '/kickerboard-512.png') {
+    const png = branding.icon(route === '/kickerboard-192.png' ? 192 : 512)
+    if (png) {
+      response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' })
+      response.end(png)
+      return
+    }
+  }
   const path = await realpath(resolve(root, '.' + route)).catch(() => null)
   if (!type || !path?.startsWith(root + sep)) throw new RequestError(404, 'Datei nicht gefunden.')
-  const file = await readFile(path)
+  let file:Buffer|string = await readFile(path)
+  // Apply the shared identity before React loads, including for browsers
+  // fetching just the installation manifest or a home-screen icon.
+  if (route === '/index.html' || route === '/manifest.webmanifest') {
+    const {title,icon,revision} = branding.read()
+    const suffix = revision ? '?v='+revision : ''
+    if (route === '/manifest.webmanifest') {
+      const manifest = JSON.parse(file.toString('utf8'))
+      manifest.name = manifest.short_name = title
+      if (icon) for (const entry of manifest.icons) entry.src += suffix
+      file = JSON.stringify(manifest)
+    } else {
+      const escaped = title.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+      let html = file.toString('utf8').replace('href="/manifest.webmanifest"', 'href="/manifest.webmanifest'+suffix+'"')
+      if (icon) html = html.replace('type="image/svg+xml" href="/mark.svg"', 'type="image/png" href="'+icon+'"')
+        .replace('href="/kickerboard-192.png"', 'href="/kickerboard-192.png'+suffix+'"')
+      file = html.replace('<title>Kickerboard</title>', () => '<title>'+escaped+'</title>')
+    }
+  }
   response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' })
   response.end(file)
 }
@@ -363,6 +390,7 @@ export function createServer({
   // Compare and update in one SQL statement so competing devices cannot overwrite each other.
   const update = db.prepare('UPDATE state SET version = version + 1, payload = ? WHERE version = ?')
   const auth = createAuth(db,adminKey)
+  const branding = createBranding(db)
   const gallery = createGallery(db)
   const reactions = createReactions(db)
   const tournamentStats = createTournamentStats(db)
@@ -434,7 +462,7 @@ export function createServer({
       const read = request.method === 'GET' || request.method === 'HEAD'
       if (!pathname.startsWith('/api/')) {
         if (!read) throw new RequestError(405, 'Methode nicht erlaubt.')
-        return await serveFile(resolve(root), pathname, response)
+        return await serveFile(resolve(root), pathname, response, branding)
       }
       response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
       if (['cross-site', 'same-site'].includes(request.headers['sec-fetch-site'] || '')) {
@@ -448,6 +476,8 @@ export function createServer({
         if (origin.host !== request.headers.host && origin.host !== request.headers['x-forwarded-host'] && origin.host !== process.env.CODEX_PREVIEW_HOST) throw new RequestError(403, 'Ungültige Herkunft.')
       }
       const stateRoute = pathname === '/api/state'
+      const brandRoute = pathname === '/api/branding'
+      if (brandRoute && request.method !== 'POST') throw new RequestError(405,'Nur POST ist möglich.')
       const deleteTournament = pathname === '/api/tournament/delete' && request.method === 'POST'
       if (read && stateRoute) return response.end(current.get()!.payload as string)
       const stats = /^\/api\/tournament-stats(?:\/([\w-]{1,100}))?$/.exec(pathname)
@@ -463,11 +493,15 @@ export function createServer({
       if (testPush && request.method !== 'POST') throw new RequestError(405,'Methode nicht erlaubt.')
       const cameraAction = cam && pathname.endsWith('/host') && request.method === 'POST'
       const noBody = (album || notifications) && request.method === 'DELETE'
-      const limit = stateRoute ? 32*1024*1024 : album ? 1510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
+      const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
       const body = !read && !noBody && (!cam || cameraAction) ? await readJson<Record<string,unknown>>(request,limit) : {}
       if (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round')) applyDeadlines()
-      const latest = cam || read || album || reacting || notifications ? snapshot() : load()
+      const latest = cam || read || album || reacting || notifications || brandRoute ? snapshot() : load()
       const session = auth.identify(request,response,latest)
+      if (brandRoute) {
+        if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
+        return response.end(JSON.stringify(branding.update(body)))
+      }
       if (updates) {
         if (!session.admin || session.playerId) throw new RequestError(403, 'Nur die Hauptleitung kann Updates abrufen.')
         if (pathname === '/api/updates/status') {
@@ -528,7 +562,7 @@ export function createServer({
       }
       if (read && pathname === '/api/session') {
         if (refresh(latest)) commit(latest)
-        return response.end(JSON.stringify({version:latest.version,session,...(installer ? {appVersion} : {})}))
+        return response.end(JSON.stringify({version:latest.version,session,branding:branding.read(),...(installer ? {appVersion} : {})}))
       }
       if (read && pathname === '/api/network' && session.admin) {
         const address = server.address()
@@ -551,10 +585,12 @@ export function createServer({
         if (read) return response.end(JSON.stringify({configured: !!serverKey}))
         if (request.method !== 'POST') throw new RequestError(405,'Methode nicht erlaubt.')
         check(typeof body?.prompt === 'string' && body.prompt.trim() && body.prompt.length <= 3000)
-        const key = typeof body.key === 'string' && body.key.trim() || serverKey
+        const icon = body.kind === 'icon'
+        if (icon) check(serverKey, 'Für die Symbolerstellung muss OPENAI_API_KEY auf dem Server hinterlegt sein.')
+        const key = !icon && typeof body.key === 'string' && body.key.trim() || serverKey
         check(key, 'Bitte gib einen OpenAI-Schlüssel ein oder setze OPENAI_API_KEY auf dem Server.')
         try {
-          const image = await generateArt(body.prompt,key)
+          const image = await generateArt(body.prompt,key,fetch,icon ? 'icon' : 'tournament')
           return response.end(JSON.stringify({image}))
         } catch (e) {
           throw new RequestError(502, e instanceof ArtError ? e.message : 'OpenAI ist gerade nicht erreichbar.')
@@ -601,7 +637,7 @@ export function createServer({
       response.end(payload)
     } catch (error) {
       request.resume()
-      const known = error instanceof RequestError || error instanceof UpdateError
+      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError
       if (known || error instanceof URIError) {
         response.statusCode = known ? error.status : 400
         response.end(JSON.stringify({ error: error.message }))

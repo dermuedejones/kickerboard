@@ -13,14 +13,14 @@ import { Dismissible } from './Dismissible'
 import { ScoreEditor } from './ScoreEditor'
 import { ReactionProvider } from './ReactionsPanel'
 import { realTournaments } from './seed'
-import type { State, ScoreChange, Session } from './types'
+import type { Branding, State, ScoreChange, Session } from './types'
 import './style.css'
 import './update.css'
 import './delegation.css'
 import './appearance.css'
 import './matchday.css'
 
-async function getSession():Promise<{session:Session,version:number,appVersion?:string}> {
+async function getSession():Promise<{session:Session,version:number,appVersion?:string,branding:Branding}> {
   const result = await fetch('/api/session',{signal:AbortSignal.timeout(10000)})
   if (!result.ok) throw new Error('Zugriff fehlgeschlagen.')
   return result.json()
@@ -58,6 +58,20 @@ async function getData():Promise<State> {
 
 function App() {
   const [data,setData] = useState<State|null>(null)
+  const [branding,setBranding] = useState<Branding>(()=>({
+    title:document.title,revision:-1,
+    icon:document.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href') || '',
+  }))
+  useEffect(()=>{
+    if (branding.revision < 0) return
+    document.title = branding.title
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!
+    favicon.type = branding.icon ? 'image/png' : 'image/svg+xml'
+    favicon.href = branding.icon || '/mark.svg'
+    const suffix = branding.revision ? '?v='+branding.revision : ''
+    document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!.href = '/kickerboard-192.png'+suffix
+    document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href = '/manifest.webmanifest'+suffix
+  },[branding])
   const [session,setSession] = useState<Session>({admin:false,playerId:null,pending:null,requests:[]})
   const [hash,setHash] = useState(location.hash)
   const [modal,setModal] = useState<ReactNode>(null)
@@ -112,6 +126,7 @@ function App() {
           return
         }
         const next = access.session
+        if (access.branding) setBranding(old=>old.revision === access.branding.revision ? old : access.branding)
         if (editing && (session.admin !== next.admin || session.playerId !== next.playerId)) close()
         if (next.admin) setAccessNotice('')
         else if (session.admin && next.canAdmin) {
@@ -170,8 +185,9 @@ function App() {
       }
       const updated = await result.json()
       if (!result.ok) throw new Error(updated.error)
-      if (!resource.startsWith('auth/')) setData(updated)
-      if (!['state','score','tournament/delete'].includes(resource)) {
+      if (resource === 'branding') setBranding(updated)
+      else if (!resource.startsWith('auth/')) setData(updated)
+      if (!['state','score','tournament/delete','branding'].includes(resource)) {
         const next = (await getSession()).session
         if (next.admin || resource === 'auth/logout') setAccessNotice('')
         setSession(next)
@@ -190,7 +206,7 @@ function App() {
       return false
     } finally { saving.current = false; setBusy(false) }
   }
-  if (!data) return <div className="loading"><img src="/mark.svg" width="46" alt="Kickerboard"/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
+  if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const [page,id] = hash.slice(1).split('/')
   const active = page === 'spieler' || page === 'ranglisten' ? page : 'turniere'
   const list = realTournaments(data.tournaments)
@@ -208,9 +224,11 @@ function App() {
     </button>
     <button className="btn primary new-cup" aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
   </>
-  return <AppContext.Provider value={{data,players,session,action:send,show,close,save,saveScore,busy,error}}>
+  return <AppContext.Provider value={{data,players,session,branding,action:send,show,close,save,saveScore,busy,error}}>
     <header className="top" hidden={onScreen}><div className={'wrap bar'+(session.canAdmin?' dual-role':'')}>
-      <a className="brand" href="#"><img alt="" src="/mark.svg" width="40" height="40"/>Kickerboard</a>
+      <a className="brand" href="#" title={branding.title}>
+        <img alt="" src={branding.icon || '/mark.svg'} width="40" height="40"/><span>{branding.title}</span>
+      </a>
       <nav aria-label="Hauptnavigation">
         <a href="#turniere" aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
         <a href="#spieler" aria-current={active === 'spieler' ? 'page' : undefined}><Users/>Spieler</a>

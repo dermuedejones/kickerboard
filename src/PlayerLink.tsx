@@ -29,15 +29,16 @@ function Validity({expiresAt}:{expiresAt:number|null}) {
 }
 
 function LoginCard({url,name,expiresAt}:{url:string,name:string,expiresAt:number|null}) {
+  const {branding} = useApp()
   const [image,setImage] = useState('')
   const [error,setError] = useState(false)
   useEffect(()=>{
     let cancelled = false
-    import('./loginQr').then(module=>module.loginQr(url,name,expiresAt))
+    import('./loginQr').then(module=>module.loginQr(url,name,expiresAt,branding))
       .then(png=>{if (!cancelled) setImage(png)})
       .catch(()=>{if (!cancelled) setError(true)})
     return ()=>{cancelled=true}
-  },[url,name,expiresAt])
+  },[url,name,expiresAt,branding])
 
   function download() {
     const link = document.createElement('a')

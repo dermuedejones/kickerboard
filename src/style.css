@@ -37,8 +37,9 @@ main {padding:28px 0 56px}
 .top {background:var(--panel);border-bottom:1px solid var(--line)}
 .bar,.brand,nav,nav a,.tools,.btn,.icon-btn,.text-button,.section-head,.round-nav,.live-head,.live-head h2,.round-name,.page-title,.actions,.select,.inline-form,.photo-editor,.tournament-item,.rank-foot,.filters,.alert,.toast {display:flex;align-items:center}
 .bar {height:76px;gap:clamp(36px,6vw,90px)}
-.brand {font-size:24px;letter-spacing:-.055em;gap:9px}
-.brand img {margin-left:-3px}
+.brand {font-size:24px;letter-spacing:-.055em;gap:9px;min-width:39px}
+.brand span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.brand img {margin-left:-3px;flex:none;object-fit:contain}
 nav {align-self:stretch;gap:32px}
 nav a {gap:9px;font-size:14px;font-weight:550;color:var(--quiet,#55615c);position:relative;height:100%}
 nav svg {width:18px;height:18px}
@@ -285,7 +286,7 @@ select {cursor:pointer;appearance:none;padding-right:32px;text-overflow:ellipsis
   .bar {height:auto;padding-top:13px;flex-wrap:wrap;gap:5px}
   nav {width:100%;order:3;gap:0;justify-content:space-evenly}
   nav a {height:49px;font-size:14px;gap:8px}
-  .brand {font-size:22px}
+  .brand {font-size:22px;flex:1 1 40px;min-width:34px}
   .tools .btn {font-size:13px;min-height:40px}
   .wrap {width:min(92%,700px)}
   main {padding:20px 0 42px}
@@ -417,3 +418,10 @@ select {cursor:pointer;appearance:none;padding-right:32px;text-overflow:ellipsis
 @media (max-width:375px) {
   .mobile-stats {font-size:10px;margin-left:0}
 }
+
+.branding-settings {display:flex;align-items:center;width:100%;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:0 0 16px;font-weight:650;font-size:14px}
+.branding-settings:hover {border-color:var(--green);background:var(--soft)}
+.branding-settings img {border-radius:8px;object-fit:contain;flex:none}
+.branding-settings span {flex:auto;min-width:0}
+.branding-settings small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:450;margin-top:3px;color:var(--muted)}
+.branding-settings svg {color:var(--green)}

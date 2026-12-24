@@ -2,7 +2,9 @@
 // can contain parts of a key, a project identifier or a user's prompt.
 export class ArtError extends Error {}
 
-async function providerError(response: Response) {
+type ArtKind = 'tournament' | 'icon'
+
+async function providerError(response: Response, kind: ArtKind) {
   const { status } = response
   const body = await response.json().catch(() => null)
   const error = body?.error
@@ -21,28 +23,32 @@ async function providerError(response: Response) {
   }
   if (status === 403) return 'OpenAI verweigert den Zugriff. Prüfe die Schreibberechtigung für Bilder und den Modellzugriff des API-Schlüssels.'
   if (status === 429) return 'OpenAI-Limit für Anfragen erreicht. Bitte warte vor dem nächsten Versuch.'
-  if (status === 400) return 'OpenAI hat die Anfrage abgelehnt. Prüfe die Bildbeschreibung und ob das Modell JPEG im Querformat unterstützt.'
+  if (status === 400) {
+    const format = kind === 'icon' ? 'quadratische PNG-Bilder' : 'JPEG im Querformat'
+    return `OpenAI hat die Anfrage abgelehnt. Prüfe die Bildbeschreibung und ob das Modell ${format} unterstützt.`
+  }
   if (status >= 500) return 'Der OpenAI-Bilddienst ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.'
   return 'OpenAI konnte dieses Bild nicht erzeugen. Prüfe die API-Einstellungen.'
 }
 
 // The key is used only for this request. Images are resized in the browser before storage.
-export async function generateArt(prompt: string, key: string, request: typeof fetch = fetch) {
+export async function generateArt(prompt: string, key: string, request: typeof fetch = fetch, kind: ArtKind = 'tournament') {
+  const format = kind === 'icon' ? 'png' : 'jpeg'
   try {
     const response = await request('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key.trim(), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2',
-        prompt, n: 1, size: '1536x1024', quality: 'medium', output_format: 'jpeg'
+        prompt, n: 1, size: kind === 'icon' ? '1024x1024' : '1536x1024', quality: 'medium', output_format: format
       }),
       signal: AbortSignal.timeout(180000),
       redirect: 'error'
     })
-    if (!response.ok) throw new ArtError(await providerError(response))
+    if (!response.ok) throw new ArtError(await providerError(response, kind))
     const b64 = (await response.json())?.data?.[0]?.b64_json
     if (typeof b64 !== 'string' || !/^[a-zA-Z0-9+/]+=*$/.test(b64)) throw new ArtError('Keine gültigen Bilddaten empfangen.')
-    return 'data:image/jpeg;base64,' + b64
+    return `data:image/${format};base64,${b64}`
   } catch (e) {
     if (e instanceof ArtError) throw e
     if (e instanceof SyntaxError) throw new ArtError('Die Antwort des Bilddienstes enthält keine gültigen Bilddaten.')

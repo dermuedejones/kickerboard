@@ -42,8 +42,8 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: npm run build
       - run: npm test
-      - name: Check scoring, project information and updates in a browser
-        run: CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 test/updates.mjs test/tournamentScoring.mjs test/header.mjs
+      - name: Check scoring, project information, branding and updates in a browser
+        run: CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 test/updates.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs
       - name: Create and verify the standalone package
         run: |
           node scripts/package.mjs

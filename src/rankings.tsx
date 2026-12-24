@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, ChartNoAxesColumn, Expand, Info, SlidersHorizontal, Trash2, Database, Globe2, Trophy } from 'lucide-react'
+import { ArrowUpRight, ChartNoAxesColumn, ChevronRight, Expand, Info, SlidersHorizontal, Trash2, Database, Globe2, Trophy } from 'lucide-react'
 import { Approvals, Logout } from './account'
 import { BackupEditor } from './backup'
 import { UpdatePanel } from './UpdatePanel'
+import { BrandingEditor } from './BrandingEditor'
 import { Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui'
 import { rankings, scoringName } from './elo'
 import { demoId, realTournaments, today } from './seed'
@@ -11,9 +12,13 @@ import { GlobalEloForm, scoringRule, TournamentScoringEditor } from './Scoring'
 import type { RankingMode, Tournament } from './types'
 
 export function SettingsEditor() {
-  const {data,show,session} = useApp()
+  const {data,show,session,branding} = useApp()
   return <Dialog title="Einstellungen">
     <Approvals/>
+    <button className="branding-settings" aria-label="Seitentitel & Symbol" aria-haspopup="dialog" onClick={()=>show(<BrandingEditor/>)}>
+      <img src={branding.icon || '/mark.svg'} alt="" width="34" height="34"/>
+      <span>Seitentitel &amp; Symbol<small>{branding.title}</small></span><ChevronRight size={18}/>
+    </button>
     {session.admin && !session.playerId && <UpdatePanel/>}
     <h3>Elo-Berechnung</h3>
     <GlobalEloForm>

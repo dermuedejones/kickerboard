@@ -67,7 +67,8 @@
 }
 :root[data-theme=dark] {--mark-brightness:1.7}
 .cup-head {background:var(--trim,none) center/auto 100% repeat-x,var(--ribbon,#082f25)}
-.brand img,.loading img {filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+.brand img[src="/mark.svg"],.loading img[src="/mark.svg"] {filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+:is(.brand,.loading,.tv-titlebar)>img[src^="/kickerboard-"] {filter:none;object-fit:contain;border-radius:20%}
 :root:not([data-palette=classic]) .cup-head :is(.cup-info,.cup-facts,.cup-screen) {color:white}
 :root:not([data-palette=classic]) .cup-head .reaction:hover {background:#ffffff24}
 :root:not([data-palette=classic]) .cup-head .reaction:not([data-mine=""]) {background:#0002;border-color:var(--lime);color:var(--lime)}

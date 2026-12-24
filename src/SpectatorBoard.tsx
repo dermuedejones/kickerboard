@@ -391,13 +391,14 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
 }
 
 export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
+  const {branding} = useApp()
   const board = useRef<HTMLElement>(null)
   const matches = useMemo(()=>games(t),[t])
   const pending = useMemo(()=>t.finished ? [] : queued(t).slice(0,4),[t])
   const played = matches.filter(m=>m.score).length
   return <section className="tv-board" ref={board} aria-label="Dashboard">
     <div className={'tv-titlebar'+(t.classic && t.rounds.length ? ' tv-classic-head' : '')}>
-      <img src="/mark.svg" alt="Kickerboard"/>
+      <img src={branding.icon || '/mark.svg'} alt={branding.title}/>
       <h1 title={t.name}>{t.name}</h1>
       {!offline && pending.length>0 && t.queue?.pausedAt===undefined &&
         <span className="tv-playing" title="Turnier läuft">Live</span>}

@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } fr
 import { X, Check, ChevronDown } from 'lucide-react'
 import { scoringLabel, scoringName, scoringText } from './elo'
 import { displayName } from './policy'
-import type { Session, State, Tournament, Player, Match, RankingRow, ScoreChange, ScoringMode } from './types'
+import type { Branding, Session, State, Tournament, Player, Match, RankingRow, ScoreChange, ScoringMode } from './types'
 
 export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 export const prettyDate = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -16,6 +16,7 @@ export function shortName(name: string) {
   return parts.length === 1 ? name : parts[0] + ' ' + parts.at(-1)![0] + '.'
 }
 interface AppData {
+  branding: Branding
   data: State
   session: Session
   action: (path:string, body:object, message:string, route?:string) => Promise<boolean>

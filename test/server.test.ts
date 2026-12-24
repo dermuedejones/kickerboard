@@ -564,6 +564,7 @@ test('only admins see key availability and submit art, manual keys override the 
   const guest = device(admin.base)
   assert.deepEqual(await (await admin.request('art','GET')).json(),{configured:false})
   assert.equal((await admin.post('art',{prompt:'Cup'})).status,400)
+  assert.equal((await admin.post('art',{kind:'icon',prompt:'Symbol',key:'ignored'})).status,400)
   process.env.OPENAI_API_KEY=' test-server-key '
   const nativeRequest = globalThis.fetch
   const credentials:string[]=[]
@@ -583,7 +584,41 @@ test('only admins see key availability and submit art, manual keys override the 
     assert.deepEqual(await response.json(),{image:'data:image/jpeg;base64,/9j/2Q=='})
   }
   assert.deepEqual(credentials,['Bearer test-server-key','Bearer test-manual-key'])
+  const icon = await admin.post('art',{kind:'icon',prompt:'Symbol',key:'ignored'})
+  assert.deepEqual(await icon.json(),{image:'data:image/png;base64,/9j/2Q=='})
+  assert.equal(credentials.at(-1),'Bearer test-server-key')
   assert.doesNotMatch(JSON.stringify(await admin.get()),/test-(server|manual)-key/)
+})
+
+test('site identity is admin-only, safely rendered, shared and independent of match data',async t=>{
+  const dir = await mkdtemp('.kicker-test-')
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const options = {database:join(dir,'app.sqlite'),root:dir,demo:true}
+  await writeFile(join(dir,'index.html'),readFileSync('index.html'))
+  await writeFile(join(dir,'manifest.webmanifest'),readFileSync('public/manifest.webmanifest'))
+  const owner = await open(t,options)
+  const original = await owner.get()
+  const guest = device(owner.base)
+  const player = await owner.connect(original.players[0].id)
+  const title = 'Cup & Team </title><b> $&'
+  const change = {title,revision:0}
+  assert.equal((await guest.post('branding',change)).status,403)
+  assert.equal((await player.post('branding',change)).status,403)
+  assert.equal((await owner.request('branding','POST',change,{origin:'https://invalid.example'})).status,403)
+  assert.equal((await owner.post('branding',{...change,icons:{small:'a',large:'b'}})).status,400)
+  const saved = await owner.post('branding',change)
+  assert.deepEqual(await saved.json(),{title,revision:1,icon:''})
+  assert.equal((await owner.post('branding',change)).status,409)
+  assert.deepEqual(await owner.get(),original)
+  await owner.close()
+  const reopened = await open(t,options)
+  const html = await (await fetch(reopened.base)).text()
+  assert.ok(html.includes('<title>Cup &amp; Team &lt;/title&gt;&lt;b&gt; $&amp;</title>'))
+  assert.ok(!html.includes('</title><b>'))
+  const manifest = await (await fetch(reopened.base+'/manifest.webmanifest')).json()
+  assert.equal(manifest.name,title)
+  assert.equal(manifest.short_name,title)
+  assert.equal((await (await reopened.request('session','GET')).json()).branding.title,title)
 })
 
 test('round lifecycle is admin-only and rejects stale end requests after a new score', async t=>{
