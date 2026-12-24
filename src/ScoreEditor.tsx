@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Check, ShieldCheck, Trash2, Trophy } from 'lucide-react'
+import { stageName } from './classic'
+import { displayName, normalized } from './policy'
+import { needsLateEntry, status } from './schedule'
+import { Avatar, Confirm, Dialog, modeName, useApp } from './ui'
+import type { Match, Player, Tournament } from './types'
+import './scoreEditor.css'
+
+// Keep nicknames intact. Use first names only when the matchup is unambiguous.
+function sideNames(ids:string[], opponents:string[], players:Map<string, Player>) {
+  const first = (p:Player) => p.nickname?.trim() || p.name.trim().split(/\s+/)[0]
+  return ids.map(id => {
+    const player = players.get(id)!
+    const name = first(player)
+    const repeated = [...ids, ...opponents].some(other =>
+      other !== id && normalized(first(players.get(other)!)) === normalized(name))
+    return repeated ? displayName(player) : name
+  })
+}
+
+export function ScoreSide({ids, opponents = []}:{ids:string[], opponents?:string[]}) {
+  const {players, session} = useApp()
+  const names = sideNames(ids, opponents, players)
+  return <span className="score-side">
+    <span className="score-avatars">
+      {ids.map(id => <Avatar key={id} player={players.get(id)!} size={46}/>)}
+    </span>
+    <span className="score-names">{ids.map((id,i) => <span key={id}>
+      {i > 0 && ' & '}<span title={displayName(players.get(id)!)}>{names[i]}</span>
+      {id === session.playerId && <span className="score-you"> (du)</span>}
+    </span>)}</span>
+  </span>
+}
+
+function Scoreline({score}:{score:Match['score']}) {
+  return <span className="scoreline">
+    <span className={score?.[0] === 5 ? 'winner' : ''}>{score?.[0] ?? '–'}</span>
+    <span className="separator">:</span>
+    <span className={score?.[1] === 5 ? 'winner' : ''}>{score?.[1] ?? '–'}</span>
+  </span>
+}
+
+export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
+  const {players, session, saveScore, busy, show} = useApp()
+  const [score, setScore] = useState(match.score)
+  const roundIndex = t.rounds.findIndex(r => r.matches.some(m => m.id === match.id))
+  const round = t.rounds[roundIndex]
+  const offset = t.rounds.slice(0,roundIndex).reduce((sum,r) => sum + r.matches.length, 0)
+  const local = round.matches.findIndex(m => m.id === match.id) + 1
+  const number = t.classic ? offset+local : local + (offset ? ' (#'+(offset+local)+')' : '')
+  const hint = stageName(t, roundIndex) + ' · Spiel ' + number + ' · ' + modeName(match)
+  const priorPhase = t.classic && roundIndex < t.rounds.length-1
+  const lateEntry = needsLateEntry(t,match)
+  const context = { tournamentId:t.id, match, roundEnded:!!round.ended, tournamentFinished:t.finished, lateEntry }
+  const sides = [match.a, match.b]
+  const adminAction = session.canAdmin && session.admin &&
+    (match.score || match.skipped || lateEntry || !sides.some(ids => ids.includes(session.playerId!)))
+
+  function remove() {
+    const paused = sides.flat().some(id => t.paused?.includes(id))
+    const text = t.classic && t.finished ?
+      'Ohne Finalergebnis gibt es keinen Turniersieger. Das Turnier wird wieder geöffnet. Du kannst das Finale anschließend erneut werten.' :
+      !t.classic && (round.ended || t.finished || paused) ?
+      'Die Partie bleibt im Verlauf und kommt nicht in die Warteschlange. Du kannst das Ergebnis unter „Alle Spiele“ erneut eintragen.' :
+      'Die Partie bleibt im Spielplan und kann erneut gewertet werden.'
+    show(<Confirm title="Ergebnis entfernen?"
+      text={text} label="Entfernen" danger action={() => saveScore({...context,score:null})}/>)
+  }
+
+  return <Dialog title={match.score ? 'Ergebnis bearbeiten' : lateEntry ? 'Ergebnis nachtragen' : 'Ergebnis eintragen'} hint={hint}>
+    <div className={'score-editor' + (adminAction ? ' admin-score' : '')}>
+      {priorPhase && <p className="hint round-warning">Spätere Paarungen hängen von diesem Ergebnis ab. Du kannst den Spielstand ändern, wenn die Paarungen gleich bleiben. Entfernen ist nur in der letzten gestarteten Phase möglich.</p>}
+      {lateEntry && <p className="hint round-warning">Diese Partie wurde {status(t,match)==='cancelled' ? 'abgesagt' : status(t,match)==='skipped' ? 'übersprungen' : 'verschoben'}. Trage nur ein Ergebnis ein, wenn sie tatsächlich gespielt wurde. Es zählt sofort für die Ranglisten.</p>}
+      {t.finished && <p className="hint small">Das Turnier ist beendet. Eine Korrektur aktualisiert die Abschlusswertung.</p>}
+      <div className="score-preview">
+        <ScoreSide ids={match.a} opponents={match.b}/>
+        <output aria-live="polite" aria-atomic="true" aria-label="Ergebnis"><Scoreline score={score}/></output>
+        <ScoreSide ids={match.b} opponents={match.a}/>
+      </div>
+      {sides.map((ids,i) => <fieldset key={i} disabled={busy}>
+        <legend><Trophy size={16}/>{sideNames(ids, sides[1-i], players).join(' & ')} {ids.length === 1 ? 'gewinnt' : 'gewinnen'}</legend>
+        <div className="score-choices">
+          {[0,1,2,3,4].map(goals => {
+            const result:[number,number] = i === 0 ? [5,goals] : [goals,5]
+            return <button key={goals} type="button" aria-label={result.join(':')}
+              aria-pressed={score?.[i] === 5 && score[1-i] === goals} onClick={() => setScore(result)}>
+              <Scoreline score={result}/>
+            </button>
+          })}
+        </div>
+      </fieldset>)}
+      {!session.admin && <p className="hint small">{session.canAdmin
+        ? 'Der Admin-Modus ist aus. Schalte ihn oben über „Admin“ ein, um gespeicherte Ergebnisse zu ändern.'
+        : 'Du kannst das Ergebnis einmal eintragen. Danach kann nur die Turnierleitung es ändern oder entfernen.'}</p>}
+      {session.admin && match.score && !priorPhase && <button className="text-button delete" type="button" disabled={busy} onClick={remove}>
+        <Trash2 size={16}/>Ergebnis entfernen
+      </button>}
+      <div className="score-submit">
+        <button type="button" className="btn primary" disabled={busy || !score} onClick={() => score && saveScore({...context,score})}>
+          {adminAction ? <ShieldCheck size={19}/> : <Check size={19}/>}{score ? score.join(':') + ' speichern' : 'Speichern'}
+        </button>
+      </div>
+    </div>
+  </Dialog>
+}

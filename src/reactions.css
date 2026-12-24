@@ -1,0 +1,120 @@
+.reaction,.emoji-picker button {display:flex;align-items:center;justify-content:center}
+.emoji {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400;line-height:1.2}
+.reaction {position:relative;min-width:32px;max-width:100%;min-height:30px;flex-wrap:wrap;gap:3px 8px;flex:none;border:1px solid var(--line);border-radius:18px;color:var(--muted);background:var(--panel);padding:4px 7px;font-size:15px;line-height:1}
+.reaction-count {display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
+.reaction-count b {font-weight:680;font-size:12px;font-variant-numeric:tabular-nums}
+.reaction:has(.reaction-count:nth-child(7)) {width:248px;border-radius:12px}
+.reaction-count.is-mine:not(:only-child) {position:relative}
+.reaction-count.is-mine:not(:only-child)::before {content:"";position:absolute;inset:-1px -3px;border-radius:6px;background:currentColor;opacity:.14}
+.reaction[data-total="0"] {background:var(--soft)}
+.reaction:not([data-mine=""]),.reaction:hover,.reaction[aria-expanded=true] {border-color:color-mix(in srgb,var(--green) 46%,var(--line));background:var(--pale);color:var(--green)}
+.reaction:active {transform:scale(.97)}
+.emoji-picker {position:fixed;z-index:200;display:grid;gap:2px;width:min(304px,calc(100vw - 16px));padding:6px;border-radius:20px;border:1px solid var(--line);background:var(--panel);box-shadow:0 6px 12px #071e1312,0 15px 40px #071e1329}
+.emoji-picker button {border-radius:14px;min-width:0;font-size:23px;flex-direction:column;min-height:44px;padding:5px 0;gap:3px;line-height:1}
+.emoji-picker button b {font-size:11px;font-weight:650}
+.emoji-picker button:hover {background:var(--subtle)}
+.emoji-picker button[aria-pressed=true] {background:var(--pale);box-shadow:inset 0 0 0 1px var(--green);color:var(--green)}
+.emoji-picker small {grid-column:1/-1;margin:5px 8px;line-height:1.4}
+.emoji-picker button:focus:not(:focus-visible) {outline:none}
+@media (prefers-reduced-motion:no-preference) {
+ .emoji-picker {animation:open-emoji .13s ease-out}
+ .emoji-picker .emoji {transition:transform .15s ease-out}
+ .emoji-picker button:hover .emoji {transform:scale(1.13) translateY(-2px)}
+ .reaction .emoji {animation:reaction-pop .24s ease-out}
+ @keyframes open-emoji {from {opacity:0;transform:translateY(3px)}}
+ @keyframes reaction-pop {0% {transform:scale(.65)} 65% {transform:scale(1.15)}}
+}
+.cup-head .reaction,.photo-cell .reaction {border-color:#ffffff47;color:#f6fff8;background:#ffffff0d;min-width:34px;min-height:34px}
+.cup-head .reaction {border-radius:9px;max-width:min(26vw,300px)}
+.cup-list-row .reaction {max-width:38%}
+.cup-head .reaction:hover,.photo-cell .reaction:hover {background:#315c50}
+.cup-head .reaction:not([data-mine=""]),.photo-cell .reaction:not([data-mine=""]) {border-color:#c6f281a6;color:#e3ffc0;background:#234b32}
+.cup-list-row {display:flex;align-items:center;min-width:0;padding-right:18px}
+.cup-list-row .tournament-item {min-width:0;flex:1;border-radius:inherit}
+.cup-list-row .tournament-item:hover {box-shadow:none;background:var(--soft)}
+.match-card {position:relative;isolation:isolate}
+.match-meta {flex-wrap:wrap;row-gap:5px}
+.match-meta .reaction {z-index:1;margin-block:-3px}
+.score-access {width:100%;display:block}
+.score-access:empty {position:absolute;inset:0;border-radius:inherit}
+.score-access::after {content:"";position:absolute;inset:0;border-radius:16px}
+.score-access:focus-visible {outline:none}
+.score-access:focus-visible::after {outline:3px solid var(--accent,#68b58b);outline-offset:3px}
+.games-table .reaction {display:inline-flex;max-width:calc(100% - 6px);vertical-align:middle;margin-left:6px}
+.games-table .game-state {vertical-align:middle}
+.photo-tile {position:absolute;inset:0;width:100%;height:100%;isolation:isolate;border-radius:inherit}
+.photo-tile:focus-visible {outline-offset:-3px}
+.photo-cell .reaction {position:absolute;max-width:calc(100% - 18px);border-radius:13px;right:9px;top:9px;background:#0d231cc9;backdrop-filter:blur(8px)}
+.photo-cell {container-type:inline-size}
+.book-author,.photo-details {flex-wrap:wrap}
+.book-author>div,.photo-details>div {min-width:0;flex:1 1 124px;overflow-wrap:anywhere}
+.book-author .reaction,.photo-details .reaction {max-width:calc(100% - 52px)}
+.photo-details {justify-content:flex-start}
+@media(max-width:1150px) {
+ .cup-head:has(.reaction-count:nth-child(2)) .cup-facts span:first-child {display:none}
+ .cup-head .reaction {max-width:145px;gap:2px 6px;padding:3px 6px}
+ .cup-head .reaction:has(.reaction-count:nth-child(7)) {max-width:216px;font-size:13px}
+}
+@media(max-width:1050px) and (min-width:821px) {
+ .games-table .reaction {margin:3px 0}
+ .game-state {margin-right:5px}
+}
+@media(max-width:820px) {
+ .games-table .reaction {margin-left:auto}
+ .games-table td:last-child {gap:8px}
+ .games-table .skip {margin-left:5px}
+}
+@media(max-width:730px) {
+ .cup-head:has(.reaction-count:nth-child(2)) .cup-facts {display:none}
+}
+@media(max-width:590px) {
+ .reaction {min-height:29px;font-size:14px;min-width:30px;padding:4px 6px;column-gap:7px}
+ .reaction:has(.reaction-count:nth-child(7)) {width:219px}
+ .reaction-count {gap:2px}
+ .reaction-count b {font-size:11px}
+ .cup-list-row {padding-right:10px}
+ .cup-list-row .tournament-item {gap:9px}
+ .cup-list-row .tournament-item>svg {display:none}
+ .cup-head .reaction {min-width:32px;min-height:32px;max-width:120px}
+ .photo-cell .reaction {min-height:30px;min-width:30px;right:6px;top:6px;max-width:calc(100% - 12px)}
+ .match-meta .reaction {margin-block:-2px}
+ .match-meta .format svg {display:none}
+ .book-author {gap:7px}
+ .cup-list-row:has(.reaction-count:nth-child(3)) {flex-direction:column;align-items:stretch;padding:0}
+ .cup-list-row:has(.reaction-count:nth-child(3)) .reaction {align-self:flex-end;margin:0 12px 12px;max-width:calc(100% - 24px)}
+ .cup-list-row:has(.reaction-count:nth-child(3)) .tournament-item {padding-bottom:8px}
+}
+@media(max-width:440px) {
+ .cup-head .reaction {max-width:110px;font-size:13px;padding:3px 5px}
+ .cup-head:has(.reaction-count:nth-child(2)) .cup-state {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-width:400px) {
+ .match-meta {gap:5px}
+ .match-meta .format {padding-inline:5px}
+ .match-meta .scored svg,.match-meta .pending i {display:none}
+ .cup-head .cup-photo {min-width:0}
+ .match-meta .reaction {min-width:28px}
+}
+@media(max-width:365px) {
+ .cup-head .cup-state {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .cup-head h1 {font-size:16px}
+ .cup-head:has(.reaction-count:nth-child(7)) {padding-left:9px;gap:4px}
+}
+/* Keep a full set of reactions compact even in narrow spaces. */
+@media(max-width:440px), (min-width:761px) and (max-width:920px) {
+ .gallery-grid:has(.reaction-count:nth-child(7)) {grid-auto-rows:142px}
+}
+@container (width < 224px) {
+ .photo-cell .reaction:has(.reaction-count:nth-child(4)) {font-size:12px;padding:2px 3px;gap:1px 3px;border-radius:10px;min-height:28px}
+ .photo-cell .reaction:has(.reaction-count:nth-child(4)) .reaction-count {gap:1px}
+ .photo-cell .reaction:has(.reaction-count:nth-child(4)) b {font-size:10px}
+ .photo-cell .reaction-count.is-mine::before {inset:-1px -2px}
+}
+@media(min-width:821px) {
+ .games-table .reaction:has(.reaction-count:nth-child(7)) {font-size:13px;padding:3px 4px;gap:2px 5px}
+ .games-table .reaction:has(.reaction-count:nth-child(7)) .reaction-count {gap:1px}
+}
+@media(max-width:540px) {
+ .cup-head .reaction:has(.reaction-count:nth-child(7)) {max-width:122px;font-size:12px;padding:2px 4px;gap:1px 4px;margin-block:2px}
+ .cup-head .reaction:has(.reaction-count:nth-child(7)) .reaction-count {gap:1px}
+}

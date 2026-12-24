@@ -1,0 +1,114 @@
+export type DrawMode = 'auto' | 'single' | 'mixed' | 'double'
+export type RankingMode = 'all' | 'single' | 'double'
+export type Match = {
+  id: string
+  a: string[]
+  b: string[]
+  score: [number, number] | null
+  skipped?: boolean
+  // Both flags keep a game out of the queue. Only a removed result is
+  // directly editable again, a cancellation needs a deliberate late entry.
+  cancelled?: true
+  scoreRemoved?: true
+  playedAt?: number
+}
+export type ScoreChange = {
+  tournamentId: string
+  match: Match
+  score: Match['score']
+  roundEnded?: boolean
+  tournamentFinished?: boolean
+  lateEntry?: boolean
+}
+export type Settings = {
+  k: number
+  iterations: number
+  single: number
+  mixed: number
+  double: number
+}
+export type RankingRow = {
+  id: string
+  rating: number
+  played: number
+  wins: number
+  losses: number
+  goalsFor: number
+  goalsAgainst: number
+  rank: number
+}
+export type Player = {
+  id: string
+  name: string
+  image: string
+  nickname?: string
+}
+export type Session = {
+  admin: boolean
+  canAdmin?: boolean
+  adminAccess?: { playerId: string, active: boolean, pending: boolean }[]
+  playerId: string | null
+  pending: string | null
+  requests: {id:string,playerId:string,note:string}[]
+}
+export type QueueSettings = {
+  mode: 'manual' | 'rolling'
+  strategy: 'throughput' | 'balanced'
+  format: DrawMode
+  window: number
+  pause: 'postpone' | 'skip'
+  running: boolean
+  startedAt: number | null
+  roundId?: string
+  pausedAt?: number
+  pausedMs?: number
+  minutes: number
+  limit: number
+}
+export type Round = {
+  id: string
+  date: string
+  ended?: 'admin' | 'time' | 'limit' | 'next' | 'tournament'
+  sequential?: boolean
+  rolling?: boolean
+  format?: DrawMode
+  strategy?: QueueSettings['strategy']
+  matches: Match[]
+}
+export type Classic = {
+  format: 'single' | 'double' | 'mixed'
+  groupCount: number
+  qualifiers: number
+  // Absent while registration is open. Each group holds fixed sides in draw order.
+  groups?: string[][][]
+}
+export type Tournament = {
+  id: string
+  name: string
+  date: string
+  kind: 'day' | 'league'
+  finished: boolean
+  players: string[]
+  rounds: Round[]
+  description?: string
+  image?: string
+  registration?: boolean
+  paused?: string[]
+  queue?: QueueSettings
+  classic?: Classic
+}
+export type TournamentStats = {
+  id: string
+  participants: number
+  games: number
+  goals: number
+  photos: number
+  entries: number
+  reactions: number
+}
+export type State = {
+  version: number
+  players: Player[]
+  tournaments: Tournament[]
+  settings: Settings
+}

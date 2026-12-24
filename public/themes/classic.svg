@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 92">
+  <defs>
+    <linearGradient id="turf" x2="1" y2="1">
+      <stop stop-color="#025340"/><stop offset="1" stop-color="#009465"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#cef9d4"/><stop offset=".48" stop-color="#fff"/><stop offset=".53" stop-color="#94b7a4"/><stop offset="1" stop-color="#567764"/>
+    </linearGradient>
+    <g id="man" fill="currentColor">
+      <circle cy="-12" r="6.4"/><path d="M-8-4q0-2 2-2H6q2 0 2 2V7l-4 5 1 11H-5l1-11-4-5Z"/>
+      <path d="M0-6H6q2 0 2 2V7l-4 5 1 11H1Z" fill="#00312e" opacity=".17"/>
+      <path d="M-5 17H5" stroke="#00312e" stroke-opacity=".22" stroke-width="2"/>
+    </g>
+    <g id="rod">
+      <rect x="-134" y="-2.6" width="268" height="5.2" fill="url(#steel)"/>
+      <use href="#man" x="-76"/><use href="#man"/><use href="#man" x="76"/>
+    </g>
+  </defs>
+  <rect width="220" height="92" fill="url(#turf)"/>
+  <g transform="translate(110 46) rotate(-17)">
+    <path d="M-90-88V88M-30-88V88M30-88V88M90-88V88" stroke="#073b29" stroke-width="30" opacity=".16"/>
+    <g stroke="#c9ffe1" stroke-width="1.5" opacity=".45" fill="none">
+      <path d="M-135 0H135M-92-86V86M92-86V86"/><circle r="29"/>
+    </g>
+    <g transform="translate(3 5)" opacity=".42" color="#003522">
+      <use href="#rod" y="-25"/><use href="#rod" x="37" y="24"/>
+    </g>
+    <use href="#rod" y="-25" color="#f0ffe9"/><use href="#rod" x="37" y="24" color="#c3f853"/>
+    <circle cx="25" cy="1" r="7" fill="#003a30" opacity=".45"/>
+    <circle cx="23" cy="-2" r="7" fill="#c7e3dd"/><circle cx="22" cy="-4" r="5.6" fill="#fffdf3"/>
+  </g>
+</svg>

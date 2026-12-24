@@ -1,0 +1,122 @@
+.board-info,.board-tabs .table-tab,.board-tabs .camera-short {display:none}
+
+.player-matches {grid-template-columns:minmax(0,1fr)}
+:root[data-theme] .player-matches .my-turn {
+  --score-photo-edge:var(--pale);
+  background:var(--pale);
+  border-color:color-mix(in srgb,var(--green) 32%,var(--line));
+  padding:15px 18px 17px;
+}
+.my-turn .turn-calls {position:relative;z-index:1;margin:-9px -10px 6px}
+.my-turn .turn-calls:empty {display:none}
+:root[data-theme] .my-turn .turn-call {color:var(--deep);background:none;margin:0;padding:0}
+.my-turn .turn-open {gap:8px;min-height:42px;padding:0 10px}
+.my-turn .turn-call strong {font-size:15px}
+.my-turn .turn-link {display:none}
+.my-turn .turn-call .dismiss-button {background:transparent}
+.my-turn .turn-call button:hover {background:color-mix(in srgb,var(--green) 9%,transparent)}
+.my-turn .match-meta .reaction {margin-left:auto}
+:root[data-theme] .my-turn .match-meta {color:var(--deep)}
+:root[data-theme] .my-turn .format {background:transparent;color:inherit;padding-inline:0}
+.turn-sides {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:start;gap:7px;margin:17px auto 18px;max-width:480px;
+}
+.turn-sides>span:nth-child(2) {color:var(--muted);font-size:13px;font-weight:800;align-self:center}
+:root[data-theme] .my-turn .enter-score {
+  margin:0;padding:0 8px;min-height:46px;color:white;background:var(--solid);
+  font-size:15px;border:0;border-radius:10px;
+}
+:root[data-theme] .my-turn .score-access:enabled:hover .enter-score {background:var(--button-hover,#07593e)}
+.my-turn .score-access:focus-visible::after {outline-offset:1px}
+.player-matches h3 {margin-top:5px}
+.played-toggle {
+  display:flex;align-items:center;gap:7px;min-height:42px;
+  font:800 17px var(--display);letter-spacing:-.03em;
+}
+.played-toggle span,.played-toggle svg {color:var(--muted);font:550 14px Inter}
+.played-toggle[aria-expanded=false] svg {transform:rotate(-90deg)}
+.played-section .match-list {gap:0;grid-template-columns:minmax(0,1fr)}
+.played-section .played-match {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;
+  align-items:center;border-radius:0;padding:11px 15px;box-shadow:none;
+}
+.played-section .scored {margin-left:0;gap:5px;font-weight:650;font-variant-numeric:tabular-nums}
+.played-section .reaction {z-index:1;justify-self:end;min-height:34px;min-width:34px}
+.played-section .reaction:has(.reaction-count:nth-child(3)) {grid-column:2/-1}
+.played-section .played-match:first-child {border-top-left-radius:14px;border-top-right-radius:14px}
+.played-section .played-match:last-child {border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.played-section .played-match+.played-match {border-top:0}
+.played-section .match-sides {margin:0;min-height:36px}
+.played-section .score b {width:32px;height:36px;font-size:21px}
+.played-section .team {gap:4px}
+.played-section .avatar {width:27px!important;height:27px!important}
+.played-section .person {font-size:14px;gap:6px}
+@media(prefers-reduced-motion:no-preference) {
+  .my-turn .turn-sides {animation:turn-arrival .28s ease-out}
+  @keyframes turn-arrival {from {opacity:0;transform:translateY(6px)}}
+}
+
+/* The tournament sections remain within thumb reach even in long queues.
+   The table button opens the live, expanded standings over the current tab. */
+@media(max-width:820px) {
+  html:has(main>.cup-head) {
+    --dock:calc(64px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(var(--dock) + 10px);
+  }
+  main:has(>.cup-head) {padding-bottom:calc(var(--dock) + 26px)}
+  main:has(>.cup-head) ~ .toast {bottom:calc(var(--dock) + 10px)}
+  main:has(.my-turn) ~ .toast {top:max(8px,env(safe-area-inset-top));bottom:auto}
+  .cup-head .cup-facts {display:none}
+  .board-info {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:550}
+  .board-tools {min-height:53px;margin-bottom:12px}
+  .board-tools .board-actions {flex:none}
+  .board-tools .board-actions .btn {min-height:38px}
+  .board-tools .board-actions .icon-btn {width:38px;height:38px}
+  .board-tools .board-tabs {
+    position:fixed;inset:auto 0 0;z-index:4;
+    background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0e2b1907;
+    height:var(--dock);padding:0 4px env(safe-area-inset-bottom,0px);
+    gap:0;justify-content:center;
+  }
+  .board-tools .board-tabs button {
+    display:flex;flex-direction:column;justify-content:center;align-items:center;flex:1;
+    font-size:clamp(10.5px,3vw,12px);font-weight:560;letter-spacing:-.02em;
+    gap:5px;max-width:145px;outline-offset:-4px;
+  }
+  .board-tools .board-tabs button svg {width:21px;height:21px}
+  .board-tools .camera-full {display:none}
+  .board-tools .camera-short {display:inline}
+  .board-tools .board-tabs button[aria-pressed=true] {font-weight:740}
+  .board-tools .board-tabs button[aria-pressed=true]::after {
+    inset:-1px 16% auto;border-radius:0 0 4px 4px;
+  }
+  .board-tools .board-tabs button[aria-pressed=true] svg {stroke-width:2.35}
+  :root[data-theme] .player-matches .my-turn {padding:13px 14px 14px}
+  .player-matches .my-turn:has(.turn-call) .match-meta {margin-top:-5px}
+  .player-matches .match-card:not(.my-turn,.played-match) {padding:10px 12px 12px}
+  .player-matches .match-sides {margin:9px 0 0;min-height:32px;gap:9px}
+  .player-matches .team {gap:4px}
+  .player-matches .match-card:not(.my-turn) .enter-score {margin:11px auto 0;padding-top:10px}
+  .played-section .played-match {gap:5px;padding:9px 10px}
+  .played-section .match-sides {margin:0;gap:6px;padding:0}
+  .played-section .scored svg {display:none}
+  .played-section .match-sides .person {font-size:13px;gap:5px}
+  .played-section .score {gap:4px}
+  .played-section .score b {width:24px;height:30px;font-size:18px;border-radius:6px}
+  .played-section .match-sides>.team:last-of-type {padding-right:0}
+}
+.played-section .played-match:has(.score-access) .scored svg {display:block}
+@media(max-width:500px) {
+  .played-section .reaction:has(.reaction-count:nth-child(2)) {grid-column:2/-1}
+  .played-section .match-sides {grid-column:2/3}
+  .played-section .played-match:has(.reaction-count:nth-child(2)) .match-sides {grid-column:2/-1}
+  .played-section .avatar {width:24px!important;height:24px!important}
+}
+@media(max-width:380px) {
+  .board-info {font-size:12px;gap:4px}
+  .board-tools .board-actions .btn {padding-inline:7px;gap:4px}
+  .board-info svg {display:none}
+  .played-section .avatar {display:none}
+  .player-matches .turn-sides {margin:10px 0 12px;font-size:14px}
+}

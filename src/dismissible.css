@@ -1,0 +1,8 @@
+.dismissible {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.dismissible img {-webkit-user-drag:none}
+.dismissible .dismiss-button {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;color:inherit}
+.dismissible .dismiss-button:hover {background:color-mix(in srgb,currentColor 10%,transparent)}
+.dismissible .dismiss-button:focus-visible {outline-color:currentColor;outline-offset:-2px}
+@media (prefers-reduced-motion:no-preference) {
+  .dismissible:not([data-dragging]) {transition:translate .18s ease-out}
+}

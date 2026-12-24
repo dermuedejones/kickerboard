@@ -1,0 +1,95 @@
+/* Photos and scores get separate tracks. The live feed remains mounted and
+   the whole table stays visible next to the preview. */
+.tv-photo-slot {grid-row:1;min-height:0;position:relative}
+.tv-camera:has(.tv-photo):not(.tv-live) .tv-feed-state {visibility:hidden}
+.tv-live:has(.tv-photo)>img {grid-area:1 / 1 / 2 / 2;width:60%}
+.tv-live:has(.tv-photo) .tv-photo-slot {margin-left:60%}
+.tv-photo {
+  position:absolute;inset:0;overflow:hidden;container-type:size;
+  background:var(--screen-card,#12241e);color:var(--tv-text);
+}
+.tv-photo-content {
+  height:100%;display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--screen-glow,#205e43) 60%,transparent),transparent 80%);
+}
+.tv-photo-frame {display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;background:#0006}
+.tv-photo-frame img {display:block;width:100%;height:100%;object-fit:contain}
+.tv-photo-info {display:flex;flex-direction:column;justify-content:center;padding:3.2cqw;gap:clamp(7px,3cqh,20px);min-width:0}
+.tv-photo-tag {display:flex;align-items:center;gap:.5em;color:var(--lime);font-weight:750;font-size:clamp(11px,1.7cqw,26px);letter-spacing:.08em;text-transform:uppercase}
+.tv-photo-tag svg {width:1.35em;height:1.35em}
+.tv-photo-info strong {
+  font:800 clamp(16px,min(3.65cqw,12cqh),60px)/1.2 var(--display);
+  letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.tv-photo-info p {
+  color:var(--tv-quiet);font-size:clamp(13px,2.25cqw,38px);font-weight:490;line-height:1.42;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+}
+.tv-board .tv-photo button {
+  position:absolute;right:clamp(6px,1.7cqw,18px);top:clamp(6px,1.7cqw,18px);
+  width:clamp(30px,5cqw,54px);height:auto;aspect-ratio:1;border-radius:50%;
+  color:white;background:#060c0ba8;border:1px solid #ffffff36;z-index:1
+}
+.tv-board .tv-photo button:hover {background:#0b100de8}
+.tv-camera:has(.tv-photo) .tv-scorebar {
+  margin:0;padding:1.4cqw 2.4cqw;border:0;border-top:1px solid var(--tv-line);
+  border-radius:0;background:var(--screen-card,#101d19)
+}
+.tv-camera:has(.tv-photo) .tv-result {background:linear-gradient(115deg,var(--screen-glow,#183d2b),var(--screen-card,#0b241b) 75%)}
+.tv-camera:has(.tv-photo) .tv-scorebar .tv-team {font-size:clamp(12px,2.1cqw,36px);--face:1.4em}
+.tv-camera:has(.tv-photo) .tv-scorebar .tv-score {font-size:clamp(21px,4.6cqw,80px)}
+.tv-camera:has(.tv-photo) .tv-scorelabel {font-size:clamp(10px,1.3cqw,22px);margin-bottom:.65cqw}
+@container (height < 310px) {
+  .tv-camera:has(.tv-photo) .tv-scorebar {padding-block:5px}
+  .tv-camera:has(.tv-photo) .tv-scorelabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@container (height < 210px) {
+  .tv-photo-info {gap:5px}
+  .tv-photo-info p {-webkit-line-clamp:2}
+  .tv-photo-tag {letter-spacing:.04em}
+}
+@container (height < 160px) {
+  .tv-photo-info {padding:32px 10px 6px}
+  .tv-photo-info p {font-size:12px;line-height:1.32}
+  .tv-photo-tag {font-size:10px}
+  .tv-board .tv-photo button {right:4px;top:4px}
+}
+@container (height >= 135px) and (height < 185px) {
+  .tv-photo-info p {-webkit-line-clamp:3}
+}
+@container (height < 120px) {
+  .tv-photo-info p {display:none}
+  .tv-photo-info {gap:2px;padding-top:23px}
+  .tv-photo-info strong {font-size:14px}
+}
+@container (aspect-ratio < 1.45) {
+  .tv-photo-content {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .tv-photo-info {padding:clamp(10px,4cqw,28px);gap:4px}
+  .tv-photo-info strong {font-size:clamp(15px,6cqw,38px)}
+  .tv-photo-tag {font-size:clamp(10px,4cqw,20px)}
+  .tv-photo-info p {font-size:clamp(12px,4.5cqw,24px);-webkit-line-clamp:2}
+}
+@container (width < 265px) {
+  .tv-photo-content {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .tv-photo-info {padding:5px 8px 7px;gap:1px}
+  .tv-photo-tag {font-size:10px}
+  .tv-photo-info p {display:none}
+  .tv-photo-info strong {font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tv-camera.tv-live>img {transition:width .48s cubic-bezier(.22,.82,.22,1)}
+  .tv-photo {animation-name:tv-photo-life;animation-timing-function:linear}
+  .tv-photo::after {
+    content:'';position:absolute;inset:auto 0 0;height:clamp(3px,.5cqw,6px);
+    background:var(--lime);transform-origin:left;animation:tv-countdown linear forwards;animation-duration:inherit
+  }
+  .tv-photo-info {animation:tv-caption-in .5s .13s cubic-bezier(.16,.84,.3,1) both}
+}
+@keyframes tv-photo-life {
+  0% {opacity:0;transform:translateY(-8px)}
+  5%,94% {opacity:1;transform:none}
+  100% {opacity:0;transform:translateY(-5px)}
+}
+@keyframes tv-caption-in {from {opacity:0;transform:translateX(12px)}}
+@keyframes tv-countdown {to {transform:scaleX(0)}}

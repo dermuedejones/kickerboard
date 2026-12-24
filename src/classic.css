@@ -1,0 +1,90 @@
+.classic-choice {margin-top:10px}
+.classic-choice .choice {white-space:nowrap}
+.classic-fields {display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:12px;margin:17px 0 0}
+.classic-fields .field {margin:0}
+.classic-choice .hint {margin-bottom:0}
+.draw-heading,.swap-hint,.classic-nav,.classic-intro,.classic-ready h3,.classic-status,.classic-next,.classic-progress>div,.classic-winners {
+  display:flex;align-items:center;gap:10px
+}
+.draw-heading,.classic-nav,.classic-progress>div {justify-content:space-between}
+.swap-hint.hint {margin:0 0 12px}
+.swap-hint svg {flex-shrink:0}
+.group-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px}
+.group-preview>div {border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:4px 10px 6px}
+.group-preview h3 {margin:0;font-size:15px;color:var(--green);padding:8px 6px}
+.preview-side {border-top:1px solid var(--line);padding:4px 0}
+.preview-side button {display:block;text-align:left;width:100%;padding:6px;border-radius:8px}
+.preview-side button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--green);background:var(--pale)}
+.preview-side button:hover {background:var(--pale)}
+.preview-side .person {font-size:14px}
+.classic-ready {padding:24px}
+.classic-ready h3 {margin:22px 0 16px;font-size:16px;border-top:1px solid var(--line);padding-top:18px}
+.classic-people {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(198px,100%),1fr));gap:14px}
+.classic-intro {gap:16px;flex-wrap:wrap}
+.classic-mark {display:grid;place-items:center;flex:none;width:50px;height:50px;background:var(--pale);color:var(--green);border-radius:14px}
+.classic-intro p {font-size:14px;font-weight:570;margin-top:3px;color:var(--green)}
+.classic-ready .btn,.classic-status .btn {margin-left:auto}
+.classic-plan .classic-nav .segmented {margin-right:0}
+.classic-plan .classic-nav button {white-space:nowrap;padding:0 16px}
+.classic-nav .text-button {gap:0}
+.classic-nav a svg {margin-left:4px}
+.classic-status {margin:14px 0 20px;gap:18px;padding:14px 18px;flex-wrap:wrap}
+.classic-progress {flex:1}
+.classic-progress>div {font-size:14px;margin-bottom:8px}
+.classic-progress span,.classic-next {font-size:13px;font-weight:550;color:var(--muted)}
+.classic-next {color:var(--green);gap:6px}
+.classic-progress progress {appearance:none;border:0;display:block;width:100%;height:6px;color:var(--solid);border-radius:8px;background:var(--subtle);overflow:hidden}
+.classic-progress progress::-webkit-progress-bar {background:var(--subtle)}
+.classic-progress progress::-webkit-progress-value {background:var(--solid);border-radius:8px;transition:width .25s ease}
+.classic-progress progress::-moz-progress-bar {background:var(--solid)}
+.classic-status.champion {background:linear-gradient(105deg,var(--pale),var(--panel));border-color:color-mix(in srgb,var(--green) 25%,var(--line))}
+.champion .classic-mark {background:var(--solid);color:white}
+.champion h2 {font-size:14px;color:var(--green);margin-bottom:5px}
+.champion>div {min-width:0;flex:1}
+.classic-winners {flex-wrap:wrap;gap:6px 18px}
+.classic-winners .person {font-weight:700;font-size:17px}
+.classic-plan .group-plan {margin-top:0}
+.group-plan .section-head {gap:10px;flex-wrap:wrap}
+.classic-plan .match-group {color:var(--green);font-weight:750}
+.ko-games h2 {margin:24px 0 14px}
+.ko-games .match-list {grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+.ko-games .match-card:only-child {width:min(100%,670px)}
+.classic-plan .classic-mobile {display:none}
+@media (max-width:820px) {
+  .classic-plan .classic-mobile {display:flex;margin:0 0 14px}
+  .group-plan.view-tables>section,.group-plan.view-games>.classic-groups {display:none}
+  .classic-intro {gap:10px}
+  .classic-status {gap:12px;margin:12px 0;padding:12px}
+  .classic-status .btn {font-size:13px;min-height:36px}
+  .classic-intro .btn {margin:2px 0 0}
+}
+@media (max-width:600px) {
+  .classic-ready {padding:16px}
+  .classic-intro {display:grid}
+  .classic-intro .classic-mark,.classic-nav a span {display:none}
+  .classic-fields {grid-template-columns:1fr 1fr;gap:10px}
+  .classic-fields .field:first-child {grid-column:span 2}
+  .classic-fields .field {font-size:12px}
+  .classic-choice .choice {padding:0 5px;font-size:13px;gap:3px}
+  .classic-choice .choice:first-child {flex:.72}
+  .classic-plan .classic-nav button {padding:0 9px;font-size:13px}
+  .classic-nav {gap:6px}
+  .classic-progress {flex-basis:100%}
+  .classic-status .btn {width:100%}
+  .classic-next {font-size:12px}
+  .classic-progress+.classic-next {display:none}
+  .classic-plan .section-head h2 {font-size:18px}
+  .classic-plan .section-head select {font-size:13px;height:38px}
+  .group-plan .match-meta {gap:6px}
+}
+@media (max-width:380px) {
+  .classic-nav button svg,.classic-choice .choice svg {display:none}
+  .classic-choice .choice {font-size:12px}
+  .group-plan .match-meta .format svg {display:none}
+  .group-plan .match-meta {font-size:11px}
+  .group-plan .section-head .select {flex:1;min-width:114px}
+}
+
+.admin-active .classic-status .classic-finish {color:var(--admin-ink);background:var(--admin-panel);border-color:var(--admin-line)}
+.admin-active button.ko-pair.admin-score {border-color:var(--admin-line)}
+.admin-active button.ko-pair.admin-score>svg {color:var(--admin-ink)}

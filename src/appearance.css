@@ -1,0 +1,127 @@
+/* Each palette has a daytime and nighttime surface set. Bright accents on the
+   tournament bar and spectator display always sit on a dark background. */
+:root {--browser-color:#10382d}
+:root[data-theme=dark] {--browser-color:#101b17}
+:root[data-palette=christmas] {
+  --browser-color:#0a473b; --floor:#f8f6ef; --panel:#fffefa; --soft:#f5f4ed; --subtle:#eeeee3;
+  --ink:#15352e; --muted:#586960; --line:#e1e2d6;
+  --green:#ad233c; --deep:#8e1730; --solid:#b52641; --pale:#fce6e6;
+  --secondary:#006448; --tint:#dff3e9; --lime:#ffe182; --mark:hue-rotate(-6deg);
+  --trim:url('/themes/snow.svg');
+  --ribbon:linear-gradient(112deg,#073c32,#0c5445 39%,#0a4037 66%,#7f1a31);
+  --screen:#090f10; --screen-card:#112421; --screen-glow:#125542; --screen-edge:#8f1937;
+  --screen-quiet:#bbd1c7; --screen-accent:#ff97a8;
+}
+:root[data-palette=christmas][data-theme=dark] {
+  --browser-color:#101f1b; --floor:#0c1917; --panel:#152926; --soft:#1a312c; --subtle:#243d36;
+  --ink:#fff9e9; --muted:#b6c8bf; --line:#324c44;
+  --green:#ff9cab; --deep:#ffc1bf; --solid:#b72c47; --pale:#472732;
+  --secondary:#7fe6bd; --tint:#164939;
+}
+:root[data-palette=birthday] {
+  --browser-color:#962457; --floor:#fff5f5; --panel:#fffeff; --soft:#fff6fa; --subtle:#f7ecf2;
+  --ink:#412137; --muted:#785d70; --line:#eedce5;
+  --green:#aa205e; --deep:#8a174b; --solid:#ba2568; --pale:#ffe3ee;
+  --secondary:#7040b5; --tint:#f0e7ff; --lime:#ffe888; --mark:hue-rotate(184deg) saturate(1.34);
+  --trim:url('/themes/sprinkles.svg');
+  --ribbon:linear-gradient(112deg,#822255,#ba376a 42%,#9a3579 65%,#653489);
+  --screen:#1f1021; --screen-card:#361d34; --screen-glow:#92224c; --screen-edge:#542483;
+  --screen-quiet:#e1bfd4; --screen-accent:#ff9dca;
+}
+:root[data-palette=birthday][data-theme=dark] {
+  --browser-color:#2b1526; --floor:#21111f; --panel:#321d2d; --soft:#3b2335; --subtle:#47283d;
+  --ink:#fff4f8; --muted:#dfbed0; --line:#58334a;
+  --green:#ff9bc3; --deep:#ffcbe0; --solid:#b42567; --pale:#56243e;
+  --secondary:#dec2ff; --tint:#46295d;
+}
+:root[data-palette=party] {
+  --browser-color:#301575; --floor:#f3f1ff; --panel:#fefdff; --soft:#f5f3ff; --subtle:#ebe7fb;
+  --ink:#241945; --muted:#675e80; --line:#e0dbf1;
+  --green:#6135c7; --deep:#47259d; --solid:#6736d9; --pale:#eae2ff;
+  --secondary:#036974; --tint:#caf6f5; --lime:#61fff3; --mark:hue-rotate(112deg) saturate(1.45);
+  --trim:url('/themes/lights.svg');
+  --ribbon:linear-gradient(113deg,#26114d,#5823be 37%,#6220b1 64%,#322482);
+  --screen:#0b0821; --screen-card:#1c1539; --screen-glow:#5123b7; --screen-edge:#b2159a;
+  --screen-quiet:#c9c1e8; --screen-accent:#ff95e4;
+}
+:root[data-palette=party][data-theme=dark] {
+  --browser-color:#180f34; --floor:#100c24; --panel:#1b1534; --soft:#231b41; --subtle:#2f2452;
+  --ink:#f7f4ff; --muted:#c0b7df; --line:#392e5b;
+  --green:#c0a3ff; --deep:#dac7ff; --solid:#7240da; --pale:#37245b;
+  --secondary:#5be6ec; --tint:#153a4a;
+}
+
+/* The familiar class names and semantic colors for scores, controls and links
+   stay shared across the tournament, gallery, player and admin screens. */
+:root:where([data-palette]:not([data-palette=classic])) {
+  color:var(--ink); background:var(--floor);
+  --accent:var(--green);
+  --row-text:color-mix(in srgb,var(--ink) 70%,var(--muted));
+  --score-field:var(--subtle);
+  --card-hover:color-mix(in srgb,var(--green) 38%,var(--line));
+  --button-hover:color-mix(in srgb,var(--solid),#14071c 16%);
+  --rules:var(--line);
+  --quiet:var(--muted);
+  --soft-hover:var(--soft);
+  --dialog-cover:color-mix(in srgb,var(--screen) 62%,transparent);
+}
+:root[data-theme=dark] {--mark-brightness:1.7}
+.cup-head {background:var(--trim,none) center/auto 100% repeat-x,var(--ribbon,#082f25)}
+.brand img,.loading img {filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+:root:not([data-palette=classic]) .cup-head :is(.cup-info,.cup-facts,.cup-screen) {color:white}
+:root:not([data-palette=classic]) .cup-head .reaction:hover {background:#ffffff24}
+:root:not([data-palette=classic]) .cup-head .reaction:not([data-mine=""]) {background:#0002;border-color:var(--lime);color:var(--lime)}
+:root:not([data-palette=classic]) .photo-stack i {background:var(--secondary)}
+:root:not([data-palette=classic]) .photo-stack i:nth-child(2) {background:var(--lime)}
+:root:not([data-palette=classic]) .photo-stack i:last-child {background:var(--solid)}
+:root:not([data-palette=classic]) .turn-call {color:var(--screen)}
+:root:not([data-palette=classic]) .turn-call:hover {background:color-mix(in srgb,var(--lime) 76%,white)}
+.header-options {position:relative;flex:none}
+.top .header-options .icon-btn {width:40px;height:40px;color:var(--muted)}
+.top .header-options .icon-btn svg {width:22px;stroke-width:2.5}
+.top .header-options .icon-btn:is(:hover,[aria-expanded=true]) {background:var(--subtle);color:var(--ink)}
+.header-options .options {
+  position:absolute;z-index:10;right:0;top:calc(100% + 6px);margin:0;padding:6px;gap:2px;
+  width:min(248px,calc(100vw - 32px));max-height:calc(100dvh - 76px);overflow:auto;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 3px 8px #081c1810,0 12px 32px #081c1821;
+}
+.header-options .options button {min-height:44px;font-size:14px;font-weight:580;outline-offset:-3px}
+.header-options .options svg:first-child {color:var(--green)}
+.header-options .options [aria-haspopup] svg:last-child {color:var(--muted);width:15px}
+.header-options .options svg + svg,
+.header-options .options i {margin-left:auto}
+@media (prefers-reduced-motion:no-preference) {
+  .header-options .options {animation:options-open .14s ease-out}
+  @keyframes options-open {from {opacity:0;transform:translateY(-4px)}}
+}
+.appearance-modes {width:100%}
+.appearance-modes button {min-height:38px;gap:8px}
+.palettes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.palette-card {position:relative;display:block;min-width:0;border:1px solid var(--line);border-radius:13px;
+  overflow:hidden;background:var(--panel);color:var(--ink)}
+.palette-card:hover {border-color:var(--green)}
+.palette-card[aria-pressed=true] {border-color:var(--green);box-shadow:0 0 0 1.5px var(--green)}
+.palette-card img {width:100%;height:auto;aspect-ratio:220/92;display:block;object-fit:cover}
+.palette-card span {display:flex;align-items:center;justify-content:space-between;gap:5px;
+  padding:12px;font-size:14px;font-weight:660;letter-spacing:-.02em}
+.palette-card b {position:absolute;top:8px;right:8px;background:var(--panel);color:var(--green);width:23px;height:23px;
+  display:grid;place-items:center;border-radius:50%;box-shadow:0 2px 6px #0002}
+.palette-card b svg {stroke-width:3}
+[data-swatch=classic] {--dots:#07714d;--dots2:#47bc8a;--dots3:#b5ed58}
+[data-swatch=christmas] {--dots:#076649;--dots2:#d82c4d;--dots3:#ffc75a}
+[data-swatch=birthday] {--dots:#df347c;--dots2:#ad86ff;--dots3:#ffb547}
+[data-swatch=party] {--dots:#693dff;--dots2:#ff52d7;--dots3:#22e1db}
+.palette-card i,.header-options [data-swatch] {width:10px;height:10px;margin-right:26px;border-radius:50%;background:var(--dots);
+  box-shadow:13px 0 var(--dots2),26px 0 var(--dots3)}
+.appearance-actions small {font-size:13px;line-height:1.4;margin-right:auto;color:var(--muted)}
+.appearance-actions button {min-width:95px}
+@media (max-width:590px) {
+  .palettes {gap:10px}
+  .palette-card span {padding:11px 9px;font-size:13px}
+}
+@media (max-width:375px) {
+  .palette-card i {display:none}
+  .palette-card b {top:5px;right:5px;width:19px;height:19px}
+  .palette-card b svg {width:13px}
+}

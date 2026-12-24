@@ -1,0 +1,241 @@
+import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ChartNoAxesColumn, CheckCircle2, Plus, Settings, ShieldCheck, ShieldOff, Trophy, Users, WifiOff } from 'lucide-react'
+import { AppearanceProvider } from './appearance'
+import { HeaderOptions } from './HeaderOptions'
+import { AccountButton, AdminMode } from './account'
+import { AppContext, Confirm, useApp } from './ui'
+import { Enrollment, Players } from './players'
+import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
+import { Dashboard, Tournaments } from './tournament'
+import { TurnCalls } from './notifications'
+import { Dismissible } from './Dismissible'
+import { ScoreEditor } from './ScoreEditor'
+import { ReactionProvider } from './ReactionsPanel'
+import { realTournaments } from './seed'
+import type { State, ScoreChange, Session } from './types'
+import './style.css'
+import './update.css'
+import './delegation.css'
+import './appearance.css'
+import './matchday.css'
+
+async function getSession():Promise<{session:Session,version:number}> {
+  const result = await fetch('/api/session',{signal:AbortSignal.timeout(10000)})
+  if (!result.ok) throw new Error('Zugriff fehlgeschlagen.')
+  return result.json()
+}
+type LinkConflict = { warning:string, resource:string, body:object, message:string }
+function SwitchAccess({warning,resource,body,message}:LinkConflict) {
+  const {action} = useApp()
+  return <Confirm title="Zugang wechseln?" text={warning} label="Zugang wechseln" danger
+    action={()=>action(resource,{...body,confirmSwitch:true},message)}/>
+}
+
+async function authenticate():Promise<string|LinkConflict> {
+  const access = /^#(admin|zugang|mitadmin)\/([A-Za-z0-9_-]+)$/.exec(location.hash)
+  if (!access) return ''
+  history.replaceState(null,'',location.pathname)
+  const admin = access[1] === 'admin'
+  const invite = access[1] === 'mitadmin'
+  const body = admin ? {key:access[2]} : {token:access[2]}
+  const resource = 'auth/' + (admin ? 'admin' : invite ? 'redeem-admin' : 'redeem')
+  const res = await fetch('/api/'+resource, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
+  if (invite) return res.ok ? 'Admin-Modus aktiviert. Du bleibst mit deinem Spielerprofil verbunden.' : (await res.json()).error
+  const message = admin ? 'Turnierleitung angemeldet' : 'Spielerprofil verbunden'
+  if (res.status === 409) return {warning:(await res.json()).error,resource,body,message}
+  if (!res.ok) return 'Zugangslink ungültig oder abgelaufen. Bitte fordere einen neuen Link an.'
+  return message
+}
+let startup:ReturnType<typeof authenticate>|null = authenticate()
+type Notice = string | {message:string, tournamentId:string, matchId:string}
+
+async function getData():Promise<State> {
+  const res = await fetch('/api/state',{signal:AbortSignal.timeout(30000)})
+  if (!res.ok) throw new Error('Daten nicht verfügbar')
+  return res.json()
+}
+
+function App() {
+  const [data,setData] = useState<State|null>(null)
+  const [session,setSession] = useState<Session>({admin:false,playerId:null,pending:null,requests:[]})
+  const [hash,setHash] = useState(location.hash)
+  const [modal,setModal] = useState<ReactNode>(null)
+  const [busy,setBusy] = useState(false)
+  const [offline,setOffline] = useState(false)
+  const [accessNotice,setAccessNotice] = useState('')
+  const [error,setError] = useState('')
+  const [toast,setToast] = useState<Notice>('')
+  const saving = useRef(false)
+  function show(node:ReactNode) { setError(''); setModal(node) }
+  const close = () => show(null)
+  useEffect(() => {
+    const navigate = () => {
+      if (/^#(admin|zugang|mitadmin)\//.test(location.hash)) {location.reload(); return}
+      setHash(location.hash)
+      close()
+      window.scrollTo(0,0)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange',navigate)
+  },[])
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(''),typeof toast !== 'string' ? 10000 : toast.length > 60 ? 7500 : 3500)
+    return () => clearTimeout(id)
+  },[toast])
+  useEffect(() => {
+    // Keep access current even inside forms, but preserve the data the form is editing.
+    if (busy) return
+    const editing = data && modal && !(isValidElement(modal) && modal.type === EnlargedTable)
+    let cancelled = false
+    let running = false
+    async function sync() {
+      if (running || document.hidden) return
+      running = true
+      try {
+        if (startup) {
+          const login = await startup.catch(() => 'Anmeldung fehlgeschlagen. Bitte öffne den Zugangslink erneut.')
+          if (cancelled) return
+          startup = null
+          if (typeof login !== 'string') show(<SwitchAccess {...login}/>)
+          else if (login) setToast(login)
+        }
+        const access = await getSession()
+        if (cancelled || saving.current) return
+        const next = access.session
+        if (editing && (session.admin !== next.admin || session.playerId !== next.playerId)) close()
+        if (next.admin) setAccessNotice('')
+        else if (session.admin && next.canAdmin) {
+          setAccessNotice('Der Admin-Modus wurde in einem anderen Tab ausgeschaltet. Über „Admin“ oben kannst du ihn wieder einschalten.')
+        } else if ((session.admin || session.canAdmin) && !next.canAdmin) {
+          setAccessNotice(!session.playerId
+            ? 'Deine Admin-Sitzung ist beendet. Öffne den geheimen Admin-Link aus dem Startfenster erneut, um Ergebnisse zu bearbeiten.'
+            : next.playerId === session.playerId
+              ? 'Dein Admin-Zugriff ist beendet. Dein Spielerprofil bleibt aktiv. Für Admin-Rechte brauchst du einen neuen persönlichen Admin-Link.'
+              : 'Dein Spielerzugang mit Admin-Rechten ist beendet. Verbinde dein Profil erneut und fordere einen neuen persönlichen Admin-Link an.')
+        }
+        if (JSON.stringify(session) !== JSON.stringify(next)) setSession(next)
+        if (editing) return
+        if (access.version === data?.version) {
+          setOffline(false)
+          return
+        }
+        const update = await getData()
+        if (!cancelled && !saving.current) {
+          setData(update)
+          setOffline(false)
+        }
+      } catch {
+        if (!cancelled) setOffline(true)
+      } finally { running = false }
+    }
+    sync()
+    const timer = setInterval(sync,2000)
+    document.addEventListener('visibilitychange',sync)
+    return () => {cancelled = true; clearInterval(timer); document.removeEventListener('visibilitychange',sync)}
+  },[data,modal,busy,session])
+  const players = useMemo(() => new Map(data?.players.map(p => [p.id,p])), [data])
+  function save(change:Partial<State>, message:string, route?:string) {
+    return send('state', {...data,...change}, message, route)
+  }
+  function saveScore(change:ScoreChange) {
+    return send('score', change, change.score ? 'Ergebnis gespeichert' :
+      {message:'Ergebnis entfernt', tournamentId:change.tournamentId, matchId:change.match.id})
+  }
+  async function send(resource:string, body:unknown, message:Notice, route?:string) {
+    if (saving.current || !data) return false
+    setBusy(true)
+    saving.current = true
+    setError('')
+    try {
+      const result = await fetch('/api/'+resource,{method:resource === 'score' ? 'PATCH' : resource === 'state' ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+        signal:AbortSignal.timeout(resource === 'score' ? 15000 : 60000)})
+      if (result.status === 409 && ['state','score','round','tournament/delete'].includes(resource)) {
+        setData(await getData())
+        close()
+        if (resource === 'score') setToast((await result.json()).error || 'Ergebnis nicht gespeichert. Prüfe den aktuellen Spielplan.')
+        else if (resource === 'tournament/delete') setToast((await result.json()).error || 'Bitte prüfe die aktuelle Turnierliste.')
+        else if (resource === 'round') setToast('Runde nicht geändert. Bitte prüfe die Spielplanung und den aktuellen Stand.')
+        else setToast('Änderung auf einem anderen Gerät. Deine Eingabe wurde nicht gespeichert. Bitte erneut eingeben.')
+        return false
+      }
+      const updated = await result.json()
+      if (!result.ok) throw new Error(updated.error)
+      if (!resource.startsWith('auth/')) setData(updated)
+      if (!['state','score','tournament/delete'].includes(resource)) {
+        const next = (await getSession()).session
+        if (next.admin || resource === 'auth/logout') setAccessNotice('')
+        setSession(next)
+      }
+      setOffline(false)
+      close()
+      setToast(message)
+      if (route) location.hash = route
+      return true
+    } catch (e) {
+      const issue = e instanceof DOMException && e.name==='TimeoutError' ?
+        'Der Server hat das Speichern nicht bestätigt. Schließe das Fenster und prüfe den aktuellen Stand, bevor du es erneut versuchst.' :
+        e instanceof Error && !(e instanceof TypeError) ? e.message : 'Speichern fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.'
+      if (modal) setError(issue)
+      else setToast(issue)
+      return false
+    } finally { saving.current = false; setBusy(false) }
+  }
+  if (!data) return <div className="loading"><img src="/mark.svg" width="46" alt="Kickerboard"/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
+  const [page,id] = hash.slice(1).split('/')
+  const active = page === 'spieler' || page === 'ranglisten' ? page : 'turniere'
+  const list = realTournaments(data.tournaments)
+  const t = page === 'turnier' || page === 'dashboard' ? data.tournaments.find(t => t.id === id) : !page && (list.find(t => !t.finished) || list[0] || data.tournaments[0])
+  const onScreen = page === 'dashboard' && !!t
+  const notice = typeof toast === 'string' ? toast : toast.message
+  // The game can move to a different filter or queue position after removal.
+  // Use the latest server copy, never the editor's previous score.
+  const cleared = typeof toast !== 'string' && session.admin && t && t.id === toast.tournamentId &&
+    t.rounds.flatMap(r => r.matches).find(m => m.id === toast.matchId && !m.score && (!m.skipped || m.scoreRemoved))
+  const management = session.admin && <>
+    <button className={'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)} title="Einstellungen" aria-label="Einstellungen">
+      {session.requests.length ? <><ShieldCheck size={21}/><i>{session.requests.length}</i></> : <Settings size={21}/>}
+      {!session.playerId && <span>Admin</span>}
+    </button>
+    <button className="btn primary new-cup" aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
+  </>
+  return <AppContext.Provider value={{data,players,session,action:send,show,close,save,saveScore,busy,error}}>
+    <header className="top" hidden={onScreen}><div className={'wrap bar'+(session.canAdmin?' dual-role':'')}>
+      <a className="brand" href="#"><img alt="" src="/mark.svg" width="40" height="40"/>Kickerboard</a>
+      <nav aria-label="Hauptnavigation">
+        <a href="#turniere" aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
+        <a href="#spieler" aria-current={active === 'spieler' ? 'page' : undefined}><Users/>Spieler</a>
+        <a href="#ranglisten" aria-current={active === 'ranglisten' ? 'page' : undefined}><ChartNoAxesColumn/>Ranglisten</a>
+      </nav>
+      <div className="tools">
+        {session.canAdmin && <div className={'admin-controls'+(session.admin?' enabled':'')}>
+          <AdminMode/>{management}
+        </div>}
+        {session.admin && !session.playerId ? management : <AccountButton tournament={t || undefined}/>}
+        <HeaderOptions key={hash}/>
+      </div>
+    </div></header>
+    <ReactionProvider scope={onScreen || page==='ranglisten' || page==='spieler' ? null : t ? t.id : ''}>
+    <main className={onScreen ? 'tv-main' : session.admin && session.playerId ? 'wrap admin-active' : 'wrap'}>
+      {!t && session.playerId && !offline && <TurnCalls playerId={session.playerId}/>}
+      {accessNotice && !onScreen && !session.admin && <Dismissible className="access-notice" label="Zugangshinweis schließen"
+        role="status" onDismiss={()=>setAccessNotice('')}>
+        <ShieldOff size={19}/><span>{accessNotice}</span>
+      </Dismissible>}
+      {offline && !onScreen && <div role="alert" className="alert"><WifiOff size={17}/>Die Verbindung ist unterbrochen. Die Anzeige wird automatisch aktualisiert.</div>}
+      {page === 'spieler' ? <Players/> : page === 'ranglisten' ? <Rankings tournamentId={id}/> : t ? <Dashboard t={t} key={t.id} onScreen={onScreen} offline={offline}/> : <Tournaments/>}
+    </main>
+    {modal}
+    </ReactionProvider>
+    {notice && <Dismissible key={notice} className="toast" role="status" label="Benachrichtigung schließen" onDismiss={()=>setToast('')}>
+      {notice.length < 60 && <CheckCircle2 size={18}/>}<span>{notice}</span>
+      {cleared && t && <button className="score-again" onClick={()=>{
+        setToast('')
+        show(<ScoreEditor t={t} match={cleared}/>)
+      }}>Erneut eintragen</button>}
+    </Dismissible>}
+  </AppContext.Provider>
+}
+
+createRoot(document.getElementById('root')!).render(<AppearanceProvider><App/></AppearanceProvider>)

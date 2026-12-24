@@ -1,0 +1,34 @@
+.player-link {border-radius:13px;border:1px solid var(--line);background:var(--soft);padding:14px 16px;margin:12px 0}
+.player-link h3 {display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.player-link h3 svg {color:var(--green)}
+.player-link .hint {margin:6px 0 11px}
+.player-link .link-open {width:100%;margin-top:10px;font-size:14px;color:var(--green)}
+.player-link .segmented button {font-size:13px;padding:0 6px}
+.player-link .segmented button[aria-pressed=true] {outline:1px solid var(--green)}
+.player-link .alert {margin:10px 0}
+.link-validity {display:flex;align-items:center;gap:6px;color:var(--green);font-size:13px;line-height:1.4;margin-top:8px;font-weight:600}
+.link-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:8px;margin:6px 0 -7px}
+.link-actions .text-button {font-size:13px;gap:6px}
+.player-link.sharing {padding:0;background:none;margin:0;border:none;outline:none}
+.share-person {text-align:center;margin:0 0 16px}
+.share-person h3 {display:block;font-size:22px;overflow-wrap:anywhere;letter-spacing:-.03em}
+.share-person .link-validity {justify-content:center;margin-top:5px}
+.login-card {display:grid;justify-items:center;gap:14px;margin:0 0 12px}
+.login-qr,.qr-wait {width:min(100%,290px);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 18px #021d1110}
+.qr-wait {display:grid;place-items:center;aspect-ratio:1/1.14;color:var(--muted)}
+.login-card .btn {width:100%;min-height:44px}
+.sharing .hint {margin:10px 0}
+.sharing .actions {position:static;justify-content:space-between;margin-top:14px;padding-block:12px}
+.sharing .actions .quiet {padding-left:0}
+.sharing .inline-form .btn {min-height:44px}
+@media (max-width:430px) {
+  .player-link {padding:12px}
+  .player-link .link-open,.player-link .segmented button {font-size:13px}
+  .player-link .segmented button {gap:4px;padding-inline:3px}
+  .link-actions .text-button {gap:5px;padding-block:8px}
+  .share-person {margin-bottom:12px}
+  .share-person h3 {font-size:20px}
+}
+@media (max-width:375px) {
+  .player-link .segmented button svg {display:none}
+}

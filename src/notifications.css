@@ -1,0 +1,26 @@
+.push-pref {border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:16px;margin:12px 0}
+.dialog-inner > .push-pref:last-child {margin:0 0 22px}
+.push-pref h3 {display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.push-pref h3 svg {color:var(--green)}
+.push-pref p {font-size:14px;line-height:1.55;margin-top:8px;color:var(--muted)}
+.push-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.push-pref .btn {font-size:13px;min-height:37px}
+.push-success {display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted)}
+.push-success p {margin:0}
+.turn-calls {overflow-x:clip}
+.turn-call {width:100%;display:flex;align-items:center;background:var(--lime);color:#133321;padding-right:9px;border-radius:12px;margin-bottom:12px}
+.turn-open {display:flex;align-items:center;gap:12px;min-width:0;flex:1;padding:10px 16px;min-height:58px;border-radius:12px;outline-offset:-3px}
+.turn-open>span {min-width:0}
+.turn-call .dismiss-button {background:#0000000c}
+.turn-call .dismiss-button:hover {background:#0000001c}
+.turn-call strong,.turn-call small {display:block}
+.turn-call strong {font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:-.02em}
+.turn-call small {font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.turn-link {display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;flex:none;font-weight:650;font-size:13px}
+.turn-call:hover {background:#d2ff88}
+@media (max-width:520px) {
+  .turn-call {padding-right:7px}
+  .turn-open {padding:9px 8px 9px 11px;gap:9px}
+  .turn-call small {font-size:12px}
+  .turn-call .turn-link {font-size:0;gap:0}
+}

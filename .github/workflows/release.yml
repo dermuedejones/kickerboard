@@ -1,0 +1,98 @@
+name: Release Kickerboard
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Validate release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Use a stable X.Y.Z version in package.json"
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Release tag and package version must match"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npm test
+      - name: Check the updater in a browser
+        run: CHROMIUM="$(command -v google-chrome)" node test/updates.mjs
+      - name: Create and verify the standalone package
+        run: |
+          node scripts/package.mjs
+          node scripts/check-package.mjs
+          sha256sum Kickerboard.zip > Kickerboard.zip.sha256
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kickerboard-release
+          path: |
+            Kickerboard.zip
+            Kickerboard.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: release-${{ needs.build.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: kickerboard-release
+      - name: Publish this version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check Kickerboard.zip.sha256
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Bump package.json to publish another version." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF_TYPE" != tag ]] && gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::The tag already exists. Run this workflow on the matching tag."
+            exit 1
+          fi
+          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 \
+            --target "$GITHUB_SHA" --title "Kickerboard $TAG" \
+            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Sichere vor dem Update den Ordner **data** und deine **.env**. Die Anleitung steht in der README.md." \
+            --generate-notes
+          echo "[Kickerboard $TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

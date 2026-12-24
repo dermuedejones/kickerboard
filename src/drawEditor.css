@@ -1,0 +1,119 @@
+.draw-quantity {
+  margin-bottom: 18px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: var(--pale);
+}
+.quantity-head,
+.draw-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.quantity-head label {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.draw-total {
+  color: var(--deep);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.quantity-controls {
+  display: grid;
+  grid-template-columns: 1.8fr 1.35fr repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 11px;
+}
+.quantity-controls input[type=number],
+.quantity-controls button {
+  min-width: 0;
+  height: 46px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 650;
+}
+.quantity-controls input[type=number] {
+  border-color: var(--green);
+  font-size: 18px;
+  font-weight: 700;
+}
+.quantity-controls input::placeholder {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.quantity-controls input[aria-invalid=true] { box-shadow: inset 0 0 0 2px #c6463d }
+.quantity-controls button:enabled:hover { border-color: var(--green) }
+.quantity-controls button[aria-pressed=true] {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: white;
+}
+.draw-quantity .hint,
+.draw-quantity .alert { margin: 10px 0 0 }
+.draw-quantity .hint { color: var(--deep) }
+.draw-editor .plan-options .field { margin-bottom: 12px }
+.draw-preview { margin-bottom: 7px }
+.draw-preview h3 { margin: 0 }
+.draw-preview h3 span {
+  color: var(--muted);
+  font: 500 13px Inter, sans-serif;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.draw-preview .text-button { min-height: 42px }
+.draw-editor .pair-head .icon-btn { width: 38px; height: 38px }
+.draw-editor .pair-head { margin-bottom: 5px }
+.draw-editor .pair-sides select { height: 44px }
+.draw-editor .actions { margin-top: 12px }
+.draw-top {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 0 10px;
+  min-height: 42px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 10px;
+}
+.draw-top:hover { background: var(--pale) }
+dialog:has(.draw-editor) { scroll-padding-bottom: 90px }
+
+@media (max-width: 590px) {
+  .draw-quantity { padding: 12px; margin-bottom: 14px }
+  .quantity-controls { gap: 6px }
+  .quantity-controls input[type=number] { appearance: textfield }
+  .quantity-controls input::-webkit-inner-spin-button { appearance: none }
+  .quantity-controls button { font-size: 14px }
+  .draw-preview .text-button { font-size: 13px; gap: 6px }
+  .draw-editor .plan-options .field { gap: 6px; margin-bottom: 10px }
+  .draw-editor .plan-options select { font-size: 14px }
+  .draw-editor .pair-head .icon-btn { width: 42px; height: 42px }
+  .draw-editor .pair { padding-top: 4px }
+  .draw-editor .pair-head { margin-bottom: 3px }
+  .draw-editor .pair-head strong { padding: 9px 0 }
+  .draw-editor .actions .btn { min-height: 44px }
+  .draw-top { width: 42px; justify-content: center }
+  .draw-top span { display: none }
+}
+@media (max-width: 365px) {
+  .draw-quantity { padding: 10px }
+  .quantity-controls { gap: 4px }
+  .quantity-controls button, .quantity-controls input[type=number] { padding: 0 3px }
+  .quantity-controls input::placeholder { font-size: 13px }
+  .draw-preview h3 span { display: none }
+}

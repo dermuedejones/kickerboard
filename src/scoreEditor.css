@@ -1,0 +1,120 @@
+.toast .score-again {padding:8px 4px;color:var(--lime);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.score-side {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  color:var(--ink);
+  text-align:center;
+  font-weight:690;
+  line-height:1.35;
+  letter-spacing:-.02em;
+}
+.score-avatars {display:flex;align-items:center}
+.score-avatars .avatar + .avatar {margin-left:-6px;box-shadow:0 0 0 2px var(--score-photo-edge,var(--panel))}
+.score-names {max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.score-you {white-space:nowrap}
+
+dialog:has(.score-editor) {scroll-padding-bottom:98px}
+.dialog-inner:has(.score-editor) .dialog-title {margin-bottom:0}
+.dialog-inner:has(.score-editor) .dialog-hint {margin:0 0 22px;font-size:13px;font-weight:520}
+.score-preview {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  margin-bottom:22px;
+}
+.score-preview output {display:flex;align-items:center;min-height:73px;font-size:31px}
+.scoreline {
+  display:inline-flex;
+  align-items:center;
+  gap:.14em;
+  font-family:var(--display);
+  font-variant-numeric:tabular-nums;
+  font-weight:740;
+  line-height:1.1;
+}
+.scoreline .winner {font-weight:800;color:var(--green)}
+.scoreline .separator {font-size:.85em}
+.score-editor fieldset {margin:0;padding:0;border:0;min-width:0}
+.score-editor fieldset + fieldset {margin-top:19px}
+.score-editor legend {
+  max-width:100%;
+  padding:0;
+  margin-bottom:9px;
+  overflow-wrap:anywhere;
+  font-size:14px;
+  line-height:1.35;
+  font-weight:660;
+  letter-spacing:-.015em;
+}
+.score-editor legend svg {margin-right:7px;vertical-align:-3px}
+.score-choices {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.score-choices button {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:51px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  font-size:19px;
+  background:var(--soft);
+}
+@media(hover:hover) {
+  .score-choices button:hover {border-color:var(--green)}
+}
+.score-choices button[aria-pressed=true] {
+  background:var(--pale);
+  border-color:var(--green);
+  box-shadow:inset 0 0 0 1px var(--green);
+  color:var(--deep);
+}
+.score-editor .delete {margin:12px auto 0;min-height:44px}
+.score-submit {
+  position:sticky;
+  bottom:0;
+  padding:24px 0 max(24px,env(safe-area-inset-bottom));
+  background:var(--panel);
+}
+.score-editor .delete + .score-submit {padding-top:10px}
+.score-submit .btn {width:100%;min-height:50px;font-size:15px}
+:root .score-editor.admin-score .score-submit .primary {background:var(--admin-solid)}
+:root .score-editor.admin-score .score-submit .primary:enabled:hover {background:#844205}
+
+@media(max-width:590px) {
+  dialog:has(.score-editor) {
+    width:100%;
+    max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));
+    margin:auto auto 0;
+    border-radius:22px 22px 0 0;
+  }
+  .dialog-inner:has(.score-editor) {padding:10px 18px 0}
+  .dialog-inner:has(.score-editor)::before {
+    content:"";display:block;width:40px;height:4px;
+    background:var(--line);border-radius:8px;margin:0 auto 8px;
+  }
+  .dialog-inner:has(.score-editor) .dialog-title h2 {font-size:20px}
+  .dialog-inner:has(.score-editor) .dialog-title button {width:44px;height:44px;margin-right:-11px}
+  .dialog-inner:has(.score-editor) .dialog-hint {margin:-5px 0 21px;font-size:12px}
+  .score-preview {gap:5px;font-size:14px;margin-bottom:20px}
+  .score-preview output {font-size:29px}
+  .score-editor legend {font-size:13px}
+  .score-choices {gap:7px}
+  .score-choices button {font-size:18px;min-height:49px}
+}
+@media(max-width:355px) {
+  .dialog-inner:has(.score-editor) {padding-inline:13px}
+  .score-preview {font-size:13px}
+  .score-preview output {font-size:25px;min-height:66px}
+  .score-avatars .avatar {width:40px!important;height:40px!important}
+  .score-choices {gap:5px}
+  .score-choices button {font-size:16px}
+}
+@media(max-height:540px) {
+  .score-submit {padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+  .score-preview,.score-editor legend {margin-bottom:8px}
+  .score-editor fieldset + fieldset {margin-top:12px}
+  .dialog-inner:has(.score-editor) .dialog-hint {margin-bottom:12px}
+}

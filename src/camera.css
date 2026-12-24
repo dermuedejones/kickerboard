@@ -1,0 +1,89 @@
+.camera-panel {
+  padding: clamp(16px, 2.2vw, 26px);
+  color: var(--ink);
+  background: var(--panel, white);
+  min-width: 0;
+}
+.camera-heading, .camera-controls, .camera-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.camera-heading {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.camera-state {
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.camera-state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.camera-state.on {color: var(--green)}
+.camera-panel .camera-sources {
+  margin-bottom: 14px;
+  width: 100%;
+}
+.camera-sources button {padding-inline: 8px; white-space: nowrap}
+.camera-panel .alert {margin: 12px 0; overflow-wrap: anywhere}
+.camera-buttons {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.camera-idle .select {
+  width: min(100%, 380px);
+  margin-top: 6px;
+}
+.camera-stage {
+  margin: 0 auto;
+  max-width: 960px;
+  border-radius: 12px;
+  background: #101914;
+  overflow: hidden;
+  line-height: 0;
+}
+.camera-stage video, .camera-stage img {
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+}
+.camera-idle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 9px;
+  text-align: center;
+  padding: clamp(22px, 3.2vw, 38px) 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pale) 48%, var(--panel, white));
+  border: 1px solid var(--line);
+}
+.camera-idle > svg {color: var(--green); margin-bottom: 5px}
+.camera-idle p {max-width: 52ch; overflow-wrap: anywhere}
+.camera-idle strong {color: var(--ink)}
+.camera-panel p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.camera-controls {flex-wrap: wrap; margin-top: 16px}
+.camera-controls .select {max-width: min(230px, 100%)}
+.camera-controls p {flex: 1 1 250px}
+.camera-panel .camera-note {font-size: 12px; margin-top: 13px}
+@media (max-width: 640px) {
+  .camera-panel .camera-sources button {font-size: 13px; padding-inline: 5px}
+  .camera-controls {gap: 9px}
+  .camera-controls p, .camera-controls .select {flex-basis: 100%; max-width: 100%}
+  .camera-controls .btn {flex: auto}
+}

@@ -1,0 +1,438 @@
+# Kickerboard
+
+Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Elo-Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
+
+## Installation
+
+[Kickerboard.zip herunterladen](https://github.com/dermuedejones/kickerboard/releases/latest/download/Kickerboard.zip) · [Alle Versionen und Prüfsummen](https://github.com/dermuedejones/kickerboard/releases)
+
+Du brauchst einen Rechner mit [Node.js ab Version 24](https://nodejs.org/) und einen aktuellen Browser auf jedem Gerät. Entpacke **Kickerboard.zip** vollständig in einen beschreibbaren Ordner. Öffne darin den Unterordner **Kickerboard** mit `Start.ps1`, `server.ts` und `dist`. Der Web-Build ist enthalten. Ein Paketdownload über npm entfällt bei der ZIP-Version. FFmpeg brauchst du nur für die [direkte Kamera am Server-PC](#kamera-am-server-pc-mit-ffmpeg).
+
+### Windows mit PowerShell und fnm
+
+Wenn fnm bereits installiert ist, öffne PowerShell im entpackten Kickerboard-Ordner. Prüfe, welche Node-Versionen verfügbar sind.
+
+```powershell
+fnm list
+```
+
+Fehlt eine Version ab 24, installiere sie einmalig.
+
+```powershell
+fnm install 24
+```
+
+Starte die App bei jedem Spielabend mit diesem Befehl.
+
+```powershell
+.\Start.ps1
+```
+
+Das Skript verwendet eine aktive Node-Version ab 24 oder wählt über `fnm exec` die neueste passende installierte Version. Dafür muss `fnm` im PATH stehen. Dein PowerShell-Profil und deine Standardversion bleiben unverändert. Falls PowerShell das Startskript blockiert, funktioniert im selben Ordner bei installiertem Node 24 auch `fnm exec --using=24 node server.ts`.
+
+Für Push auf Handys starte stattdessen mit `.\Start.ps1 -Https`. Das funktioniert im gemeinsamen WLAN [ohne internen DNS-Server](#https-im-heimnetz-ohne-dns).
+
+Bei einer systemweiten Node-Installation ab Version 24 kannst du auch auf **Start.cmd** doppelklicken.
+
+### macOS und Linux
+
+Öffne ein Terminal im entpackten Kickerboard-Ordner und prüfe mit `node --version`, ob Node.js ab Version 24 aktiv ist. Starte die App mit `sh Start.sh` oder direkt mit `node server.ts`.
+
+### Erster Start und WLAN
+
+1. Im Startfenster erscheinen die normalen Adressen für Zuschauer und Spieler sowie ein **geheimer Admin-Link**. Öffne den vollständigen Admin-Link mit `localhost` auf dem Server-PC. Der Browser tauscht den Schlüssel gegen eine Sitzung ein und entfernt ihn aus der Adresszeile. Anschließend siehst du die Bedienelemente für die Turnierleitung.
+2. Gib nur die normale Netzwerkadresse an die Gruppe weiter. Auf dem Server selbst funktioniert [http://localhost:3000](http://localhost:3000). Für Handys und weitere PCs im selben WLAN nutze die im Startfenster angezeigte Netzwerkadresse. Bei mehreren Adressen wähle die des gemeinsamen WLANs. Falls nötig, erlaube Node.js in der Firewall den Zugriff im privaten Netzwerk.
+3. Lass Rechner und Startfenster während des Spielbetriebs laufen. Zum Stoppen drücke Strg+C. Beim nächsten Start aus demselben Ordner sind alle gespeicherten Daten wieder da.
+
+**Zugriff und Datenschutz.** Jeder mit Netzwerkzugriff kann Spielpläne, Profile, Fotos und eine aktive Kameraübertragung sehen. Die Bearbeitung ist nach Rollen geschützt. Der lokale Server verwendet standardmäßig HTTP. Für Push auf Handys richte [HTTPS im Heimnetz](#https-im-heimnetz-ohne-dns) ein. Nutze ein vertrauenswürdiges Netzwerk, gib den Port nicht im Internet frei und verwende bei Fernzugriff eine geschützte HTTPS-Verbindung. Behandle Admin-Links, persönliche Zugangslinks und QR-Codes wie Passwörter.
+
+Der geheime Admin-Schlüssel liegt auf dem Server in `data/admin.key`. Falls er weitergegeben wurde, stoppe den Server und verschiebe die Schlüsseldatei an einen sicheren Ort außerhalb des App-Ordners. Beim Neustart erzeugt der Server einen neuen Schlüssel. Damit erlöschen die bisherigen Admin-Rechte und alle persönlichen Zugangslinks samt QR-Codes.
+
+### Bisherige Installation aktualisieren
+
+Öffne als Hauptleitung auf dem Server-PC **Einstellungen → Kickerboard-Updates → Nach Updates suchen**. Über **Kickerboard.zip herunterladen** speicherst du die aktuelle stabile Veröffentlichung im Download-Ordner deines Browsers. Bei älteren Installationen ohne diese Funktion erhältst du das fertige Paket direkt unter [GitHub Releases](https://github.com/dermuedejones/kickerboard/releases/latest). Wähle dort **Kickerboard.zip**. Die automatischen Quellcode-Archive enthalten keinen Web-Build.
+
+Der Server fragt GitHub erst auf deinen Klick ab. Er sendet dabei keine Turnierdaten oder Zugangsschlüssel. Vor der Weitergabe an den Browser prüft er die Größe und die SHA-256-Prüfsumme der ZIP-Datei. Der Download verändert die laufende Installation nicht. Plane den Wechsel nach der letzten Partie ein.
+
+1. Beende den alten Server mit Strg+C. Sichere den vollständigen Ordner `data` und eine eventuell vorhandene `.env`. Behandle beide vertraulich.
+2. Entpacke die neue ZIP-Datei in einen eigenen Ordner. Lass den darin enthaltenen Ordner `node_modules` dort, er enthält die Bibliotheken für Web Push und die Zertifikatserstellung. Kopiere vor dem ersten Start den gesicherten Ordner `data` und gegebenenfalls deine `.env` neben die neue `server.ts`.
+3. Starte die neue Version, unter Windows mit `.\Start.ps1`. Lade die App auf den Geräten neu. Bei unveränderter Adresse und gültiger Sitzung bleiben auch bestehende Push-Anmeldungen erhalten. Für [Zugangslinks und QR-Codes](#zugangslinks-und-qr-codes) ist keine zusätzliche Installation nötig.
+
+Der Ordner `data` enthält die Datenbank mit Spielständen, Profilen, Galerie, Gästebuch, Reaktionen und Push-Anmeldungen sowie die Datei `admin.key` für den geheimen Admin-Link. Bei automatischem HTTPS liegen die Zertifikate und privaten Schlüssel unter `data/https`. Die Cloud-Vorschau und die lokale App haben eigene Datenbanken.
+
+**Einstellungen → Datensicherung** exportiert eine kleinere JSON-Datei für Profile, Profil- und Turnierbilder, Turniere, Ergebnisse, Spielpläne und Elo-Einstellungen. Galerie, Gästebuch, Reaktionen, Push-Anmeldungen, Zugangslinks, Sitzungen und Schlüssel sind davon ausgenommen. Das Einlesen ersetzt nach Bestätigung alle Spieler- und Turnierdaten. Galerie und Gästebuch bleiben bei gleicher Turnier-ID erhalten. Fehlt ein bisheriges Turnier in der eingelesenen Datei, werden seine Fotos, Einträge und Reaktionen gelöscht.
+
+## Administration und Profile
+
+- **Hauptleitung.** Über den geheimen Admin-Link im Startfenster stehen **Neues Turnier**, **Spieler** und die Einstellungen bereit. Die Hauptleitung erkennt ihre Sitzung am gelben **Admin**-Button mit Zahnrad. Auf kleinen Bildschirmen legt das Plus oben rechts ein Turnier an. Diese Sitzung gilt 24 Stunden ab Anmeldung. Über das Zahnrad kann sich die Hauptleitung abmelden.
+- **Anmeldung.** Bei der Turniererstellung ist die öffentliche Anmeldung zunächst geschlossen. Mit **Anmeldung öffnen** kannst du ein Turnier bereits vor der ersten Anmeldung anlegen. Über **… → Anmeldung öffnen** oder **Anmeldung schließen** lässt sich der Zugang je Turnier umstellen. Bereits angemeldete Spieler behalten die Teilnahme. **Spieler hinzufügen** funktioniert auch während des Turniers.
+- **Registrierung.** Über **Mitspielen → Registrieren** wählt jeder einen eindeutigen Benutzernamen. Spitzname und Foto sind optional. Ein vorhandenes Profil kann mit **Mitspielen** an weiteren offenen Turnieren teilnehmen. In **Mein Profil** lässt sich das Foto oder der angezeigte Spitzname ändern. Der Benutzername bleibt zur Identifizierung erhalten. Bilder werden auf dem Gerät mittig zugeschnitten und auf 320 × 320 Pixel verkleinert.
+- **Sitzung verloren.** Die Spielersitzung gilt **30 Tage** im jeweiligen Browser. Nach einem Gerätewechsel oder dem Löschen von Cookies öffne deinen [Zugangslink](#zugangslinks-und-qr-codes) oder scanne deinen QR-Code. Alternativ wähle in **Mein Profil** deinen Benutzernamen und tippe auf **Profil beanspruchen**. Die Turnierleitung prüft die Identität persönlich und bestätigt oder verwirft die Anfrage unter **Spieler**. Anfragen verfallen nach 24 Stunden.
+- **Mitglieder.** Die Turnierleitung kann Profile bearbeiten und noch nicht verwendete Profile löschen. **… → Teilnahme verwalten** pausiert einzelne Spieler oder holt sie zurück. Wer noch keiner Partie zugeordnet ist, kann aus dem Turnier entfernt werden. Frühere Spielergebnisse bleiben erhalten.
+- **Darstellung.** Öffne oben rechts **⋯ (Weitere Optionen) → Darstellung** und wähle **Klassisch**, **Weihnachten**, **Geburtstag** oder **Party**. Alle vier Farbschemata gibt es in **Hell** und **Dunkel**. Über **⋯ → Dunkelmodus** oder **⋯ → Hellmodus** wechselst du direkt zwischen beiden Modi. Die Auswahl wird sofort übernommen und bleibt in diesem Browser gespeichert. Sie gilt auch für weitere geöffnete Tabs mit derselben Kickerboard-Adresse. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
+
+### Zugangslinks und QR-Codes
+
+Nur die Hauptleitung und Personen mit eingeschaltetem **Admin**-Schalter können persönliche Zugangslinks verwalten. Wer den Link oder QR-Code hat, kann sich mit dem Profil anmelden. Gib beides nur der betreffenden Person.
+
+1. Öffne unter **Spieler** das Profil. Wähle **24 Stunden** (Standard) oder **Unbegrenzt** und tippe auf **Zugangslink erstellen**.
+2. Der QR-Code erscheint automatisch mit dem Kickerboard-Symbol und dem gespeicherten Spitznamen. Fehlt der Spitzname, steht dort der Benutzername. Kickerboard erzeugt den Code lokal ohne externen Dienst.
+3. Prüfe für Handys die [Netzwerkadresse](#server-starten-und-adresse-wählen). Bei HTTPS muss das Handy vor dem ersten Scan dem [Zertifikat vertrauen](#einmalig-das-lokale-zertifikat-einrichten). Lass die Person den Code scannen und den Link öffnen. Mit **QR-Code speichern** erhältst du eine PNG-Datei, mit **Kopieren** den Link.
+
+Pro Profil gilt jeweils ein Link. Er lässt sich bis zum Ablauf auf dem Server mehrfach verwenden. Über **QR-Code anzeigen** rufst du den Code erneut auf.
+
+- **Link ersetzen** → Gültigkeitsdauer wählen → **Neuen Link erstellen**. Der alte Link und sein QR-Code werden sofort ungültig.
+- **Zugangslink deaktivieren** → **Deaktivieren**. Das sperrt weitere Anmeldungen über den Link und den QR-Code. Die laufende Sitzung bleibt bestehen.
+- Beim Löschen des Profils oder Wechsel des Admin-Schlüssels verfallen auch unbegrenzte Links und QR-Codes.
+
+**Gerätewechsel.** Bist du im selben Browser bereits mit diesem Profil angemeldet, bleibt deine Sitzung beim erneuten Scan erhalten. Eine Anmeldung auf einem anderen Gerät oder in einem anderen Browser ersetzt die bisherige Sitzung. Dabei erlöschen auch deren Admin-Rechte und eine offene Admin-Einladung für dieses Profil. Der QR-Code gewährt nur Spielerzugang.
+
+### Mitspielen und gleichzeitig verwalten
+
+Ein persönlicher Admin-Link ergänzt eine bestehende Spielersitzung. Die Person behält ihr Profil, ihre Turnierteilnahmen und ihre Push-Anmeldung. Nur die Hauptleitung mit dem geheimen Link aus dem Startfenster kann solche Links erstellen und Admin-Zugriff entziehen.
+
+1. Verbinde das Spielerprofil auf dem Gerät, mit dem die Person mitspielen möchte. Wenn du selbst mitspielen und verwalten möchtest, öffne für die Hauptleitung ein eigenes Browserprofil oder ein privates Fenster. So bleibt deine normale Spielersitzung erhalten.
+2. Öffne als Hauptleitung **Spieler** und wähle das betreffende Profil. Wähle im gelb markierten Bereich **Admin-Link erstellen** und dann **Kopieren**. Gib den persönlichen Link nur an diese Person weiter. Behalte den geheimen Link aus dem Startfenster für dich.
+3. Öffne den persönlichen Admin-Link innerhalb von **15 Minuten** im Browser mit dem passenden Spielerprofil. Bei einer installierten App oder einer anderen WLAN-Adresse kannst du ihn direkt unter **Mein Profil → Admin-Link einlösen** einfügen. Der Link funktioniert einmal. Beim falschen Profil bleibt der Link ungenutzt. Ein neu erstellter Admin-Link ersetzt den vorherigen.
+4. Oben erscheint der eingeschaltete **Admin**-Schalter. Gelb markierte Bedienelemente helfen beim Unterscheiden von Verwaltung und Spielbetrieb. Dein Profil, deine Benachrichtigungen, **Pause starten** und die eigene Ergebniseingabe bleiben erreichbar. Schalte **Admin** aus, um die Verwaltung auszublenden und die Admin-Aktionen auf dem Server für die Sitzung zu sperren. Der Schalter bleibt zum Wiedereinschalten sichtbar. Die Wahl gilt auch nach dem Neuladen und für andere Tabs derselben Sitzung.
+
+**Umfang und Widerruf.** Der Zugriff umfasst die Verwaltung aller Turniere, Spieler, Einstellungen und Beiträge dieser Installation. Vergib ihn nur an Personen, denen du diese Aufgaben anvertraust. Unter **Spieler** sieht die Hauptleitung, welche Profile einen offenen Link oder Admin-Zugriff haben. Über **Admin-Link zurückziehen** oder **Admin-Zugriff entziehen** kann sie beides jederzeit beenden. Das Spielerprofil bleibt verbunden.
+
+Die Berechtigung gilt bis zum Ende der aktuellen Spielersitzung. Durch Abmelden, Profilübernahme auf einem anderen Gerät oder Zurücksetzen des geheimen Admin-Schlüssels erlischt sie. Anschließend ist für die Verwaltung ein neuer persönlicher Admin-Link nötig. Ein normaler **Zugangslink** stellt nur den Spielerzugang wieder her.
+
+### Wenn die Admin-Funktionen fehlen
+
+Ein Spieler darf den ersten Spielstand einer eigenen offenen Partie eintragen. Zum Ändern oder Entfernen eines gespeicherten Ergebnisses brauchst du den aktiven Admin-Modus.
+
+- **Admin-Schalter sichtbar, aber aus.** Schalte ihn oben wieder ein. Alle Tabs für dieselbe Adresse im selben Browserprofil nutzen dieselbe Sitzung. Auch ein anderer Tab kann den Modus umschalten.
+- **Zahnrad der Hauptleitung verschwunden.** Öffne den geheimen Admin-Link aus dem Startfenster erneut. Prüfe, ob du dieselbe Serveradresse und dasselbe Browserprofil verwendest. Für `localhost` und die LAN-IP speichert der Browser getrennte Cookies.
+- **Spielerprofil mit Admin-Zugriff.** Wenn der Schalter fehlt, prüfe, ob noch das richtige Profil verbunden ist. Bei entzogenem oder abgelaufenem Zugang muss die Hauptleitung einen neuen persönlichen Admin-Link ausstellen.
+
+Bevor ein Spielerlink den Admin-Zugang ersetzt oder der Hauptleitungslink ein Spielerprofil abmeldet, erscheint **Zugang wechseln?**. Mit **Abbrechen** behältst du die Sitzung und der Spielerlink bleibt bis zu seinem Ablauf gültig. Für getrennte Rollen verwende zwei Browserprofile. Ein zweiter Tab genügt dafür nicht.
+
+## Ablauf und Planung
+
+Der Feierabend-Cup ist ein Beispiel mit offener Anmeldung. Seine Ergebnisse zählen ausschließlich in seiner eigenen Turniertabelle. Unter **Ranglisten → Turnier filtern** kannst du ihn gezielt auswählen. Unter **Einstellungen → Beispieldaten entfernen** lässt er sich löschen. Wenn du einen Beispielspieler in ein eigenes Turnier aufnimmst, bleibt sein Profil nach dem Entfernen der Demo erhalten.
+
+Wähle unter **Neues Turnier** den Namen, das Datum und die Turnierart. Ein Tagesturnier verwendet in allen Runden dasselbe Datum. Bei einem mehrtägigen Turnier kann jede manuelle Runde ein eigenes Datum haben. Spiele benötigen mindestens zwei aktive Teilnehmer. Die Kombinationen Einzel gegen Einzel, Einzel gegen Doppel und Doppel gegen Doppel sind möglich.
+
+Tippe in der schmalen Turnierleiste auf den **Turniernamen**, um das Turnier zu wechseln. Das **Info-Symbol** rechts öffnet die Turnierdetails mit vollständigem Namen, Bild, Beschreibung, Turnierart, Datum und Statistik. Im **Admin-Modus** siehst du die Statistik zusätzlich direkt in der Turnierliste. Die Zahlen aktualisieren sich automatisch. Unter **Turniere** öffnet **⋯** rechts in der Zeile eines laufenden oder beendeten Turniers direkt dessen **Turnieroptionen**.
+
+Auf dem Handy bleibt die Navigation unten erreichbar, auch wenn du durch eine lange Warteschlange scrollst. Im freien Spiel öffnet **Tabelle** die ausführliche Live-Tabelle über der aktuellen Ansicht. Über **×** kommst du zur gleichen Stelle zurück. In der klassischen Gruppenphase findest du die Gruppentabellen unter **Spielplan → Tabellen**.
+
+Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für Spiele und Tore zählen nur Partien mit eingetragenem Ergebnis. Ein 5:3 bringt also ein Spiel und acht Tore, auch im Doppel. Fotos und Gästebucheinträge stammen aus der jeweiligen Turniergalerie. Die Zahl der Reaktionen umfasst alle Emojis auf dem Turnier, seinen Spielen, Fotos und Gästebucheinträgen. Der Smiley neben dem Turniernamen zeigt nur die Reaktionen auf das Turnier selbst.
+
+### Klassisches Turnier mit Gruppen und Playoffs
+
+1. Wähle **Neues Turnier → Gruppen & Playoffs**. Der Modus funktioniert bei Tages- und mehrtägigen Turnieren. Wähle **Einzel**, **Feste Doppel** oder **Einzel & Doppel**. Lege die Anzahl der Gruppen und unter **Weiter pro Gruppe** die Zahl der Qualifikationsplätze fest.
+2. Wähle Spieler aus oder öffne die Anmeldung und tippe auf **Turnier erstellen**. Bis zum Start kannst du Spieler hinzufügen und die Einstellungen ändern. Wer sich selbst anmelden möchte, wählt **Mitspielen**.
+3. Öffne **Gruppen auslosen**. Bei **Einzel & Doppel** kannst du hier die Zahl der Doppel festlegen. Mit **Neu mischen** erhältst du eine neue Auslosung. Tippe zwei Namen an, um ihre Plätze zu tauschen, auch zwischen verschiedenen Gruppen. Prüfe die Teams und wähle **Gruppenphase starten**. Damit schließt die Anmeldung. Die Teams bleiben bis zum Finale zusammen.
+4. In jeder Gruppe spielt jede Seite einmal gegen jede andere. Kickerboard wechselt bei der Spielplanung zwischen den Gruppen. Trage wie gewohnt die Tore ein. Die Tabelle markiert die Qualifikationsplätze. Am Handy wechselst du über **Spiele** und **Tabellen** zwischen den Ansichten. Pausierte Spieler behalten ihre Spiele, die bis zur Rückkehr warten.
+5. Sobald alle Gruppenspiele gewertet sind, zeigt **Playoffs ansehen** den K.-o.-Baum. Die Turnierleitung bestätigt den Start jeder K.-o.-Runde. Tippe zum Eintragen auf eine freigegebene Begegnung im Baum oder im Spielplan. Die Sieger erreichen die nächste Runde. Nach dem Finale steht der Turniersieger fest. Wähle **Turnier beenden**, um das Ergebnis zu sichern.
+
+**Beispiel mit acht Spielern.** Bei zwei Vierergruppen und zwei Qualifikationsplätzen pro Gruppe gibt es zwölf Gruppenspiele. Im Halbfinale spielt der Erste aus A gegen den Zweiten aus B und der Erste aus B gegen den Zweiten aus A. Mit dem Finale sind es 15 Spiele.
+
+**Wertung und Freilose.** Ein Sieg bringt drei Punkte, eine Niederlage null. Bei Punktgleichheit zählen nacheinander Tordifferenz, erzielte Tore und die ursprüngliche Reihenfolge der Auslosung in der Gruppe. Für die Setzliste kommen erst alle Gruppenersten, dann alle Zweiten usw., jeweils in Gruppenreihenfolge. Der Baum vermeidet frühe Wiederholungen von Gruppenduellen, soweit es die Setzliste zulässt. Bei ungerader oder unvollständiger Feldgröße erhalten die höchstgesetzten Teilnehmer Freilose. Ein Freilos erzeugt kein Spiel und keine Punkte. Alle tatsächlich gespielten Partien zählen zusätzlich für die Elo-Ranglisten. Den Titel entscheidet das Finale.
+
+**Korrekturen.** Die Turnierleitung kann auch nach Turnierende Ergebnisse ändern. Bei früheren Phasen prüft Kickerboard, ob alle späteren Paarungen unverändert bleiben. Eine Änderung, die etwa andere Teams für das Halbfinale qualifizieren würde, wird abgelehnt. Entfernen kannst du Ergebnisse nur in der letzten gestarteten Phase. Solange eine neue Phase noch kein Ergebnis hat, kannst du sie unter **… → [Phase] zurücknehmen** entfernen. Entfernst du das Finalergebnis eines abgeschlossenen Turniers, wird das Turnier nach Bestätigung wieder geöffnet. Nach dem erneuten Eintragen kannst du es wieder beenden.
+
+**Größe.** Möglich sind 1 bis 16 Gruppen mit jeweils mindestens zwei Seiten und 1 bis 8 Qualifikationsplätzen je Gruppe. Insgesamt brauchen die Playoffs 2 bis 64 Teilnehmer oder Teams. Die Gruppen unterscheiden sich höchstens um eine Seite. Es sind bis zu 4.096 Gruppenspiele möglich. Bei mehreren Turniertagen gilt für die Wertung jeweils das Startdatum der Phase.
+
+### Freies Spiel
+
+Die folgenden Optionen für manuelle Runden und die fortlaufende Warteschlange gehören zum Modus **Freies Spiel**. Vor der ersten Runde kannst du unter **… → Turnier & Spielplanung** auch zwischen den beiden Turniermodi wechseln.
+
+**Spielplanung** kannst du bei der Erstellung und später unter **… → Turnier & Spielplanung** ändern. Änderungen betreffen neue Ziehungen. Bereits geplante Paarungen bleiben erhalten, bis du sie ausdrücklich neu auslost.
+
+### Mehrere Spiele in einer Runde
+
+1. Wähle **Runden manuell starten** als Spielplanung. Öffne **Spielplan → Neue Runde** oder **Runde auslosen**. Bei einem neuen Turnier mit Spielern erscheint die Auslosung direkt.
+2. Trage oben bei **Spiele pro Runde** die Gesamtzahl von 1 bis 100 ein oder tippe auf **5**, **10** oder **20**. Die Vorschau zeigt sofort alle Paarungen in Spielreihenfolge. Mit zwei Personen und der Zahl **12** entstehen zwölf Einzel in derselben Runde. Bei vier Personen und der Spielform **Doppel** wechseln nach Möglichkeit Partner und Gegner.
+3. **Auto** oder ein leeres Feld plant höchstens einen Einsatz pro Person. Wenn du eine Zahl angibst, kann jede Person mehrfach antreten. Pausierte Spieler setzen aus. Wähle die Strategie und die Spielform. **Neu auslosen** erstellt einen neuen Vorschlag mit derselben Spielanzahl.
+4. Über die Namensfelder kannst du Plätze tauschen, zweite Spieler ergänzen oder aus einem Doppel entfernen. Über den Papierkorb entfernst du eine geplante Partie. Prüfe die Vorschau und wähle **Runde starten** oder beim Anlegen eines Turniers **Turnier starten**.
+5. Die Runde zeigt den Fortschritt. **Nur offene** filtert auf spielbare Partien. Unter **Paarungen bearbeiten** kannst du die Anzahl ändern, solange noch offene Partien vorhanden sind. Die neue Zahl gilt für die gesamte Runde. Gespielte, verschobene und übersprungene Partien zählen mit und bleiben erhalten. Die offenen Paarungen werden bei einer neuen Auslosung ersetzt.
+
+### Runde beenden und offene Spiele absagen
+
+Wähle im **Spielplan** als Turnierleitung **Runde beenden**. Bei manueller Planung gilt das für die ausgewählte Runde. Prüfe die Rundennummer und die Zahl der betroffenen Spiele und bestätige. Kickerboard sagt alle offenen und verschobenen Partien dieser Runde ab, auch außerhalb der sichtbaren Warteschlange. Gespielte Ergebnisse und bereits übersprungene Partien bleiben erhalten.
+
+Mit **Runde starten** endet auch die unmittelbar vorherige Runde, falls sie noch läuft. Die Vorschau weist auf ausstehende Spiele hin. Solange du die neue Auslosung nur ansiehst, änderst oder abbrichst, bleibt die bisherige Runde unverändert.
+
+Unter **Alle Spiele → Spielstatus → Abgesagt** findest du die abgesagten Partien. Sie bleiben im Verlauf, zählen weder für Elo noch als Einsatz und lösen keinen Spielaufruf aus. Auch nach einer Spielerpause kommen sie nicht zurück.
+
+### Ergebnis korrigieren oder erneut eintragen
+
+1. Öffne im Admin-Modus **Alle Spiele** und tippe auf den Spielstand. Dort findest du auch gespielte Partien, die bereits aus der Warteschlange verschwunden sind. Bei mehreren Runden hilft dir die Nummer **#** im Eingabefenster, die Partie mit der Zeile im Verlauf abzugleichen. Über **Zuletzt** oberhalb der Warteschlange öffnest du den letzten Spielstand der Runde direkt.
+2. Wähle direkt den richtigen Endstand und speichere ihn. Du kannst einen Spielstand auch in einer beendeten Runde oder einem abgeschlossenen Turnier korrigieren. Die App aktualisiert die Wertungen auf allen Geräten.
+3. Um einen Spielstand zu löschen, bestätige **Ergebnis entfernen → Entfernen**. Über **Erneut eintragen** in der Meldung kannst du dieselbe Partie sofort wieder öffnen. Eine laufende Partie ohne pausierte Spieler wird wieder **Offen**. Bei abgeschlossenen Runden, beendeten Turnieren oder pausierten Spielern im freien Spiel findest du sie unter **Alle Spiele → Spielstatus → Ergebnis entfernt**. Tippe auf **Eintragen**. Die Runde bleibt geschlossen und es erfolgt kein neuer Spielaufruf.
+4. Ältere Versionen haben manche Partien beim Entfernen eines Ergebnisses als **Abgesagt** oder **Übersprungen** gespeichert. Prüfe unter **Alle Spiele**, welche Partie tatsächlich gespielt wurde. Über **Nachtragen** kannst du ihr Ergebnis erfassen. Das geht auch bei **Verschoben**. Ohne Eingabe bleiben solche Partien ungewertet.
+
+Endet eine Runde während der Bestätigung, bleibt das Ergebnis erhalten. Öffne die Partie erneut und prüfe den aktuellen Stand. Bei **Gruppen & Playoffs** gelten die oben beschriebenen Regeln für spätere Paarungen und das Finale.
+
+### Fortlaufende Warteschlange
+
+Wähle unter **Spielplanung** die **Fortlaufende Warteschlange**. Bestimme mit **Vorschau**, wie viele Spiele gleichzeitig in der Warteschlange stehen sollen. Möglich sind 1 bis 50, voreingestellt sind 5.
+
+- **Runde starten** legt eine Runde an und füllt die Warteschlange. Nach jedem Ergebnis ergänzt der Server die fehlenden Spiele in derselben Runde. Eine fortlaufende Runde kann auch mehr als 100 Spiele umfassen.
+- **Pausieren** unterbricht das Auslosen und die Zeitmessung. Spieler können die vorhandenen Partien weiter spielen und werten. **Fortsetzen** füllt die Warteschlange in derselben Runde auf. Die Pause bleibt auch nach dem Schließen des Browsers oder einem Serverneustart erhalten.
+- **Runde beenden** stoppt die Automatik und sagt die übrigen Partien der Runde ab. Das funktioniert auch bei pausierter Spielplanung.
+- **Limits** beenden die Runde automatisch. Das Zeitlimit zählt die Minuten ab Rundenstart ohne Pausen der Spielplanung. Das Spiellimit ist erreicht, sobald im gesamten Turnier entsprechend viele Ergebnisse vorliegen. Offene und verschobene Partien reservieren Plätze beim Nachfüllen. Abgesagte und übersprungene Partien zählen nicht mit. 0 bedeutet unbegrenzt. Beim Erreichen eines Limits werden alle ausstehenden Partien der aktuellen Runde abgesagt. Der Server lehnt verspätete Ergebnisse auch bei bereits geöffnetem Eingabefenster ab.
+
+### Warteschlange nach einem Beitritt neu auslosen
+
+1. Warte, bis der neue Spieler in der Turniertabelle erscheint. Öffne als Turnierleitung **Spielplan → Neu auslosen**. Das funktioniert in einer laufenden oder pausierten Runde.
+2. Prüfe die Liste der aktiven Spieler und die Anzahl der neuen Paarungen. Die Auslosung umfasst alle offenen Spiele der aktuellen Runde, auch jene außerhalb der sichtbaren Vorschau. Die eingestellte Spielform und Strategie bleiben gültig. Bei gleich vielen Einsätzen haben bisher unberücksichtigte Spieler Vorrang.
+3. Läuft das erste Spiel bereits, wähle **Erstes Spiel behalten**. Verschobene Spiele bleiben standardmäßig reserviert. Mit **Verschobene Spiele einbeziehen** ersetzt du auch diese Paarungen. Pausierte Spieler setzen bei der Auslosung aus.
+4. Bestätige mit **Neu auslosen**. Auf allen Geräten erscheint die aktualisierte Warteschlange. Gespeicherte Ergebnisse, übersprungene Spiele, frühere Runden und die Zeitmessung bleiben erhalten. Eine pausierte Runde bleibt pausiert. Falls in der Zwischenzeit jemand ein Ergebnis einträgt, bricht die App die Auslosung ab. Prüfe den aktualisierten Spielplan und starte sie bei Bedarf erneut.
+
+### Wechsel zur manuellen Planung
+
+Wähle **… → Turnier & Spielplanung → Runden manuell starten → Speichern**. Dabei stoppt die Automatik. Jede bisher gestartete Runde bleibt mit ihren Ergebnissen und offenen Spielen erhalten. Wenn du die offenen Spiele noch austragen möchtest, wechsle direkt zur manuellen Planung, ohne vorher **Runde beenden** zu wählen. Mit den Pfeilen und dem Rundenauswahlfeld wechselst du zwischen Runden. Auch bei mehr als 100 Spielen kannst du die Runde ansehen und Ergebnisse eintragen. Das Bearbeiten der Paarungen ist auf 100 Spiele begrenzt.
+
+Beim Wechsel zurück zur Warteschlange kannst du offene Spiele noch unter **Alle Spiele** werten. Sobald du **Runde starten** bestätigst, endet die unmittelbar vorherige Runde und ihre ausstehenden Spiele werden abgesagt.
+
+**Ältere Runden zusammenfassen** hilft bei Spielständen aus früheren Versionen. Diese haben für jedes Spiel eine einzelne Runde angelegt und keine zuverlässigen Start- und Stoppgrenzen gespeichert. Deshalb bleiben die alten Runden zunächst getrennt. Wähle in der manuellen Spielplanung unter **Ältere Runden zusammenfassen** die erste und letzte Rundennummer eines zusammengehörenden Abschnitts und speichere. Die Auswahl erscheint nur bei passenden aufeinanderfolgenden Einzelpartien desselben Tages. Die Reihenfolge und die Ergebnisse bleiben erhalten. Nachfolgende Runden werden neu nummeriert. Wenn du mehrere Abschnitte zusammenfassen möchtest, beginne mit den höchsten Rundennummern. Sichere die Daten vorher unter **Einstellungen → Datensicherung**.
+
+### Spielerverteilung, Pausen und Ergebnisse
+
+- **Strategien.** „Möglichst viele Spieler einsetzen“ nutzt möglichst alle verfügbaren Plätze und bevorzugt bei automatischer Spielform große Teams. „Anzahl der Einsätze ausgleichen“ priorisiert Spieler mit weniger Einsätzen und berücksichtigt auch offene Reservierungen. So können nachträglich beigetretene Personen in kleineren Runden aufholen. Die Auslosung versucht, Partner und Gegner abzuwechseln.
+- **Pausen.** Jeder Spieler kann im Turnier **Pause starten** und **Wieder mitspielen** wählen. Je nach Einstellung werden seine offenen Spiele verschoben oder endgültig übersprungen. Verschobene Spiele kehren bei Rückkehr in der ursprünglichen Reihenfolge zurück. Wenn dadurch die Vorschau voll ist, bleiben weitere Paarungen in **Alle Spiele** sichtbar.
+- **Dein Spiel.** Sobald du im freien Spiel dran bist, steht deine Partie im Spielplan der aktuellen Runde ganz oben. Die Reihenfolge und die Spielnummern bleiben erhalten. In manuellen Runden kannst du über **Gespielt** die bisherigen Ergebnisse ein- und ausklappen.
+- **Ergebnisse.** Öffne eine eigene Partie und wähle in der Zeile des Siegerteams den Endstand aus. Oben siehst du den Spielstand zwischen den beiden Teams. Du kannst die Auswahl ändern, bis du etwa mit **5:3 speichern** bestätigst. Es gibt zehn mögliche Ergebnisse, von 5:0 bis 5:4 und umgekehrt. Die Turnierleitung kann auch fremde Partien eintragen und bestehende Ergebnisse korrigieren.
+- **Alle Spiele** zeigt die Warteschlange, offene, gespielte, verschobene, übersprungene und abgesagte Spiele in einer Tabelle mit Filtern für Runde, Status und Spieler. Die Turnierleitung kann dort ein einzelnes Spiel überspringen.
+- **… → Turnier beenden** stoppt die Automatik und sagt nach Bestätigung alle ausstehenden Spiele des Turniers ab. Gespielte Partien zählen weiterhin für die Ranglisten. Du kannst das Turnier später über dasselbe Menü fortsetzen. Abgesagte Spiele bleiben geschlossen. Die Navigation **Turniere** zeigt laufende und abgeschlossene Turniere.
+- **… → Turnier löschen → Löschen** entfernt das Turnier mit allen Runden, Spielen, Ergebnissen und der Warteschlange dauerhaft. Auch Galerie, Gästebuch und Reaktionen des Turniers werden gelöscht. Die Spielerprofile und alle anderen Turniere bleiben erhalten. Kickerboard berechnet die Gesamt-, Einzel-, Doppel- und Jahresranglisten sowie die Spielerstatistiken aus den verbleibenden Ergebnissen neu. Wer damit kein gewertetes Spiel mehr hat, erscheint nicht mehr in der Gesamtwertung. Das Profil zeigt dann 0 Spiele und 1000 Elo.
+
+## HTTPS im Heimnetz ohne DNS
+
+Kickerboard kann die private IPv4-Adresse des Server-PCs direkt für HTTPS nutzen. Du brauchst weder eine eigene Domain noch einen DNS-Eintrag im Router. PC und Handy müssen einander im Netzwerk erreichen können. Für Web Push brauchen beide außerdem eine Internetverbindung zum Push-Dienst des Browsers. Lass die Portfreigaben ins Internet geschlossen.
+
+### Server starten und Adresse wählen
+
+1. Verbinde den Server-PC mit dem gemeinsamen WLAN oder LAN. Beende einen laufenden Server mit Strg+C.
+2. Prüfe bei einem Update die Datei `.env`. Entferne einen alten Eintrag wie `HTTPS_HOST=kickerboard.fritz.box`, falls du auf die automatische IP-Auswahl umstellst. Die automatische lokale Zertifikatserstellung setzt voraus, dass `HTTPS_CERT` und `HTTPS_KEY` frei bleiben.
+3. Starte Kickerboard aus seinem Ordner.
+
+   ```powershell
+   .\Start.ps1 -Https
+   ```
+
+   Auf allen Systemen mit Node.js ab Version 24 geht auch `node server.ts --https`. Für dauerhaften HTTPS-Betrieb genügt die Zeile `HTTPS=1` in der `.env` neben `server.ts`. Dann reicht der normale Start, auch mit `Start.cmd` oder `sh Start.sh`.
+4. Unter **Handy oder PC im selben Netzwerk** steht die Adresse für die Gruppe, zum Beispiel `https://192.168.1.23:3000`. Verwende die tatsächlich angezeigte Adresse. Den geheimen Admin-Link mit `localhost` öffnest du nur am Server-PC. Richte vor dem ersten Aufruf auf jedem Gerät das [Zertifikat](#einmalig-das-lokale-zertifikat-einrichten) ein.
+
+**Mehrere Netzwerkadressen.** Vergleiche die Ausgabe mit `ipconfig` unter Windows. Wähle die IPv4-Adresse des Adapters, der mit dem gemeinsamen WLAN oder LAN verbunden ist. Wenn du am Server über `localhost` persönliche Zugangslinks oder Admin-Links erstellst, wähle bei mehreren Adressen das passende Netzwerk, bevor du den Link kopierst oder den QR-Code weitergibst. Du kannst die Adresse auch beim Start für alle Links festlegen.
+
+```powershell
+.\Start.ps1 -Https -IpAddress 192.168.1.23
+```
+
+Das entspricht `node server.ts --https=192.168.1.23` oder `HTTPS_HOST=192.168.1.23` in der `.env`. Die Angabe beim Start hat Vorrang. Ersetze die Beispiel-IP durch die Adresse des PCs. Die Option bestimmt den Zertifikatseintrag und die Adresse für Links. Die IP-Zuweisung des PCs bleibt unverändert.
+
+**Adresse beibehalten.** Wenn möglich, reserviere die IPv4-Adresse des PCs per DHCP im Router. Das funktioniert unabhängig von internem DNS. Bei einem IP-Wechsel starte den Server neu und aktualisiere eine fest eingetragene IP. Das automatische Zertifikat enthält alle beim Start erkannten privaten IPv4-Adressen und `localhost`. Das Vertrauen in die bisherige CA bleibt bestehen, solange du `data/https` übernimmst. Bei einem Wechsel von Adresse, Port oder Protokoll musst du Push neu aktivieren und eventuell das Spielerprofil erneut verbinden. Passe auch gespeicherte Links und das Symbol auf dem Home-Bildschirm an.
+
+**QR-Code nach einem IP-Wechsel.** Gespeicherte Codes enthalten noch die alte Adresse. Öffne im Spielerprofil **QR-Code anzeigen**, wähle die aktuelle WLAN-Adresse und speichere den Code erneut. Ein noch gültiger Zugangslink kann bestehen bleiben.
+
+**Keine Verbindung.** Achte auf `https://` und die Portnummer, standardmäßig `3000`. Prüfe, ob die Firewall des PCs eingehende Verbindungen im privaten Netzwerk erlaubt. Ein Gastnetz mit Gerätesperre, ein VPN oder getrennte WLANs können die Verbindung verhindern. Wenn der PC beim Start noch keine private IPv4-Adresse hat, funktioniert zunächst nur der lokale Zugriff. Starte Kickerboard nach dem Verbinden erneut. Pro Start ist ein Protokoll auf dem gewählten Port aktiv. Ohne HTTPS-Einstellungen und Startoptionen bleibt HTTP aktiv.
+
+### Einmalig das lokale Zertifikat einrichten
+
+Beim ersten HTTPS-Start erzeugt der Server eine eigene Zertifizierungsstelle (CA) und ein von ihr signiertes Serverzertifikat. **Übertrage nur die öffentliche Datei `data\https\Kickerboard-CA.crt`** direkt vom Server-PC auf deine vertrauenswürdigen Geräte, etwa per Kabel oder AirDrop. Vergleiche den SHA-256-Fingerabdruck des Zertifikats mit der Anzeige im Startfenster. Klicke bei Browserwarnungen nicht einfach auf „Weiter“. Ein übergangener Zertifikatsfehler kann Web Push blockieren.
+
+- **Windows**, auch auf dem Server-PC. Öffne die Datei und wähle **Zertifikat installieren → Aktueller Benutzer → Alle Zertifikate in folgendem Speicher speichern → Vertrauenswürdige Stammzertifizierungsstellen**. Starte den Browser anschließend neu.
+- **Android**. Suche in den Sicherheitseinstellungen nach **Zertifikat installieren** und wähle **CA-Zertifikat**. Die Menünamen variieren je nach Hersteller. Verwende einen Browser, der benutzerinstallierte Zertifikate akzeptiert.
+- **iPhone und iPad**. Öffne die Datei und installiere das geladene Profil in **Einstellungen → Allgemein → VPN und Geräteverwaltung**. Aktiviere danach unter **Allgemein → Info → Zertifikatsvertrauenseinstellungen** das volle Vertrauen für **Kickerboard Local CA**.
+- **macOS**. Importiere die Datei in der Schlüsselbundverwaltung in **Anmeldung**. Öffne das Zertifikat und erlaube unter **Vertrauen** die Verwendung für SSL.
+
+**Private Schlüssel schützen.** Wer den privaten CA-Schlüssel hat, kann auch Zertifikate für andere Websites ausstellen. Behalte `Kickerboard-CA.key` und `Kickerboard.key` auf dem Server und in einer geschützten Sicherung. Schränke den Dateizugriff auf das Serverkonto ein, unter Windows über die Sicherheitseinstellungen des Ordners. Gib keine Schlüssel oder vollständigen Datenordner weiter. Entferne das Vertrauen auf den Geräten, wenn du diese CA nicht mehr verwendest oder ihr Schlüssel verloren geht.
+
+### Verbindung prüfen und Push aktivieren
+
+Öffne die HTTPS-Adresse aus dem Startfenster auf dem Handy. Die Seite muss ohne Zertifikatswarnung laden. Prüfe bei einer Warnung die IP, die Uhrzeit und den Fingerabdruck der installierten CA. Auf iPhones und iPads öffne die App über den Home-Bildschirm. Verbinde dein Spielerprofil und wähle **Mein Profil → Spielaufruf → Push aktivieren**. Mit **Push testen** kannst du deine Einrichtung sofort prüfen. Die [Anleitung zum Spielaufruf](#spielaufruf-und-push-nachrichten) erklärt die einzelnen Schritte.
+
+Das Serverzertifikat gilt höchstens 364 Tage. Bei veränderten Adressen oder weniger als 30 Tagen Restlaufzeit erneuert es sich beim Serverstart. Die lokale CA bleibt dabei erhalten und gilt rund zehn Jahre. Sichere den ganzen Ordner `data`, damit beim Umzug auf einen anderen Rechner das Vertrauen bestehen bleibt.
+
+### Optionaler DNS-Name im Heimnetz
+
+Wenn ein lokaler DNS-Dienst vorhanden ist, kannst du weiterhin einen Namen wie `kickerboard.fritz.box` verwenden. Prüfe mit `Resolve-DnsName kickerboard.fritz.box -Type A`, ob die Adresse mit der LAN-Adresse des PCs aus `ipconfig` übereinstimmt. Den DNS-Eintrag verwaltet zum Beispiel die FRITZ!Box unter **Heimnetz → Netzwerk**. Der Startbefehl lautet dann `.\Start.ps1 -Https -DnsName kickerboard.fritz.box` oder `node server.ts --https=kickerboard.fritz.box`. Dauerhaft geht auch `HTTPS_HOST=kickerboard.fritz.box` in der `.env`. Das Zertifikat muss auf jedem Gerät als vertrauenswürdig eingerichtet sein.
+
+Bei einem Update mit bestehender lokaler CA und bisherigem automatischem FRITZ!Box-Namen bleibt der alte Name im Zertifikat erhalten. Setze ihn ausdrücklich als `HTTPS_HOST`, wenn du ihn weiterhin für neue Links verwenden möchtest.
+
+### Eigene Zertifikate
+
+Für Gäste, die keine lokale CA installieren möchten, eignet sich ein eigener Domainname mit einem öffentlich vertrauenswürdigen Zertifikat. Dieses kannst du mit einer DNS-Prüfung für deine eigene Domain erhalten und den Namen im Heimnetz auf den PC auflösen lassen. Hinterlege dafür den Namen und die Pfade zum Zertifikat mit Zwischenzertifikaten und zum zugehörigen Schlüssel im PEM-Format in der `.env`.
+
+```dotenv
+HTTPS_HOST=kicker.example.org
+HTTPS_CERT=C:/Kicker-Zertifikate/fullchain.pem
+HTTPS_KEY=C:/Kicker-Zertifikate/privkey.pem
+```
+
+Eigene Zertifikate erneuerst du selbst. Starte danach den Server neu. Für die Steuerung der direkt angeschlossenen Serverkamera brauchst du lokalen Zugriff über `localhost`. Dafür eignet sich die automatische lokale CA oder ein HTTPS-Reverse-Proxy vor dem lokalen HTTP-Server. Beim Proxy leite den ursprünglichen Host und `X-Forwarded-Proto: https` weiter.
+
+## Spielaufruf und Push-Nachrichten
+
+Kickerboard ruft pro Turnier die Spieler auf beiden Seiten der **ersten spielbaren Partie** auf. Das gilt für manuelle Runden und die fortlaufende Warteschlange. Nach einem Ergebnis, einer Pause oder einer Neuauslosung prüft der Server, wer jetzt dran ist. Übersprungene und verschobene Partien zählen dabei nicht. Solange dieselbe Partie an erster Stelle steht, erhält ein bereits aufgerufener Spieler keine erneute Nachricht.
+
+Mit verbundenem Spielerprofil erscheint in der geöffneten App automatisch **Du bist dran!**. Tippe auf den Hinweis, um das Ergebnis einzutragen. Das funktioniert auch über die normale HTTP-Adresse im WLAN.
+
+Wische den Spielaufruf nach links oder rechts oder tippe auf **×**, um ihn zu schließen. Der Aufruf bleibt in diesem Tab auch nach dem Neuladen für diese Partie ausgeblendet. Du kannst das Ergebnis weiterhin im Spielplan eintragen. Beim nächsten Spiel bekommst du wieder einen Hinweis. Auch kurze Bestätigungen lassen sich wegwischen oder mit **×** schließen.
+
+Für Nachrichten bei geschlossenem Tab brauchst du einen Browser mit Web Push, eine aktive Spielersitzung und Internetzugang auf Server und Gerät.
+
+1. Öffne Kickerboard auf dem Handy über **HTTPS** mit einem vom Gerät als vertrauenswürdig anerkannten Zertifikat. Auf dem Server-PC funktioniert auch `http://localhost:3000`. Die normale HTTP-Adresse des PCs im WLAN reicht für Hintergrundnachrichten auf Handys nicht aus.
+2. Auf iPhones und iPads ab Version 16.4 öffne die Seite in Safari und wähle **Teilen → Zum Home-Bildschirm**. Starte Kickerboard anschließend über das Symbol auf dem Home-Bildschirm. Verbinde dort dein Spielerprofil.
+3. Öffne oben rechts **⋯ (Weitere Optionen) → Benachrichtigungen** oder **Mein Profil → Spielaufruf**. Wähle **Push aktivieren** und erlaube die Mitteilungen. Tippen auf eine Push-Nachricht öffnet das Turnier. Bei blockierten Mitteilungen prüfe die Website-Berechtigungen und die Mitteilungseinstellungen des Geräts.
+4. Tippe auf **Push testen**. Der Test sendet genau diesem Gerät eine Nachricht und hat keinen Einfluss auf die Spielreihenfolge. Die Bestätigung in der App bedeutet, dass der Push-Dienst den Auftrag angenommen hat. Prüfe, ob die Benachrichtigung tatsächlich auf dem Gerät erscheint. Bleibt sie aus, prüfe die Internetverbindung, die Mitteilungseinstellungen und den Fokusmodus. Zwischen Tests liegen mindestens 15 Sekunden.
+5. Über **Push deaktivieren** kannst du den Versand beenden. Auch Abmelden, Sitzungsablauf und ein Wechsel der Spielersitzung beenden den Versand an die alte Sitzung. Aktiviere Push nach dem erneuten Verbinden deines Profils wieder.
+
+Push-Nachrichten außerhalb der App kannst du über die Mitteilungszentrale deines Geräts wegwischen. Auf unterstützten Geräten gibt es zusätzlich die Aktion **Schließen**. Damit verschwindet nur diese Nachricht, ohne das Turnier zu öffnen. Push bleibt aktiv.
+
+**Hinweis für die Turnierleitung.** Der Server erzeugt die Web-Push-Schlüssel automatisch und sendet verschlüsselte Nachrichten über den Push-Dienst des Browsers. Du kannst in der `.env` mit `PUSH_SUBJECT=mailto:kontakt@example.org` eine eigene Kontaktadresse für diese Dienste hinterlegen. Ersetze die Beispieladresse und starte den Server neu.
+
+## Fotogalerie und Gästebuch
+
+Öffne im gewünschten Turnier **Galerie**. Alle mit Zugriff auf das Turnier können die Collage und das Gästebuch darunter sehen. Neue Beiträge erscheinen auf den anderen Geräten automatisch. Die Galerie bleibt auch nach dem Turnierende verfügbar.
+
+- **Foto aufnehmen** öffnet auf unterstützten Handys die Kamera, bevorzugt die Rückkamera. Je nach Browser erscheint zuerst eine Auswahl. Wähle dann die Kamera. Nach der Aufnahme siehst du die Vorschau in der Galerie. Mit dem **×** kannst du das Foto vor dem Teilen verwerfen.
+- **Fotos hinzufügen** öffnet die Fotoauswahl. Spieler mit verbundenem Profil und die Turnierleitung können neue Aufnahmen und vorhandene Bilder kombinieren, insgesamt bis zu zehn Fotos auf einmal. Ergänze bei Bedarf Bildunterschriften. Erst mit **Hochladen** werden die Bilder an den Server gesendet und für alle im Turnier sichtbar. Teile nur Fotos, mit denen die abgebildeten Personen einverstanden sind.
+- Tippe auf eine Kachel für die Großansicht. Wische auf dem Bild nach links oder rechts oder nutze die Pfeile am Bild oder auf der Tastatur.
+- Wenn du zwischendurch innerhalb des Turniers zum Spielplan oder zur Kamera wechselst, bleiben die ausgewählten Fotos, Bildunterschriften und dein Gästebuchentwurf im selben Tab erhalten. Die Entwürfe liegen nur im Arbeitsspeicher. Beim Neuladen, Verlassen des Turniers oder Profilwechsel gehen sie verloren.
+- Unter der Collage können auch Gäste einen Gruß mit bis zu 600 Zeichen schreiben. Der Name ist für Gäste optional. Gastbeiträge tragen den Zusatz **Gast**. Bei einem verbundenen Profil erscheint der Spielername.
+- Spieler können eigene Fotos in der Großansicht und eigene Gästebucheinträge über den Papierkorb löschen. Gäste können eigene Einträge mit derselben Gastsitzung löschen. Die Turnierleitung kann alle Beiträge entfernen. Das Löschen des Turniers entfernt auch dessen Galerie und Gästebuch.
+
+Ein Original darf bis zu 32 MiB groß sein. Der Browser verkleinert die Fotos auf höchstens 1920 Pixel an der längsten Seite und entfernt EXIF-Daten wie den GPS-Standort. Bewahre die Originale separat auf. Je Turnier sind 300 Fotos und 1000 Gästebucheinträge möglich. Alle Galerien der Installation teilen sich 512 MiB Bildspeicher und ein Limit von 20.000 Beiträgen.
+
+## Emoji-Reaktionen
+
+Tippe auf das Smiley-Symbol oder die vorhandenen Reaktionen. In der ersten Reihe findest du 👍, ❤️, 😂, 🔥, 👏 und 😮. Die zweite Reihe bietet Fußball und Tor (⚽ 🥅), Party (🎉 🥳) und Jubel (🙌 📣). Mit den Pfeiltasten kannst du zwischen den Emojis wechseln.
+
+Mit einem anderen Emoji änderst du deine Reaktion. Tippe erneut auf dein ausgewähltes Emoji, um es zu entfernen. Neben jedem verwendeten Emoji steht die jeweilige Anzahl, zum Beispiel ⚽ 3 und 🎉 2. Deine eigene Reaktion ist hervorgehoben. Die Zahlen aktualisieren sich auf allen Geräten automatisch.
+
+- **Turniere** lassen sich in der Übersicht und in der schmalen Turnierleiste bewerten.
+- **Partien** haben im Spielplan und in **Alle Spiele** dieselben Reaktionen, auch nach der Ergebniseingabe.
+- **Galeriefotos** lassen sich auf der Kachel und in der Großansicht kommentarlos bewerten. Auch bei jedem **Gästebucheintrag** findest du das Symbol.
+
+Jedes Spielerprofil hat pro Inhalt eine Reaktion, auch beim Wechsel des Geräts oder des Admin-Modus. Gäste reagieren pro Browsersitzung. Die Hauptleitung ohne Spielerprofil hat eine gemeinsame Reaktion. Die Anzeige enthält keine Namensliste. Reaktionen haben keinen Einfluss auf Elo oder Spielplanung und werden beim Löschen des jeweiligen Inhalts entfernt.
+
+## Dashboard für Fernseher und Beamer
+
+Öffne im gewünschten Turnier **Dashboard** über das Monitor-Symbol in der Turnierleiste. Das Symbol oben rechts neben dem **×** schaltet das **Vollbild** ein und aus. Mit **×** kommst du zum Turnier zurück. Wenn der Browser die Funktion unterstützt, hält Kickerboard den Bildschirm im Vollbild wach.
+
+Über das Palettensymbol im Dashboard kannst du auch im Vollbild das Farbschema wechseln. Die Anzeigetafel behält für gute Lesbarkeit ihren dunklen Hintergrund.
+
+Für einen zweiten Bildschirm öffnest du die normale Netzwerkadresse auf dem Anzeigegerät und wählst das Turnier und **Dashboard**. Die Adresse mit `#dashboard/` und der Turnier-ID lässt sich als Lesezeichen speichern. Verwende auf einem öffentlich zugänglichen Bildschirm einen Browser ohne Admin-Sitzung.
+
+- **Jetzt am Tisch.** Das Dashboard zeigt die erste spielbare Partie der Warteschlange. Die Zuordnung folgt dem Spielplan. Ohne Kamerabild erscheinen die Teams mit großen Profilbildern vor dem Turnierbild. Das letzte Ergebnis steht darunter. Bei aktivem Livebild erscheinen die Namen in einer schmalen Einblendung. Du kannst die Kamera separat über **Tischkamera** starten. Bei der Quelle **Server-PC** kannst du den Admin-Browser nach der Freigabe schließen.
+- **Danach am Tisch.** Unter der aktuellen Begegnung stehen bis zu drei weitere Partien. Verdeckt eine Meldung die aktuelle Begegnung, rückt sie vorübergehend an die erste Stelle der Liste. Verschobene und übersprungene Spiele bleiben außen vor. Im fortlaufenden Modus gilt die eingestellte Vorschau der aktuellen Runde.
+- **Platzwechsel.** Ein Pfeil neben dem Namen zeigt acht Sekunden lang an, wie viele Plätze jemand aufgestiegen oder zurückgefallen ist.
+- **Live-Tabelle.** Im freien Spiel und während der Playoffs zeigt die Tabelle die Elo-Werte des Turniers. Während der Gruppenphase wechselt sie zwischen den Gruppentabellen mit Punkten und Tordifferenz. Nach dem Finale steht der Turniersieger anstelle der nächsten Spiele im Dashboard. Bei mehreren Seiten wechselt die Anzeige alle zwölf Sekunden. Mit den Pfeilen und der Pausentaste unter der Tabelle kannst du selbst blättern und den Seitenwechsel anhalten.
+- **Neue Fotos.** Wenn jemand bei geöffnetem Dashboard ein Foto in die Galerie dieses Turniers stellt, erscheint es für sieben Sekunden mit dem Namen der Person und, soweit Platz ist, der Bildunterschrift. Die Kamera läuft neben dem Foto weiter. Ergebnisse, Warteschlange und Tabelle bleiben sichtbar.
+- **Hinweise schließen.** Wische eine Fotovorschau oder eine Ergebnismeldung zur Seite oder tippe auf ihr **×**. Das schließt nur die aktuelle Meldung auf diesem Bildschirm. Gespeicherte Fotos und Spielstände bleiben erhalten.
+- **Mehrere Uploads.** Bei vielen neuen Bildern bleibt das aktuelle Foto stehen, danach folgen bis zu zwei der neuesten Aufnahmen. Alle Fotos bleiben in der Galerie. Gelöschte Fotos verschwinden auch aus der Vorschau. Beim Öffnen oder Neuladen des Dashboards werden vorhandene Bilder und Gästebucheinträge übersprungen.
+- **Ergebnisse und Bewegung.** Neue Ergebnisse erscheinen fünf Sekunden lang im Kamerabereich. Die Anzeige hebt das Siegtor hervor, die nächsten Partien rücken nach und geänderte Platzierungen und Punkte werden kurz betont. Die Einstellung „Bewegung reduzieren“ des Geräts schaltet die Animationen ab. Die Hinweise erscheinen weiterhin.
+
+## Kamera und Turnierbild
+
+Richte die Webcam über dem Tisch aus und informiere die Anwesenden vorab. **Tischkamera** bietet der Turnierleitung zwei Quellen. In beiden Fällen gibt es zuerst eine private Vorschau. Erst **Live übertragen** zeigt das Bild allen mit Zugriff auf das Turnier. Zuschauer öffnen auf ihrem Gerät das Turnier und dann **Tischkamera**. Dafür genügen die normale Netzwerkadresse und ein Browser.
+
+### Kamera am Server-PC mit FFmpeg
+
+Die Kamera ist per USB angeschlossen oder im Rechner eingebaut, auf dem Kickerboard läuft. Node startet FFmpeg für die Aufnahme. Der Stream läuft auch dann weiter, wenn du den Browser schließt. Die Kamera wird beim Serverstart weder gesucht noch eingeschaltet.
+
+1. Installiere [FFmpeg](https://ffmpeg.org/download.html) auf diesem Rechner. Unter Windows geht das mit dem folgenden PowerShell-Befehl.
+
+   ```powershell
+   winget install --id Gyan.FFmpeg --exact
+   ```
+
+   Auf macOS mit Homebrew funktioniert `brew install ffmpeg`, unter Debian oder Ubuntu `sudo apt install ffmpeg`.
+
+2. Öffne nach der Installation ein neues Terminal und prüfe mit `ffmpeg -version`, ob FFmpeg gefunden wird. Starte Kickerboard in diesem Terminal neu. Bei einer manuellen Installation ohne PATH-Eintrag kannst du stattdessen den vollständigen Pfad vor dem Start angeben. Passe den Beispielpfad an.
+
+   ```powershell
+   $env:FFMPEG_PATH = 'C:\ffmpeg\bin\ffmpeg.exe'
+   .\Start.ps1
+   ```
+
+3. Öffne **auf dem Server-PC** den geheimen Admin-Link aus dem Startfenster mit `localhost` und dem angehängten Schlüssel. Bei automatischem HTTPS beginnt er mit `https://localhost:3000`. Nur lokal kann die Turnierleitung die Server-Kamera suchen, öffnen und freigeben. Die WLAN-Adresse und die Cloud-Vorschau bieten diese Steuerung nicht.
+4. Wähle **Tischkamera → Server-PC → Kameras suchen**. Wähle die Kamera aus und klicke **Vorschau starten**. Die private Vorschau schließt sich nach 60 Sekunden oder beim Verlassen der Kameraansicht.
+5. Prüfe den Bildausschnitt und wähle **Live übertragen**. Beende die Übertragung ausdrücklich mit **Übertragung beenden**. Auch das Turnierende oder das Beenden des Servers schaltet die Übertragung ab.
+
+### Kamera im Browser ohne FFmpeg
+
+Der Browser liest die Kamera des Geräts, auf dem du die Vorschau öffnest. Der Server verteilt die Bilder an die Zuschauer. Öffne den Admin-Link über `localhost` auf dem Server-PC oder über HTTPS auf dem sendenden Gerät. Wähle **Tischkamera → Browser → Kamera öffnen**, erlaube den Zugriff und wähle gegebenenfalls die passende Kamera. Prüfe die Vorschau und tippe auf **Live übertragen**. Lass die Turnierseite im Vordergrund geöffnet. Du kannst innerhalb des Turniers zum Spielplan wechseln. Beim Verlassen des Turniers oder unter **Übertragung beenden** stoppt die Aufnahme.
+
+### Wenn das Bild fehlt
+
+- **Browser sperrt die Kamera.** Browser erlauben die Aufnahme normalerweise nur über `localhost` oder HTTPS. Über die normale HTTP-Adresse im WLAN ist das Ansehen möglich. Prüfe auch die Kamerafreigabe in der Adressleiste.
+- **Kamera ist belegt oder nicht verfügbar.** Schließe die Windows-Kamera-App, andere Kamera-Tabs und Videokonferenzen. Prüfe unter Windows **Einstellungen → Datenschutz und Sicherheit → Kamera**, ob Kamerazugriff und Zugriff für Desktop-Apps erlaubt sind. Prüfe auf macOS die Kamerafreigabe und unter Linux die Rechte für `/dev/video*`. Bei mehreren Einträgen für eine USB-Kamera probiere einen anderen Videoeingang.
+- **FFmpeg findet in Windows kein Gerät.** Prüfe mit `ffmpeg -hide_banner -list_devices true -f dshow -i dummy`, ob die Kamera als Videogerät erscheint. Der abschließende Fehler für `dummy` ist bei dieser Abfrage normal. Mit einem eigenen Pfad lautet der Aufruf `& $env:FFMPEG_PATH -hide_banner -list_devices true -f dshow -i dummy`.
+- **Andere Geräte sehen nichts.** Öffne dasselbe Turnier, prüfe die Anzeige **Live** auf dem sendenden Rechner und die Verbindung zum gemeinsamen WLAN. Bei der Browser-Quelle kann ein minimiertes Fenster die Aufnahme aussetzen.
+
+Beide Quellen liefern bis zu acht JPEG-Bilder pro Sekunde mit maximal 960 Pixeln an der längsten Seite. Die Übertragung enthält keinen Ton. Der Server hält nur das letzte Bild im Arbeitsspeicher und speichert keine Aufzeichnung. Der Bandbreitenbedarf steigt mit der Zuschauerzahl.
+
+### Turnierbild
+
+Unter **Beschreibung & Turnierbild** kannst du ein Foto hochladen oder **Bild generieren** auswählen. Die App erstellt aus Turniername und Beschreibung einen Vorschlag für die Bildbeschreibung. Du kannst ihn vor dem Absenden ändern. Erst **Mit OpenAI generieren** sendet die Beschreibung an die OpenAI Images API. Eine erfolgreiche Generierung kann API-Kosten verursachen. Die App fordert jeweils ein Bild an und verkleinert es bei Bedarf im Browser.
+
+#### OpenAI-Schlüssel einrichten
+
+- **Für den Server.** Setze `OPENAI_API_KEY` in der Umgebung des Prozesses, der Kickerboard startet. Alternativ lege im Kickerboard-Ordner neben `server.ts` eine Textdatei namens `.env` an. Achte unter Windows darauf, dass sie keine zusätzliche Endung wie `.txt` hat. Ersetze den Platzhalter in der folgenden Zeile durch deinen eigenen API-Schlüssel.
+
+  ```dotenv
+  OPENAI_API_KEY=DEIN_API_SCHLUESSEL
+  ```
+
+  Starte den Server anschließend neu, unter Windows mit `.\Start.ps1`. Bei **Bild generieren** zeigt die App der Turnierleitung an, ob ein Schlüssel hinterlegt ist. Lass in diesem Fall das Eingabefeld leer. Die Anzeige prüft die Konfiguration. Die API selbst wird erst beim Generieren aufgerufen.
+- **Für ein einzelnes Bild.** Auf `localhost` oder über HTTPS kannst du einen Schlüssel direkt im Formular eingeben. Er hat für diese Anfrage Vorrang vor dem Serverschlüssel. Die App löscht die Eingabe beim Absenden.
+- **Schutz des Schlüssels.** Die Datei `.env` enthält den Schlüssel im Klartext. Schütze sie und gib sie niemals weiter. Die App speichert den Schlüssel weder in den Turnierdaten noch in der JSON-Sicherung. Die ZIP-Datei enthält keine lokalen Zugangsdaten. Die Cloud-Vorschau und dein eigener PC haben jeweils eine eigene Umgebung. Bei einem lokalen Update übernimm bei Bedarf deine eigene `.env` separat.
+
+#### Falls die Bildgenerierung fehlschlägt
+
+Das Standardmodell ist `gpt-image-2`. Die optionale Einstellung `OPENAI_IMAGE_MODEL` überschreibt es. Ist noch das ältere `gpt-image-1` eingetragen, entferne die Einstellung und starte den Server neu. Bereits gesetzte Prozessvariablen haben Vorrang vor Werten in `.env`.
+
+Prüfe bei einer API-Fehlermeldung die Projektberechtigungen für Bilder, den Modellzugriff und das verfügbare API-Guthaben. Ein ChatGPT-Abonnement umfasst keine API-Abrechnung. Der Server benötigt eine HTTPS-Verbindung zu `api.openai.com`. Bei einem Netzwerk mit Proxy verwende eine aktuelle Node.js-24-Version oder neuer und die Systemvariablen `HTTPS_PROXY` und `NO_PROXY`. Nach einem Verbindungsabbruch oder Zeitlimit prüfe zuerst den API-Verbrauch, bevor du die Anfrage wiederholst.
+
+## Wertung
+
+Unter **Ranglisten** lassen sich Gesamt, Einzel und Doppel mit einem Turnier, Kalenderjahr und einem Monat als Stichtag kombinieren. Die Jahreswertung reicht von Januar bis zum Ende des ausgewählten Monats. Maßgeblich ist das Datum der jeweiligen Runde.
+
+- Die Gesamt- und Turnierwertung berücksichtigt jede abgeschlossene Partie für alle Beteiligten. Im Einzel gegen Doppel zählt die Einzelperson in der Einzelrangliste, die beiden Teammitglieder in der Doppelrangliste.
+- Jede Auswertung startet für alle bei 1000 Elo. Ein Doppel tritt mit dem Mittelwert beider Mitglieder an. Für Seite A ist die erwartete Siegchance `E = 1 / (1 + 10 ^ ((EloB − EloA) / 400))`. Jedes Mitglied von A erhält `K × Gewicht / 100 × (Siegwert − E)` Punkte, jedes Mitglied von B die gegenteilige Änderung. Der Siegwert ist 1 bei Sieg und 0 bei Niederlage. Die Torhöhe fließt in die Statistik ein.
+- Die App mischt die passenden Partien wiederholt und wertet jede Reihenfolge sowie ihre Umkehrung aus. Ein fester Startwert des Zufallsgenerators macht die Anzeige reproduzierbar. Erst nach der Mittelung wird gerundet. Bei identischen Elo-Punkten teilen sich Spieler den Rang. Personen ohne Spiel stehen in der Turniertabelle unten.
+- Standard sind 1000 Durchläufe, K-Faktor 32 und jeweils 100 % für alle drei Spielformen. In **Einstellungen** lassen sich 100, 500, 1000 oder 2000 Durchläufe, ein K-Faktor von 1 bis 100 und Gewichte von 1 bis 300 % wählen. Die Einstellungen wirken auf alle gespeicherten Partien und alle Geräte.
+
+## Daten und Entwicklung
+
+Die SQLite-Datei liegt in `data/kicker.sqlite`. Für eine vollständige Sicherung den Server zuerst beenden und den gesamten Ordner `data` kopieren. Der Spielstand einschließlich der Profil- und Turnierbilder ist auf 32 MiB begrenzt. Fotos der Galerie, Gästebuch, Reaktionen und Push-Anmeldungen liegen in separaten Tabellen. Die offene Ansicht prüft alle zwei Sekunden, ob es einen neueren Spielstand gibt.
+
+Für einen leeren ersten Start kann vor der ersten Datenbankerstellung die Umgebungsvariable `DEMO=0` gesetzt werden. `PORT` ändert den Server-Port. Die gebaute App benötigt im Betrieb außer Node.js keine Paketinstallation.
+
+### Installation aus dem Quellcode
+
+Wenn du die Quelldateien ohne fertiges `dist` verwendest, führe mit aktivem Node.js ab Version 24 und npm im Projektordner die folgenden Befehle aus. Mit fnm kannst du vorher `fnm use 24` ausführen.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+### Tests und Paketbau
+
+```sh
+npm test
+node --test test/*.mjs
+```
+
+Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node test/dashboardPhotos.mjs` prüfst du die kurzen Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
+
+Die Beispielporträts stammen von [Random User](https://randomuser.me/photos), die Namen und Partien sind erfunden. Das Tischkicker-Motiv wurde für diese App generiert. Hinweise zu den Bibliotheken und Schriften stehen in `public/THIRD_PARTY_LICENSES.txt`.
+
+### Eine Version veröffentlichen
+
+Der Workflow [Release Kickerboard](https://github.com/dermuedejones/kickerboard/actions/workflows/release.yml) läuft bei einem Push auf `main`, bei Versions-Tags wie `v1.2.3` und auf manuellen Aufruf in GitHub Actions. Er nutzt Node.js 24, baut die App, führt die Tests einschließlich des Update-Dialogs aus und prüft das entpackte Paket auf einem lokalen Testserver. Erst danach erhält der Veröffentlichungsjob Schreibzugriff. Er nutzt das kurzlebige GitHub-Token des Workflows. Es ist kein eigener API-Schlüssel erforderlich.
+
+Für eine neue Version erhöhe die Paketversion im Format `X.Y.Z`, zum Beispiel mit `npm version patch --no-git-tag-version`. Übernimm `package.json` und `package-lock.json` zusammen mit deinen Änderungen in den Commit auf `main`. Der Workflow erstellt den passenden Tag und veröffentlicht **Kickerboard.zip** und **Kickerboard.zip.sha256**. Bereits veröffentlichte Versionen bleiben unverändert. Bei einem manuellen Start wähle `main` oder einen Versions-Tag, der zur Paketversion passt.
+
+Lokal kannst du das Paket nach dem Build mit `node scripts/package.mjs` erstellen und mit `node scripts/check-package.mjs` prüfen. Dafür werden `zip` und `unzip` benötigt. Die Prüfsumme eines direkt heruntergeladenen Pakets kannst du mit `Get-FileHash .\Kickerboard.zip -Algorithm SHA256` in PowerShell mit dem Wert in `Kickerboard.zip.sha256` vergleichen.

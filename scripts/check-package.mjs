@@ -1,0 +1,45 @@
+// Test the actual ZIP in a clean location, away from development dependencies.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const root = resolve(import.meta.dirname, '..')
+const archive = join(root, 'Kickerboard.zip')
+const files = execFileSync('unzip', ['-Z1', archive], {encoding:'utf8'}).trim().split('\n')
+const privateFile = /(^|\/)(?:\.|data\/|scratch\/)|\.(?:sqlite(?:-.*)?|key|pem|pfx|p12|crt|cer)$/i
+for (const name of files) {
+  assert.ok(name.startsWith('Kickerboard/') && !name.includes('\\') && !privateFile.test(name),
+    'Unexpected entry in release ZIP: ' + name)
+}
+assert.equal(files.length, new Set(files.map(name=>name.toLowerCase())).size, 'Duplicate file name on Windows')
+const temp = mkdtempSync(join(tmpdir(), 'kickerboard-check-'))
+try {
+  execFileSync('unzip', ['-q', archive, '-d', temp])
+  const dir = join(temp, 'Kickerboard')
+  for (const file of ['Start.cmd','Start.ps1','Start.sh','dist/index.html','dist/mark.svg','README.md','server.ts']) {
+    assert.ok(statSync(join(dir,file)).size > 0, 'Missing or empty file: '+file)
+  }
+  assert.deepEqual(readFileSync(join(dir,'package.json')), readFileSync(join(root,'package.json')))
+  const {createServer} = await import(pathToFileURL(join(dir,'server.ts')).href)
+  const server = createServer({database:':memory:', root:join(dir,'dist'), demo:false})
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  try {
+    const url = 'http://127.0.0.1:'+server.address().port
+    const index = await (await fetch(url)).text()
+    assert.match(index, /Kickerboard/)
+    const script = index.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+    assert.ok(script && (await fetch(url+script)).ok, 'Missing browser bundle')
+    assert.equal((await fetch(url+'/api/updates')).status,403)
+    assert.deepEqual((await (await fetch(url+'/api/state')).json()).tournaments,[])
+  } finally {
+    await new Promise(resolve=>server.close(resolve))
+  }
+  console.log('Kickerboard.zip passed standalone startup and content checks.')
+} finally {
+  rmSync(temp,{recursive:true,force:true})
+}

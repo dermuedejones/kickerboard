@@ -1,0 +1,44 @@
+.updates {
+  padding:14px 16px;
+  background:var(--soft);
+  border:1px solid var(--line);
+  border-radius:14px;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.5;
+}
+.updates-header,.updates-header a,.updates-controls,.updates-status,.updates summary {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.updates-header {justify-content:space-between}
+.updates-header h3 {margin:0 0 3px;font-size:16px}
+.updates-header span {color:var(--muted);font-variant-numeric:tabular-nums}
+.updates-header a,.updates summary {color:var(--green);font-weight:650;gap:3px;min-height:40px}
+.updates-header a:hover,.updates summary:hover {text-decoration:underline;text-underline-offset:3px}
+.updates-header a {flex:none}
+.updates-status:not(:empty) {margin-top:11px;color:var(--deep);font-weight:600}
+.updates .alert {padding:9px 11px;font-size:13px}
+.updates-controls {margin-top:12px}
+.updates-controls .btn {padding:8px 10px;min-height:44px;font-size:14px;white-space:normal;text-align:center;flex:1}
+.updates-controls .btn + .btn {flex:0 0 44px}
+.updates summary {margin:4px 0 -7px;cursor:pointer;list-style:none}
+.updates summary::-webkit-details-marker {display:none}
+.updates details[open] summary svg {transform:rotate(90deg)}
+.updates ol {padding-left:20px;margin:9px 0 0}
+.updates li + li {margin-top:6px}
+.updates li::marker {color:var(--green);font-weight:700}
+.updates code {font-size:1em;font-weight:600}
+@media(prefers-reduced-motion:no-preference) {
+  .updates .checking {animation:check-release .9s linear infinite}
+  @keyframes check-release {to {transform:rotate(360deg)}}
+}
+@media(max-width:420px) {
+  .updates {padding:12px}
+  .updates-controls .btn {font-size:13px;gap:6px;padding-inline:6px}
+}
+@media(max-width:365px) {
+  .updates-header h3 {font-size:15px}
+  .updates-header span {font-size:12px}
+}
