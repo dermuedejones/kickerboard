@@ -39,7 +39,7 @@ exec node server.ts
 const staging = mkdtempSync(join(root, '.kicker-release-'))
 const target = join(staging, 'Kickerboard')
 try {
-  const files = ['dist', 'src', 'scripts', 'test', 'server.ts', 'Start.ps1', 'index.html', 'tsconfig.json']
+  const files = ['dist', 'src', 'scripts', 'test', 'server.ts', 'Start.ps1', 'index.html', 'tsconfig.json', 'LICENSE']
   files.push(...readdirSync(root).filter(name => /^package.*\.json$/.test(name)))
   for (const optional of ['README.md', 'public']) {
     if (existsSync(join(root, optional))) files.push(optional)

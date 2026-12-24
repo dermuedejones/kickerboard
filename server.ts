@@ -21,7 +21,7 @@ import { isDeepStrictEqual, parseEnv } from 'node:util'
 import { validateRound } from './src/draw.ts'
 import { classicWinner, nextFixtures } from './src/classic.ts'
 import { seed } from './src/seed.ts'
-import type { Match, ScoreChange, State, Session, Tournament } from './src/types.ts'
+import type { Match, ScoreChange, Settings, State, Session, Tournament } from './src/types.ts'
 
 class RequestError extends Error {
   status: number
@@ -190,14 +190,32 @@ function validateClassic(t: Tournament) {
   check(!t.finished || classicWinner(t), 'Vor dem Turnierende muss das Finale entschieden sein.')
 }
 
-function validateState(state: State) {
-  check(state && integer(state.version, 0, Number.MAX_SAFE_INTEGER - 1))
-  const { players, tournaments, settings } = state
-  check(Array.isArray(players) && Array.isArray(tournaments))
+function validateElo(settings: Settings) {
   check(settings && integer(settings.k, 1, 100)
     && [100, 500, 1000, 2000].includes(settings.iterations)
     && [settings.single, settings.mixed, settings.double].every(n => integer(n, 1, 300)),
   'Ungültige Elo-Einstellungen.')
+}
+
+// Until the first global edit, legacy tournaments use the original shared Elo
+// settings. Keep those values, even when an older client omits the local field.
+function preserveScoring(previous: State, next: State) {
+  const missing = next.tournaments.filter(t => t.scoring === undefined)
+  if (!missing.length) return
+  const previousById = new Map(previous.tournaments.map(t => [t.id, t]))
+  const changed = !isDeepStrictEqual(previous.settings, next.settings)
+  for (const t of missing) {
+    const old = previousById.get(t.id)
+    if (old?.scoring) t.scoring = old.scoring
+    else if (old && changed) t.scoring = { mode: 'elo', elo: { ...previous.settings } }
+  }
+}
+
+function validateState(state: State) {
+  check(state && integer(state.version, 0, Number.MAX_SAFE_INTEGER - 1))
+  const { players, tournaments, settings } = state
+  check(Array.isArray(players) && Array.isArray(tournaments))
+  validateElo(settings)
 
   const playerIds = new Set<string>()
   const tournamentIds = new Set<string>()
@@ -215,6 +233,10 @@ function validateState(state: State) {
   }
   for (const t of tournaments) {
     addId(tournamentIds, t?.id)
+    if (t.scoring !== undefined) {
+      check(t.scoring && ['elo','points','winRate','goalDifference'].includes(t.scoring.mode), 'Ungültige Turnierwertung.')
+      validateElo(t.scoring.elo)
+    }
     check(typeof t.name === 'string' && t.name.trim() && t.name.length <= 120
       && validDate(t.date) && ['day', 'league'].includes(t.kind)
       && typeof t.finished === 'boolean' && Array.isArray(t.rounds), 'Ungültige Turnierdaten.')
@@ -297,7 +319,7 @@ const mime: Record<string, string> = {
 
 async function serveFile(root: string, pathname: string, response: ServerResponse) {
   const route = extname(pathname) ? pathname : '/index.html'
-  const type = mime[extname(route).toLowerCase()]
+  const type = route === '/THIRD_PARTY_LICENSES.txt' ? 'text/plain; charset=utf-8' : mime[extname(route).toLowerCase()]
   const path = await realpath(resolve(root, '.' + route)).catch(() => null)
   if (!type || !path?.startsWith(root + sep)) throw new RequestError(404, 'Datei nicht gefunden.')
   const file = await readFile(path)
@@ -551,14 +573,16 @@ export function createServer({
         state = body as unknown as State
       } else throw new RequestError(404, 'Unbekannte API.')
       validateState(state)
+      if (stateRoute) preserveScoring(latest, state)
       if (refresh(state)) validateState(state)
       const payload = commit(state)
       if (bind) auth.bind(request,response,bind)
       response.end(payload)
     } catch (error) {
       request.resume()
-      if (error instanceof RequestError || error instanceof UpdateError || error instanceof URIError) {
-        response.statusCode = error instanceof RequestError ? error.status : 400
+      const known = error instanceof RequestError || error instanceof UpdateError
+      if (known || error instanceof URIError) {
+        response.statusCode = known ? error.status : 400
         response.end(JSON.stringify({ error: error.message }))
       } else {
         console.error(error)

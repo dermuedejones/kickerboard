@@ -181,7 +181,7 @@ test('Manual and rolling tournaments shared between a phone and a desktop', asyn
   await checkWidth(phone)
   assert.equal(await rows(phone).count(), 2)
 
-  await button(phone, 'Elo-Einstellungen').click()
+  await button(phone, 'Turnierwertung').click()
   await phone.getByRole('spinbutton', { name: /Einzel gegen Doppel/ }).fill('50')
   await submit(phone, 'Speichern')
   assert.deepEqual(await rows(phone).locator('td:last-child').allTextContents(), ['1008', '1008'])

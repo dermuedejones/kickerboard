@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X, Check, ChevronDown } from 'lucide-react'
+import { scoringLabel, scoringName, scoringText } from './elo'
 import { displayName } from './policy'
-import type { Session, State, Tournament, Player, Match, RankingRow, ScoreChange } from './types'
+import type { Session, State, Tournament, Player, Match, RankingRow, ScoreChange, ScoringMode } from './types'
 
 export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 export const prettyDate = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -88,24 +89,33 @@ export function Confirm({title, text, label, action, danger = false}:{title:stri
   </Dialog>
 }
 
-export function RankingTable({rows, expanded = false}: {rows: RankingRow[], expanded?:boolean}) {
+export function RankingTable({rows, expanded = false, method = 'elo'}: {
+  rows: RankingRow[], expanded?:boolean, method?:ScoringMode
+}) {
+  const showDiff = expanded && method !== 'goalDifference'
+  const showRate = expanded && method !== 'winRate'
   return <div className="table-scroll">
     <table className={expanded ? 'rankings detailed' : 'rankings'}>
       <thead><tr>
         <th aria-label="Platz">#</th><th>Spieler</th><th title="Spiele">Sp.</th><th title="Siege">S</th><th title="Niederlagen">N</th>
-        {expanded && <><th>Tore</th><th>Diff.</th><th>Siege %</th></>}
-        <th>Elo</th>
+        {expanded && <th>Tore</th>}
+        {showDiff && <th title="Tordifferenz">Diff.</th>}
+        {showRate && <th title="Siegquote">Siege %</th>}
+        <th title={scoringName(method)}>{scoringLabel(method)}</th>
       </tr></thead>
       <tbody>{rows.map(row => {
-        const diff = row.goalsFor - row.goalsAgainst
+        const diff = showDiff && scoringText(row,'goalDifference')
+        const rate = showRate && scoringText(row,'winRate')
         return <tr key={row.id}>
           <td><span className={'rank rank-' + (row.played ? row.rank : 'none')}>{row.played ? row.rank : '–'}</span></td>
           <td><Person id={row.id} size={32}/>
-            {expanded && <span className="mobile-stats">{row.goalsFor}:{row.goalsAgainst} ({diff > 0 ? '+' : ''}{diff}) · {row.played ? Math.round(row.wins / row.played * 100) + ' %' : '–'}</span>}
+            {expanded && <span className="mobile-stats">{row.goalsFor}:{row.goalsAgainst}{showDiff && ' ('+diff+')'}{showRate && ' · '+rate}</span>}
           </td>
           <td>{row.played}</td><td>{row.wins}</td><td>{row.losses}</td>
-          {expanded && <><td>{row.goalsFor}:{row.goalsAgainst}</td><td>{diff > 0 ? '+' : ''}{diff}</td><td>{row.played ? Math.round(row.wins / row.played * 100) + ' %' : '–'}</td></>}
-          <td>{row.rating}</td>
+          {expanded && <td>{row.goalsFor}:{row.goalsAgainst}</td>}
+          {showDiff && <td>{diff}</td>}
+          {showRate && <td>{rate}</td>}
+          <td>{scoringText(row,method)}</td>
         </tr>
       })}</tbody>
     </table>

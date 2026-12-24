@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
@@ -24,11 +25,36 @@ test('Header options fit small screens and support touch, keyboard and focus ret
   const closed = async () => {
     await options.waitFor({state:'hidden'})
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
-    for (const name of ['Darstellung','Dunkelmodus','Hellmodus','Benachrichtigungen']) {
+    for (const name of ['Darstellung','Dunkelmodus','Hellmodus','Benachrichtigungen','Über Kickerboard']) {
       assert.ok(await button(name).isHidden())
     }
   }
   await page.goto('/')
+  await page.setViewportSize({width:320, height:568})
+  await trigger.tap()
+  assert.equal(await options.getByRole('button').last().textContent(), 'Über Kickerboard')
+  await button('Über Kickerboard').tap()
+  const about = page.getByRole('dialog', { name:'Über Kickerboard' })
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+  await about.getByText('Version ' + version, { exact:true }).waitFor()
+  await about.getByRole('heading', { name:'Kickerboard Community Licence 1.0' }).waitFor()
+  const repo = 'https://github.com/dermuedejones/kickerboard'
+  assert.deepEqual(await about.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    [repo, repo + '/releases', repo + '/issues', repo + '/blob/main/LICENSE', '/THIRD_PARTY_LICENSES.txt'])
+  const notices = await page.request.get('/THIRD_PARTY_LICENSES.txt')
+  assert.ok(notices.ok())
+  assert.match(notices.headers()['content-type'], /^text\/plain/)
+  assert.equal(await notices.text(), readFileSync('public/THIRD_PARTY_LICENSES.txt', 'utf8'))
+  await page.context().setOffline(true)
+  await about.locator('summary').tap()
+  const normalize = text => text.trim().replace(/\s+/g, ' ')
+  assert.equal(normalize(await about.locator('details [lang=en]').innerText()), normalize(readFileSync('LICENSE', 'utf8')))
+  assert.ok(await about.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await page.context().setOffline(false)
+  await button('Schließen').tap()
+  await closed()
+  assert.ok(await focused(trigger))
+  await page.setViewportSize({width:1280, height:720})
   await button('Mitspielen').click()
   await button('Registrieren').click()
   await page.getByLabel('Benutzername', { exact:true }).fill('Anna Sommerfeld')
@@ -63,7 +89,7 @@ test('Header options fit small screens and support touch, keyboard and focus ret
   await page.keyboard.press('Shift+Tab')
   await closed()
   assert.ok(await focused(button('Mein Profil')))
-  for (const name of ['Darstellung','Benachrichtigungen']) {
+  for (const name of ['Darstellung','Benachrichtigungen','Über Kickerboard']) {
     await trigger.click()
     await button(name).click()
     await page.getByRole('dialog', { name, exact:true }).waitFor()

@@ -1,0 +1,31 @@
+Kickerboard Community Licence 1.0
+
+1. Scope and permission
+
+“Software” means the original Kickerboard software identified as covered by this licence, including source code, compiled code and modifications distributed under these terms. “Licensors” means the rights holders offering the Software under this licence. Each Licensor grants you a worldwide, non-exclusive, royalty-free right to use, run, copy, modify and distribute the Software, subject to the following conditions.
+
+2. Running tournaments
+
+Anyone, including a business, may run the Software for tournaments they organise. You may allow players, staff, guests and spectators to use your instance, including through their browsers. You may charge for participation in the tournament, admission to the venue, refreshments and sponsorship. The event may generate a profit.
+
+3. Software sales and paid hosting
+
+You need separate written permission from the relevant rights holders to sell, rent or license copies of the Software for payment, charge for access to the Software, or provide it as a paid hosted or managed service for others. This applies to modified versions and to charges bundled with other offerings where access to the Software or its hosting is a material part of what the customer buys.
+
+The event charges allowed in section 2 remain permitted. You may pay for general-purpose infrastructure, installation, customisation or technical support for an instance you control. A provider may charge for those services so long as the provider does not sell the Software or provide paid access to a hosted instance.
+
+4. Sharing copies and modifications
+
+If you distribute a copy for others to install or operate, provide the Software under this same licence without additional restrictions. Include the preferred form of the source code for making changes, including your modifications and the build scripts needed to produce the distributed version. You may provide the source together with the copy or through a free working download link supplied to its recipients.
+
+Allowing people to use your instance for a tournament, including sending the browser files needed for that use, does not by itself trigger this section. No one is required to disclose private configuration, credentials, player data or tournament records.
+
+5. Notices, branding and third-party material
+
+Keep the existing copyright, attribution and licence notices. When sharing copies for others to install or operate, include this licence, identify Kickerboard as the original project and clearly mark any changes you made. Do not imply that the original project endorses your version.
+
+Third-party components remain subject to their own terms. This licence grants no rights to personal data, user uploads or separately licensed material, and grants no trademark rights.
+
+6. Warranty and liability
+
+To the extent permitted by applicable law, the Software is provided as is, without warranties. To the extent permitted by applicable law, the Licensors are not liable for loss or damage arising from use of the Software. Nothing in this licence limits rights or liabilities that applicable law does not allow the parties to exclude or limit.

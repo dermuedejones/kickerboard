@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Flag, GitFork, ListOrdered, Shuffle, Trophy, Users } from 'lucide-react'
 import { classicWinner, stageName } from './classic'
+import { scoringLabel, scoringName } from './elo'
 import { classicFormats, GroupDraw, startClassicPhase } from './ClassicSetup'
 import { GroupTables, PlayoffBracket } from './ClassicTables'
 import { MatchCard } from './rounds'
@@ -73,6 +74,8 @@ export function ClassicPlan({t}:{t:Tournament}) {
   const canPreview = !groupPhase || complete
   const playoffs = canPreview && view==='playoffs'
   const winner = classicWinner(t)
+  const method = t.scoring?.mode ?? 'elo'
+  const ranking = method === 'elo' ? 'Elo-Rangliste' : 'Rangliste · ' + scoringName(method)
   const name = stageName(t,t.rounds.length-1)
   const next = complete && !winner ? stageName(t,t.rounds.length) : ''
   const offset = t.rounds.slice(0,-1).reduce((sum,r)=>sum+r.matches.length,0)
@@ -93,7 +96,9 @@ export function ClassicPlan({t}:{t:Tournament}) {
         <button aria-pressed={!playoffs} onClick={()=>setView('groups')}><ListOrdered size={16}/>Gruppenphase</button>
         <button aria-pressed={playoffs} disabled={!canPreview} title={canPreview?'K.-o.-Baum ansehen':'Nach allen Gruppenspielen verfügbar'} onClick={()=>setView('playoffs')}><GitFork size={16}/>Playoffs</button>
       </div>
-      <a className="text-button" href={'#ranglisten/'+t.id}>Elo<span>-Rangliste</span><ArrowUpRight size={16}/></a>
+      <a className="text-button" href={'#ranglisten/'+t.id} title={ranking} aria-label={ranking}>
+        <span>{ranking}</span><span className="classic-short">{scoringLabel(method)}</span><ArrowUpRight size={16}/>
+      </a>
     </div>
     <section className={'panel classic-status'+(winner?' champion':'')}>
       {winner ? <>

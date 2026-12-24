@@ -12,6 +12,7 @@ import { cancellationText, RoundList } from './rounds'
 import { Actions, Confirm, Dialog, Empty, Person, games, kindName, linkTo, prettyDate, replace, useApp } from './ui'
 import { demoId } from './seed'
 import { isOpen } from './policy'
+import { TournamentScoringEditor } from './Scoring'
 import { TournamentEditor } from './planning'
 import { StatsUnavailable, TournamentDetails, TournamentSummary, useTournamentStats } from './TournamentSummary'
 import { AllGames, Queue } from './matches'
@@ -77,6 +78,7 @@ function TournamentOptions({t}: {t:Tournament}) {
   return <Dialog title="Turnieroptionen" hint={t.name}>
     <div className="options">
       <button onClick={() => show(<TournamentEditor t={t}/>)}><SlidersHorizontal/>Turnier & Spielplanung</button>
+      <button onClick={() => show(<TournamentScoringEditor t={t}/>)}><ChartNoAxesColumn/>Turnierwertung</button>
       {!t.finished && !t.classic?.groups && <>
         <button onClick={() => save(replace(data,{...t, registration:!isOpen(t)}),isOpen(t)?'Anmeldung geschlossen':'Anmeldung geöffnet')}><Users/>{isOpen(t) ? 'Anmeldung schließen' : 'Anmeldung öffnen'}</button>
         <button onClick={() => show(<Enrollment t={t}/>)}><UserPlus/>Spieler hinzufügen</button>

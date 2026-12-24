@@ -205,14 +205,16 @@
   .tv-champion .tv-team>span {justify-content:center}
 }
 
-.tv-standings {grid-area:standings}
+.tv-standings {grid-area:standings;container-type:inline-size}
 .tv-table {container-type:size;flex:1;min-height:0;overflow:hidden}
+.tv-table[data-method=winRate] {--tv-score:max(65px,21%)}
+.tv-table[data-method=winRate] :is(th,td):last-child {padding-right:3cqw;white-space:nowrap}
 .tv-table table {display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;width:100%;border-spacing:0}
 /* Keep animated players inside the body. The headings and all rows share the same columns. */
 .tv-table thead {display:block;z-index:1;background:color-mix(in srgb,var(--screen-card,#121f1c) 97%,white)}
 .tv-table thead tr {min-height:clamp(36px,8.3cqw,60px)}
 .tv-table tbody {display:flex;flex-direction:column;min-height:0;overflow:hidden;overflow:clip}
-.tv-table tr {display:grid;grid-template-columns:12% minmax(0,1fr) repeat(3,8%) 18%;align-items:center;border-bottom:1px solid var(--tv-line)}
+.tv-table tr {display:grid;grid-template-columns:12% minmax(0,1fr) repeat(3,8%) var(--tv-score,18%);align-items:center;border-bottom:1px solid var(--tv-line)}
 .tv-table tbody tr {flex:1;min-height:0;max-height:16cqw;container-type:size}
 .tv-table th,.tv-table td {min-width:0;font-weight:535;text-align:center;color:var(--screen-quiet,#c6d6cf);padding:0}
 .tv-table th {font-size:clamp(12px,2.85cqw,30px);color:var(--tv-quiet);font-weight:600}
@@ -243,8 +245,14 @@
 .tv-group-table td:has(.tv-player+.tv-player) .tv-player {--tv-face:clamp(16px,min(6cqw,38cqh),72px)}
 .tv-group-table .tv-player+.tv-player {margin-top:5cqh}
 @container (max-width:345px) {
+  .tv-standings .tv-section-head {padding-inline:10px}
+  .tv-standings .tv-section-head h2 {font-size:clamp(14px,5cqw,17px)}
+  .tv-standings .tv-section-head small {font-size:11px;gap:4px}
   .tv-group-table tr {grid-template-columns:12% minmax(0,1fr) 10% 14% 15%}
   .tv-group-table :is(td,th):nth-child(4) {display:none}
+}
+@container (max-width:280px) {
+  .tv-standings .tv-section-head svg {display:none}
 }
 
 @media (min-width:591px) and (min-height:561px) and (orientation:landscape) {
@@ -322,7 +330,7 @@
   .tv-board {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
   .tv-round,.tv-controls span {display:none}
   .tv-table :is(td,th):nth-child(4),.tv-table :is(td,th):nth-child(5) {display:none}
-  .tv-table tr {grid-template-columns:13% minmax(0,1fr) 9% 23%}
+  .tv-table tr {grid-template-columns:13% minmax(0,1fr) 9% var(--tv-score,23%)}
   .tv-player {gap:5px}
   .tv-queue li {padding-inline:7cqw}
 }

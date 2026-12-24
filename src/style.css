@@ -408,7 +408,7 @@ select {cursor:pointer;appearance:none;padding-right:32px;text-overflow:ellipsis
 .mobile-stats {display:none}
 @media (max-width:680px) {
   .rankings.detailed {min-width:0}
-  .detailed td:nth-child(n+6):nth-child(-n+8),.detailed th:nth-child(n+6):nth-child(-n+8) {display:none}
+  .rankings.detailed :is(td,th):nth-child(n+6):not(:last-child) {display:none}
   .detailed td {height:67px}
   .mobile-stats {display:block;font-size:11px;color:var(--muted);margin:4px 0 0 34px}
   dialog .rankings.detailed td:first-child,dialog .rankings.detailed th:first-child {padding-left:0;width:29px}

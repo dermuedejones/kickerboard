@@ -1,0 +1,47 @@
+.header-options .options button.about-option {
+  position:relative;
+  margin-top:7px;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:520;
+}
+.header-options .options button.about-option::before {
+  content:"";
+  position:absolute;
+  inset:-5px 8px auto;
+  border-top:1px solid var(--line);
+}
+.header-options .options .about-option svg:first-child {color:inherit}
+.header-options .options button.about-option:hover {color:var(--ink)}
+
+.dialog-inner:has(>.about-kickerboard) .dialog-title {
+  position:sticky;
+  top:0;
+  margin:-10px 0 6px;
+  padding:10px 0;
+  background:var(--panel);
+}
+.about-kickerboard {font-size:14px;line-height:1.55;overflow-wrap:anywhere;padding-bottom:14px}
+.about-version {display:flex;align-items:center;gap:14px;color:var(--muted)}
+.about-version img {flex:none;filter:var(--mark,hue-rotate(0deg)) brightness(var(--mark-brightness,1))}
+.about-version strong {color:var(--ink);font-weight:680;font-variant-numeric:tabular-nums}
+.about-links {display:flex;flex-wrap:wrap;column-gap:19px;margin-top:6px}
+.about-links a {
+  display:inline-flex;align-items:center;gap:3px;min-height:44px;
+  font-size:13px;font-weight:630;color:var(--green);
+}
+.about-links a:hover,.about-kickerboard summary:hover {text-decoration:underline}
+.about-kickerboard h3 {margin:4px 0 6px;border-top:1px solid var(--line);padding-top:18px;font-size:16px}
+.about-kickerboard details {margin-top:14px;border:1px solid var(--line);border-radius:11px}
+.about-kickerboard summary {
+  cursor:pointer;color:var(--green);font-weight:610;background:var(--soft);
+  padding:12px;border-radius:inherit;font-size:13px;
+}
+.about-kickerboard details[open] summary {border-radius:10px 10px 0 0}
+.about-kickerboard details p {margin:14px}
+@media (max-width:380px) {
+  .about-links {column-gap:10px}
+  .about-links a {font-size:12px}
+}
+.about-kickerboard>p+p {margin-top:8px}
+.about-kickerboard details p {font-size:13px}

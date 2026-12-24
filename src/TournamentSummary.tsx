@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
-import { BookOpen, CalendarDays, Goal, Images, Smile, Swords, Trophy, Users } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartNoAxesColumn, Goal, Images, Smile, Swords, Trophy, Users } from 'lucide-react'
 import { Dialog, kindName, number, prettyDate } from './ui'
+import { scoringName } from './elo'
 import { useLiveJson } from './useLiveJson'
 import type { Tournament, TournamentStats } from './types'
 import './tournamentSummary.css'
@@ -45,6 +46,7 @@ export function TournamentDetails({t}:{t:Tournament}) {
       <div className="cup-facts">
         <span><Trophy/>{kindName(t)}</span>
         <span><CalendarDays/>{prettyDate(t.date)}</span>
+        <span><ChartNoAxesColumn/>{scoringName(t.scoring?.mode ?? 'elo')}</span>
       </div>
       <TournamentSummary stats={stats.get(t.id)}/>
       {offline && <StatsUnavailable/>}

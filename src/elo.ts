@@ -1,7 +1,55 @@
-import type { Match, RankingMode, RankingRow, Settings } from './types.ts'
+import type { Match, RankingMode, RankingRow, ScoringMode, Settings } from './types.ts'
 
 type Game = { a: number[], b: number[], outcome: number, k: number }
 const initialRating = 1000
+const methods = {
+  elo: { label: 'Elo', name: 'Elo' },
+  points: { label: 'Pkt.', name: 'Klassische Punkte' },
+  winRate: { label: 'Quote', name: 'Siegquote' },
+  goalDifference: { label: 'Diff.', name: 'Tordifferenz' },
+} as const
+
+export function scoringLabel(method: ScoringMode) {
+  return methods[method].label
+}
+
+export function scoringName(method: ScoringMode) {
+  return methods[method].name
+}
+
+function difference(row: RankingRow) {
+  return row.goalsFor - row.goalsAgainst
+}
+
+export function scoringValue(row: RankingRow, method: ScoringMode): number {
+  switch (method) {
+    case 'elo': return row.rating
+    case 'points': return 3 * row.wins
+    case 'winRate': return row.played ? Math.round(row.wins * 1000 / row.played) / 10 : 0
+    case 'goalDifference': return difference(row)
+  }
+}
+
+export function scoringText(row: RankingRow, method: ScoringMode): string {
+  if (!row.played && method !== 'elo') return '–'
+  const value = scoringValue(row, method)
+  if (method === 'winRate') return value.toLocaleString('de-DE') + ' %'
+  if (method === 'goalDifference' && value > 0) return '+' + value
+  return String(value)
+}
+
+function compareRank(a: RankingRow, b: RankingRow, method: ScoringMode) {
+  if (Boolean(a.played) !== Boolean(b.played)) return a.played ? -1 : 1
+  const wins = b.wins - a.wins
+  const diff = difference(b) - difference(a)
+  switch (method) {
+    case 'elo': return b.rating - a.rating
+    case 'points': return wins || diff || b.goalsFor - a.goalsFor
+    // Compare the exact fractions before rounding for display.
+    case 'winRate': return b.wins * a.played - a.wins * b.played || wins || diff
+    case 'goalDifference': return diff || wins || b.goalsFor - a.goalsFor
+  }
+}
 
 // A local, reproducible shuffle keeps the same results stable on every device.
 function simulate(games: Game[], size: number, iterations: number) {
@@ -48,6 +96,7 @@ export function rankings(
   settings: Settings,
   mode: RankingMode = 'all',
   include: string[] = [],
+  method: ScoringMode = 'elo',
 ): RankingRow[] {
   const rows: RankingRow[] = []
   const players = new Map<string, number>()
@@ -67,6 +116,7 @@ export function rankings(
 
   function record(team: string[], scored: number, conceded: number) {
     const pool = teamSize && team.length !== teamSize ? opponents : players
+    if (method !== 'elo' && pool === opponents) return []
     return team.map(id => {
       const index = register(id, pool)
       const row = rows[index]
@@ -85,27 +135,26 @@ export function rankings(
     if (!score || (teamSize && a.length !== teamSize && b.length !== teamSize)) continue
     const [left, right] = score
     if (!score.every(Number.isInteger) || Math.max(left, right) !== 5 || left === right || Math.min(left, right) < 0) continue
-    const weight = a.length !== b.length ? settings.mixed : a.length === 1 ? settings.single : settings.double
-    games.push({
-      a: record(a, left, right),
-      b: record(b, right, left),
-      outcome: left === 5 ? 1 : 0,
-      k: settings.k * weight / 100,
-    })
+    const sideA = record(a, left, right)
+    const sideB = record(b, right, left)
+    if (method === 'elo') {
+      const weight = a.length !== b.length ? settings.mixed : a.length === 1 ? settings.single : settings.double
+      games.push({ a: sideA, b: sideB, outcome: left === 5 ? 1 : 0, k: settings.k * weight / 100 })
+    }
   }
 
   for (const id of include) register(id)
-  const ratings = simulate(games, rows.length, settings.iterations)
-  const table = Array.from(players.values(), index => ({ ...rows[index], rating: ratings[index] }))
-  table.sort((a, b) =>
-    Number(b.played > 0) - Number(a.played > 0) ||
-    b.rating - a.rating ||
-    (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) ||
-    b.wins - a.wins,
-  )
+  const ratings = method === 'elo' ? simulate(games, rows.length, settings.iterations) : null
+  const table = Array.from(players.values(), index => {
+    if (ratings) rows[index].rating = ratings[index]
+    return rows[index]
+  })
+  // Goal difference and wins order tied Elo rows without splitting their rank.
+  table.sort((a, b) => compareRank(a, b, method) ||
+    (method === 'elo' ? difference(b) - difference(a) || b.wins - a.wins : 0))
   table.forEach((row, i) => {
     const previous = table[i - 1]
-    const tied = previous && previous.rating === row.rating && Boolean(previous.played) === Boolean(row.played)
+    const tied = previous && compareRank(previous, row, method) === 0
     row.rank = tied ? previous.rank : i + 1
   })
   return table

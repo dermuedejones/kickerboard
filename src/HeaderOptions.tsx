@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ChevronRight, Ellipsis } from 'lucide-react'
+import { Bell, ChevronRight, Ellipsis, Info } from 'lucide-react'
+import { AboutDialog } from './AboutDialog'
 import { AppearanceButton, ModeButton } from './appearance'
 import { PushPreference } from './notifications'
 import { Dialog, useApp } from './ui'
@@ -47,6 +48,9 @@ export function HeaderOptions() {
         onClick={() => show(<Dialog title="Benachrichtigungen"><PushPreference/></Dialog>)}>
         <Bell/>Benachrichtigungen<ChevronRight/>
       </button>}
+      <button type="button" className="about-option" aria-haspopup="dialog" onClick={() => show(<AboutDialog/>)}>
+        <Info/>Über Kickerboard<ChevronRight/>
+      </button>
     </div>
   </div>
 }

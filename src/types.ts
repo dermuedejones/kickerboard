@@ -1,5 +1,6 @@
 export type DrawMode = 'auto' | 'single' | 'mixed' | 'double'
 export type RankingMode = 'all' | 'single' | 'double'
+export type ScoringMode = 'elo' | 'points' | 'winRate' | 'goalDifference'
 export type Match = {
   id: string
   a: string[]
@@ -26,6 +27,10 @@ export type Settings = {
   single: number
   mixed: number
   double: number
+}
+export type TournamentScoring = {
+  mode: ScoringMode
+  elo: Settings
 }
 export type RankingRow = {
   id: string
@@ -96,6 +101,7 @@ export type Tournament = {
   paused?: string[]
   queue?: QueueSettings
   classic?: Classic
+  scoring?: TournamentScoring
 }
 export type TournamentStats = {
   id: string

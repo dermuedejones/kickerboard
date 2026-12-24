@@ -33,15 +33,19 @@ export function BackupEditor() {
       const contents = JSON.parse(await input.text())
       if (contents?.format !== 'kickerboard-1' || !Array.isArray(contents.players) ||
           !Array.isArray(contents.tournaments) || !contents.settings) throw new Error()
-      const { players,tournaments,settings } = contents
+      const { players,tournaments,settings }: Backup = contents
+      // Old backups used their own global settings for every tournament.
+      // Restore those even when a tournament already exists on this server.
+      const restored = tournaments.map(t => t.scoring === undefined
+        ? { ...t, scoring: { mode: 'elo' as const, elo: settings } } : t)
       setName(input.name)
-      setBackup({players,tournaments,settings})
+      setBackup({players,tournaments:restored,settings})
     } catch {
       setProblem('Bitte wähle eine gültige Kickerboard-Sicherung bis 32 MB aus.')
     } finally { setReading(false) }
   }
   return <Dialog title="Datensicherung">
-    <p className="hint">Die JSON-Datei sichert Spieler, Profil- und Turnierbilder, Turniere, Ergebnisse und Elo-Einstellungen. Für eine vollständige Sicherung mit Galerie, Gästebuch, Reaktionen und lokalen Schlüsseln stoppe den Server und kopiere den ganzen Ordner „data“. Bewahre ihn vertraulich auf.</p>
+    <p className="hint">Die JSON-Datei sichert Spieler, Profil- und Turnierbilder, Turniere, Ergebnisse, Turnierwertungen und globale Elo-Einstellungen. Für eine vollständige Sicherung mit Galerie, Gästebuch, Reaktionen und lokalen Schlüsseln stoppe den Server und kopiere den ganzen Ordner „data“. Bewahre ihn vertraulich auf.</p>
     <button className="btn primary" onClick={download}><Download size={17}/>Sicherung herunterladen</button>
     <h3>Sicherung einlesen</h3>
     <p className="hint">Damit kannst du deine Daten auf einen anderen Rechner übertragen oder einen früheren Stand wiederherstellen.</p>

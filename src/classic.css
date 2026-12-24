@@ -27,6 +27,7 @@
 .classic-plan .classic-nav .segmented {margin-right:0}
 .classic-plan .classic-nav button {white-space:nowrap;padding:0 16px}
 .classic-nav .text-button {gap:0}
+.classic-nav .classic-short {display:none}
 .classic-nav a svg {margin-left:4px}
 .classic-status {margin:14px 0 20px;gap:18px;padding:14px 18px;flex-wrap:wrap}
 .classic-progress {flex:1}
@@ -62,6 +63,7 @@
   .classic-ready {padding:16px}
   .classic-intro {display:grid}
   .classic-intro .classic-mark,.classic-nav a span {display:none}
+  .classic-nav .classic-short {display:inline}
   .classic-fields {grid-template-columns:1fr 1fr;gap:10px}
   .classic-fields .field:first-child {grid-column:span 2}
   .classic-fields .field {font-size:12px}

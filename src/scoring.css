@@ -1,0 +1,33 @@
+.scoring-context {display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border-radius:12px;background:var(--pale);color:var(--green);margin:14px 0}
+.scoring-context svg {margin-top:1px}
+.scoring-context strong,.scoring-context span {display:block;overflow-wrap:anywhere;line-height:1.45}
+.scoring-context strong {font-size:15px}
+.scoring-context span {margin-top:3px;color:var(--ink);font-size:13px}
+.scoring-methods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.scoring-methods button {padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;line-height:1.35;overflow-wrap:anywhere}
+.scoring-methods button span {display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:2px;color:var(--green)}
+.scoring-methods button strong {font-size:14px}
+.scoring-methods button small {color:var(--muted);font-size:12px}
+.scoring-methods button:hover {border-color:var(--green)}
+.scoring-methods button[aria-pressed=true] {border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--pale);color:var(--green)}
+.scoring-methods button[aria-pressed=true] small {color:var(--ink)}
+.elo-fields h3 {margin-top:18px;font-size:15px}
+.elo-fields .settings-line {margin:9px 0}
+.elo-fields .hint {margin-bottom:2px}
+.elo-example b {white-space:nowrap;color:var(--ink)}
+.rank-scope {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 22px 18px;font-size:14px}
+.rank-scope>div {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.rank-scope>div svg {color:var(--green)}
+.rank-scope strong {overflow-wrap:anywhere}
+.rank-scope .btn {padding:8px 13px;font-size:13px;min-height:38px}
+.rank-method {display:inline-flex;padding:5px 10px;align-items:center;gap:6px;border-radius:8px;background:var(--pale);font-size:12px;font-weight:650;color:var(--green)}
+.live .live-head .rank-method {margin-top:6px;margin-left:32px}
+@media (max-width:760px) {
+  .rank-scope {margin:0 14px 14px;font-size:13px}
+  .rank-scope .btn {min-height:40px}
+}
+@media (max-width:420px) {
+  .scoring-methods button {padding:10px}
+  .scoring-context {padding:11px;gap:8px}
+  .live .live-head .rank-method {margin-left:0}
+}

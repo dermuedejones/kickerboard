@@ -1,68 +1,59 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, ChartNoAxesColumn, Expand, Info, SlidersHorizontal, Trash2, Database } from 'lucide-react'
+import { ArrowUpRight, ChartNoAxesColumn, Expand, Info, SlidersHorizontal, Trash2, Database, Globe2, Trophy } from 'lucide-react'
 import { Approvals, Logout } from './account'
 import { BackupEditor } from './backup'
 import { UpdatePanel } from './UpdatePanel'
-import { Actions, Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui'
-import { rankings } from './elo'
-import { defaults, demoId, realTournaments, today } from './seed'
+import { Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui'
+import { rankings, scoringName } from './elo'
+import { demoId, realTournaments, today } from './seed'
 import { RemoveDemo } from './players'
-import type { RankingMode, Settings, Tournament } from './types'
+import { GlobalEloForm, scoringRule, TournamentScoringEditor } from './Scoring'
+import type { RankingMode, Tournament } from './types'
 
 export function SettingsEditor() {
-  const {data, save, busy, show, session} = useApp()
-  const [values,set] = useState(data.settings)
-  const field = (key:keyof Settings, label:string, max=300) => <label className="settings-line">{label}
-    <span><input type="number" min={1} max={max} required value={values[key] || ''} onChange={e => set({...values,[key]:Number(e.target.value)})}/>{max === 300 && '%'}</span>
-  </label>
+  const {data,show,session} = useApp()
   return <Dialog title="Einstellungen">
     <Approvals/>
     {session.admin && !session.playerId && <UpdatePanel/>}
-    <form onSubmit={e => {e.preventDefault(); save({settings: values}, 'Elo-Wertung aktualisiert')}}>
-      <h3>Elo-Berechnung</h3>
-      <p className="hint">Jeder startet mit 1000 Punkten. Die App wertet alle Ergebnisse in zufälligen Reihenfolgen und bildet den Mittelwert. Das Team-Elo ist der Mittelwert seiner Spieler.</p>
-      <label className="settings-line">Durchläufe
-        <Select label="Durchläufe" value={String(values.iterations)} onChange={n => set({...values, iterations:Number(n)})}>
-          {[100,500,1000,2000].map(n => <option key={n} value={n}>{number(n)}</option>)}
-        </Select>
-      </label>
-      {field('k','K-Faktor',100)}
-      <p className="hint small">Der K-Faktor bestimmt, wie stark sich das Elo je Spiel ändern kann. Bei gleicher Spielstärke beträgt die Änderung die Hälfte des K-Faktors, multipliziert mit der Gewichtung.</p>
-      <h3>Gewichtung nach Spielform</h3>
-      {field('single','Einzel')}
-      {field('mixed','Einzel gegen Doppel')}
-      {field('double','Doppel')}
-      <p className="hint small">1 bis 300 % pro Spielform. Änderungen gelten rückwirkend für alle Ranglisten und Geräte.</p>
-      <button className="text-button" type="button" onClick={() => set({...defaults})}>Standardwerte einsetzen</button>
+    <h3>Elo-Berechnung</h3>
+    <GlobalEloForm>
       <div className="demo-settings">
         <Logout/>
         <button type="button" className="text-button" onClick={() => show(<BackupEditor/>)}><Database size={16}/>Datensicherung</button>
         {data.tournaments.some(t => t.id === demoId) && <button type="button" className="text-button delete" onClick={() => show(<RemoveDemo/>)}><Trash2 size={16}/>Beispieldaten entfernen</button>}
       </div>
-      <Actions><button type="submit" className="btn primary" disabled={busy}>Speichern</button></Actions>
-    </form>
+    </GlobalEloForm>
   </Dialog>
+}
+
+function useTournamentRows(t?:Tournament) {
+  const {data} = useApp()
+  const method = t?.scoring?.mode ?? 'elo'
+  const settings = t?.scoring?.elo ?? data.settings
+  const rows = useMemo(() => t ? rankings(games(t),settings,'all',t.players,method) : [],[t,settings,method])
+  return {method,rows}
 }
 
 export function EnlargedTable({id}: {id:string}) {
   const {data} = useApp()
   const t = data.tournaments.find(t => t.id === id)
-  const rows = useMemo(() => t ? rankings(games(t),data.settings,'all',t.players) : [],[t,data.settings])
+  const {rows,method} = useTournamentRows(t)
   if (!t) return <Dialog title="Turnier entfernt"><p className="hint">Dieses Turnier wurde auf einem anderen Gerät gelöscht.</p></Dialog>
-  return <Dialog title={t.name} hint="Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz" wide><RankingTable rows={rows} expanded/></Dialog>
+  return <Dialog title={t.name} hint={scoringName(method) + " · Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz"} wide><RankingTable rows={rows} method={method} expanded/></Dialog>
 }
 
 export function LiveTable({t}: {t:Tournament}) {
-  const {data,show} = useApp()
-  const rows = useMemo(() => rankings(games(t),data.settings,'all',t.players),[t,data.settings])
+  const {show} = useApp()
+  const {rows,method} = useTournamentRows(t)
   return <aside className="panel live">
     <div className="live-head">
-      <h2><ChartNoAxesColumn size={22} strokeWidth={2.8}/>{t.finished ? 'Abschlusstabelle' : 'Live-Tabelle'}</h2>
+      <div><h2><ChartNoAxesColumn size={22} strokeWidth={2.8}/>{t.finished ? 'Abschlusstabelle' : 'Live-Tabelle'}</h2>
+        {method !== 'elo' && <span className="rank-method">{scoringName(method)}</span>}</div>
       <button className="icon-btn" aria-label="Tabelle vergrößern" onClick={() => show(<EnlargedTable id={t.id}/>)}>
         <Expand size={18}/>
       </button>
     </div>
-    <RankingTable rows={rows}/>
+    <RankingTable rows={rows} method={method}/>
     <a className="table-link" href={'#ranglisten/' + t.id}>Zur Rangliste <ArrowUpRight size={16}/></a>
   </aside>
 }
@@ -74,7 +65,7 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
   const selected = data.tournaments.find(t => t.id === tournamentId)
   const rounds = useMemo(() => (selected ? [selected] : realTournaments(data.tournaments)).flatMap(t => t.rounds), [data.tournaments,selected])
   const availableYears = [...new Set([today().slice(0,4),...rounds.map(r => r.date.slice(0,4))])].sort().reverse()
-  // Keep the displayed period and the Elo input in sync after a remote
+  // Keep the displayed period and the results in sync after a remote
   // deletion or history navigation, including when a whole year disappears.
   const scope = selected?.id ?? ''
   const [period,setPeriod] = useState({scope, year:'', until:12})
@@ -87,9 +78,11 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
     if (tournamentId && !selected) location.replace('#ranglisten')
   },[tournamentId,selected])
   const matches = useMemo(() => rounds.filter(r => !year || (r.date.startsWith(year) && Number(r.date.slice(5,7)) <= until)).flatMap(r => r.matches), [rounds,year,until])
-  const rows = useMemo(() => rankings(matches,data.settings,mode,mode === 'all' && selected && !year ? selected.players : []), [matches,data.settings,mode,selected,year])
+  const method = selected?.scoring?.mode ?? 'elo'
+  const settings = selected?.scoring?.elo ?? data.settings
+  const rows = useMemo(() => rankings(matches,settings,mode,mode === 'all' && selected && !year ? selected.players : [],method), [matches,settings,mode,selected,year,method])
   return <>
-    <div className="page-title"><h1>Ranglisten</h1>{session.admin && <button className="btn outline" onClick={() => show(<SettingsEditor/>)}><SlidersHorizontal size={17}/>Elo-Einstellungen</button>}</div>
+    <div className="page-title"><h1>Ranglisten</h1></div>
     <div className="panel ranking-panel">
       <div className="filters">
         <div className="segmented">{(Object.keys(modes) as RankingMode[]).map(key => <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{modes[key]}</button>)}</div>
@@ -105,14 +98,30 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
           {Array.from({length:12},(_,i) => <option key={i} value={i+1}>Bis {new Date(2024,i,1).toLocaleDateString('de-DE',{month:'long'})}</option>)}
         </Select>}
       </div>
-      {rows.length ? <RankingTable rows={rows} expanded/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
+      <div className="rank-scope">
+        <div>
+          {selected ? <Trophy size={18}/> : <Globe2 size={18}/>}
+          <strong>{selected ? selected.name : year ? 'Jahresrangliste ' + year : 'Ewige Rangliste'}</strong>
+          <span className="rank-method">{scoringName(method)}</span>
+        </div>
+        {session.admin && <button className="btn outline" onClick={() => show(selected
+          ? <TournamentScoringEditor t={selected}/>
+          : <Dialog title="Gesamt-Elo"><GlobalEloForm/></Dialog>)}>
+          <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamt-Elo'}
+        </button>}
+      </div>
+      {rows.length ? <RankingTable rows={rows} expanded method={method}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
       <div className="rank-foot"><Info size={16}/>Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz</div>
     </div>
     <div className="ranking-note">
       <h3>So entsteht die Rangliste</h3>
       {!selected && data.tournaments.some(t => t.id === demoId) && <p className="hint">Das Beispielturnier ist aus der Gesamtwertung ausgenommen. Du kannst es über den Turnierfilter separat auswählen.</p>}
-      <p className="hint">{mode === 'all' ? 'Alle drei Spielformen zählen für jeden Beteiligten.' : mode === 'single' ? 'Im Einzel zählen alle Spiele, in denen eine Person allein angetreten ist, auch gegen ein Doppel.' : 'Im Doppel zählen alle Spiele zu zweit, auch gegen eine Einzelperson.'} Für die gewählte Auswahl startet jeder mit 1000 Elo. Die Tabelle zeigt das gerundete Mittel aus {number(data.settings.iterations)} Durchläufen. Punktegleichheit ergibt denselben Rang.</p>
-      <p className="hint">Gewichte für Einzel {data.settings.single} %, Einzel gegen Doppel {data.settings.mixed} %, Doppel {data.settings.double} % · K-Faktor {data.settings.k}</p>
+      <p className="hint">{mode === 'all' ? 'Alle drei Spielformen zählen für jeden Beteiligten.' : mode === 'single' ? 'Im Einzel zählen alle Spiele, in denen eine Person allein angetreten ist, auch gegen ein Doppel.' : 'Im Doppel zählen alle Spiele zu zweit, auch gegen eine Einzelperson.'}</p>
+      {selected && <p className="hint">Diese Wertung gilt nur für „{selected.name}“. {selected.id === demoId ? 'Das Beispielturnier ist aus dem Gesamt-Elo ausgenommen.' : 'Unabhängig von der Turnierwertung fließen die Ergebnisse auch ins Gesamt-Elo ein.'}{selected.classic && ' Die Gruppenplatzierung und das Finale entscheiden über den Turnierverlauf.'}</p>}
+      {method === 'elo' ? <>
+        <p className="hint">Jeder startet mit 1000 Elo. Die Tabelle zeigt das gerundete Mittel aus {number(settings.iterations)} Durchläufen. {scoringRule(method)}</p>
+        <p className="hint">Gewichte für Einzel {settings.single} %, Einzel gegen Doppel {settings.mixed} %, Doppel {settings.double} % · K-Faktor {settings.k}</p>
+      </> : <p className="hint">{scoringRule(method)}</p>}
     </div>
   </>
 }

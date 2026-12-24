@@ -5,7 +5,7 @@ import { Dismissible } from './Dismissible'
 import { useFeed } from './Camera.tsx'
 import { AppearanceButton } from './appearance'
 import { classicWinner, groupTable, stageName } from './classic'
-import { rankings } from './elo'
+import { rankings, scoringLabel, scoringName, scoringText, scoringValue } from './elo'
 import { displayName } from './policy'
 import { latestResult, queued } from './schedule'
 import type { Match, Tournament } from './types'
@@ -305,10 +305,14 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
   const {players,data} = useApp()
   const groups = t.rounds.length === 1 ? t.classic?.groups : undefined
   const teams = !!groups && t.classic?.format !== 'single'
+  const method = t.scoring?.mode ?? 'elo'
+  const settings = t.scoring?.elo ?? data.settings
   const tables = useMemo(()=>groups
-    ? groups.map((_,i)=>groupTable(t,i).map((row,j)=>({...row,rank:j+1,value:row.points})))
-    : [rankings(matches,data.settings,'all',t.players).map(row=>({...row,ids:[row.id],value:row.rating}))],
-    [groups,t,matches,data.settings])
+    ? groups.map((_,i)=>groupTable(t,i).map((row,j)=>({...row,rank:j+1,value:row.points,text:String(row.points)})))
+    : [rankings(matches,settings,'all',t.players,method).map(row=>({
+        ...row,ids:[row.id],value:scoringValue(row,method),text:scoringText(row,method),
+      }))],
+    [groups,t,matches,settings,method])
   const changes = useRankChanges(tables)
   const [capacity,setCapacity] = useState(10)
   const [page,setPage] = useState(0)
@@ -344,17 +348,18 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
     return () => observer.disconnect()
   },[body,hasRows,teams,singlePageRows])
   const toggle = rotate ? 'Seitenwechsel pausieren' : 'Seitenwechsel fortsetzen'
-  const title = groups ? 'Gruppe '+String.fromCharCode(65+group) : t.classic ? 'Turnier-Elo' : t.finished ? 'Abschlusstabelle' : 'Live-Tabelle'
+  const ranking = method === 'elo' ? 'Turnier-Elo' : scoringName(method)
+  const title = groups ? 'Gruppe '+String.fromCharCode(65+group) : t.classic ? ranking : t.finished ? 'Abschlusstabelle' : 'Live-Tabelle'
   return <aside className="tv-standings tv-panel">
     <div className="tv-section-head">
       <h2><ChartNoAxesColumn/>{title}</h2>
       <small><Users size={16}/>{tables[group].length} {teams ? 'Teams' : 'Spieler'}</small>
     </div>
-    <div className={'tv-table'+(groups?' tv-group-table':'')}>
+    <div className={'tv-table'+(groups?' tv-group-table':'')} data-method={groups ? undefined : method}>
       {hasRows ? <table>
         <thead><tr><th>#</th><th>{teams?'Team':'Spieler'}</th><th title="Spiele">Sp.</th>
           {groups ? <><th>Tore</th><th title="Tordifferenz">Diff.</th><th>Pkt.</th></> :
-            <><th title="Siege">S</th><th title="Niederlagen">N</th><th>Elo</th></>}
+            <><th title="Siege">S</th><th title="Niederlagen">N</th><th title={scoringName(method)}>{scoringLabel(method)}</th></>}
         </tr></thead>
         <tbody ref={body}>{shown.map(row=>{
           const rank = groups || row.played ? row.rank : 0
@@ -371,7 +376,7 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
             <td>{row.played}</td>
             {groups ? <><td>{row.goalsFor}:{row.goalsAgainst}</td><td>{diff>0 && '+'}{diff}</td></> :
               <><td>{row.wins}</td><td>{row.losses}</td></>}
-            <td>{row.value}</td>
+            <td>{row.text}</td>
           </tr>
         })}</tbody>
       </table> : <p className="tv-empty">Noch keine Teilnehmer</p>}
@@ -406,6 +411,6 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
       </div>
     </div>
     <CameraScreen t={t} matches={matches} pending={pending} offline={offline}/>
-    <Standings t={t} matches={matches} key={t.classic && t.rounds.length === 1 ? 'groups' : 'elo'}/>
+    <Standings t={t} matches={matches} key={t.classic && t.rounds.length === 1 ? 'groups' : t.scoring?.mode ?? 'elo'}/>
   </section>
 }

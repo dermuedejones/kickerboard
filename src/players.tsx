@@ -2,9 +2,10 @@ import { useMemo, useRef, useState } from 'react'
 import { Camera, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { Actions, Avatar, Confirm, Dialog, Empty, games, linkTo, replace, Selector, uid, useApp } from './ui'
 import { demoId, realTournaments, today } from './seed'
-import { rankings } from './elo'
+import { rankings, scoringName } from './elo'
+import { ScoringFields, validElo } from './Scoring'
 import { ClassicChoice } from './ClassicSetup'
-import type { Classic, Player, Tournament } from './types'
+import type { Classic, Player, Tournament, TournamentScoring } from './types'
 import { displayName, nameTaken, normalized } from './policy'
 import { Access, AdminLink, Approvals, Logout, RedeemAdminLink } from './account'
 import { PlayerLink } from './PlayerLink'
@@ -127,6 +128,7 @@ export function Enrollment({t}: {t?:Tournament}) {
   const [loading,setLoading] = useState(false)
   const [registration,setRegistration] = useState(false)
   const [queue,setQueue] = useState(queueDefaults)
+  const [scoring,setScoring] = useState<TournamentScoring>(()=>({ mode:'elo', elo:{...data.settings} }))
   const [classic,setClassic] = useState<Classic>()
   const [kind, setKind] = useState<Tournament['kind']>('day')
   const [query, setQuery] = useState('')
@@ -151,7 +153,7 @@ export function Enrollment({t}: {t?:Tournament}) {
     if (t) {
       save({...replace(data,{...t,players:[...t.players,...selected]}), players:[...data.players,...fresh]}, 'Spielerliste erweitert')
     } else {
-      const cup:Tournament = {id:uid(), name:name.trim(), date, kind, players:selected, rounds:[], finished:false,description,image,registration,...(classic?{classic}:{queue})}
+      const cup:Tournament = {id:uid(), name:name.trim(), date, kind, players:selected, rounds:[], finished:false,description,image,registration,scoring,...(classic?{classic}:{queue})}
       if (wait) save({players:[...data.players,...fresh],tournaments:[cup,...data.tournaments]},'Turnier erstellt',linkTo(cup))
       else setDraw(cup)
     }
@@ -171,6 +173,10 @@ export function Enrollment({t}: {t?:Tournament}) {
       {!classic && <details className="fold"><summary><ChevronRight size={16}/>Spielplanung · {queue.mode==='rolling' ? 'Warteschlange' : 'Manuelle Runden'}</summary>
         <QueueFields q={queue} update={setQueue}/>
       </details>}
+      <details className="fold"><summary><ChevronRight size={16}/>Turnierwertung · {scoringName(scoring.mode)}{!validElo(scoring.elo) && ' · Eingabe prüfen'}</summary>
+        <p className="hint small">Gilt nur für dieses Turnier. Die Elo-Parameter werden einmalig aus den aktuellen Einstellungen übernommen. Die ewige Rangliste nutzt immer Gesamt-Elo.</p>
+        <ScoringFields value={scoring} update={setScoring} classic={!!classic} initialElo={data.settings}/>
+      </details>
       <details className="fold"><summary><ChevronRight size={16}/>Beschreibung & Turnierbild</summary>
         <Artwork {...{name,description,setDescription,image,setImage,loading,onLoading:setLoading}}/>
       </details>
@@ -196,7 +202,7 @@ export function Enrollment({t}: {t?:Tournament}) {
       </label>)}
       {!entered && !visible.length && <p className="hint">Gib einen Namen ein und klicke auf „Neu“.</p>}
     </div>
-    <Actions><button className="btn primary" disabled={busy || loading || (!classic && !validQueue(queue)) || (t ? !selected.length : (!registration && selected.length < 2) || !name.trim() || !date || date.length !== 10)} onClick={next}>
+    <Actions><button className="btn primary" disabled={busy || loading || (!classic && !validQueue(queue)) || (t ? !selected.length : !validElo(scoring.elo) || (!registration && selected.length < 2) || !name.trim() || !date || date.length !== 10)} onClick={next}>
       {t ? 'Hinzufügen' : wait ? 'Turnier erstellen' : 'Zur Auslosung'}<ChevronRight size={17}/>
     </button></Actions>
   </Dialog>

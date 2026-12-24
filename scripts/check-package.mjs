@@ -23,7 +23,9 @@ try {
   for (const file of ['Start.cmd','Start.ps1','Start.sh','dist/index.html','dist/mark.svg','README.md','server.ts']) {
     assert.ok(statSync(join(dir,file)).size > 0, 'Missing or empty file: '+file)
   }
-  assert.deepEqual(readFileSync(join(dir,'package.json')), readFileSync(join(root,'package.json')))
+  for (const file of ['package.json','LICENSE','public/THIRD_PARTY_LICENSES.txt']) {
+    assert.deepEqual(readFileSync(join(dir,file)), readFileSync(join(root,file)))
+  }
   const {createServer} = await import(pathToFileURL(join(dir,'server.ts')).href)
   const server = createServer({database:':memory:', root:join(dir,'dist'), demo:false})
   server.listen(0,'127.0.0.1')
@@ -34,6 +36,8 @@ try {
     assert.match(index, /Kickerboard/)
     const script = index.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
     assert.ok(script && (await fetch(url+script)).ok, 'Missing browser bundle')
+    const notices = await fetch(url+'/THIRD_PARTY_LICENSES.txt')
+    assert.equal(await notices.text(),readFileSync(join(root,'public/THIRD_PARTY_LICENSES.txt'),'utf8'))
     assert.equal((await fetch(url+'/api/updates')).status,403)
     assert.deepEqual((await (await fetch(url+'/api/state')).json()).tournaments,[])
   } finally {
