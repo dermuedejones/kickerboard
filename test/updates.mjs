@@ -1,4 +1,4 @@
-// Both update endpoints are intercepted. No external service or installed copy is used.
+// All update endpoints are intercepted. No external service or installed copy is used.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
@@ -13,7 +13,7 @@ const current = pkg.version
 const newer = (Number(current.split('.')[0]) + 1) + '.0.0'
 const zip = Buffer.concat([Buffer.from('PK\x05\x06'), Buffer.alloc(18)])
 
-test('only the owner can check for updates and download a release from settings', async t => {
+test('only the owner can check, download or install updates and track the restart', async t => {
   const root = 'scratch/updates-dist'
   await build({ build: { outDir: root }, logLevel: 'error' })
   const adminKey = crypto.randomUUID()
@@ -27,9 +27,12 @@ test('only the owner can check for updates and download a release from settings'
   const owner = await browser.newPage({ viewport: { width: 1360, height: 900 }, hasTouch: true })
   const deputy = await browser.newPage()
   const requests = []
+  const installs = []
   const unexpected = []
   let release = { status: 503, json: { error: 'GitHub ist gerade nicht erreichbar.' } }
   let download = { contentType: 'application/zip', body: zip }
+  let install = { status: 409, json: { error: 'Die Veröffentlichung hat sich geändert.' } }
+  let status = { current, target: newer, phase: 'preparing' }
   for (const page of [owner, deputy]) {
     page.setDefaultTimeout(9000)
     page.on('pageerror', e => unexpected.push(e.message))
@@ -42,6 +45,11 @@ test('only the owner can check for updates and download a release from settings'
       }
       if (!target.pathname.startsWith('/api/updates')) return route.continue()
       requests.push(request.method() + ' ' + target.pathname + target.search)
+      if (target.pathname === '/api/updates/install') {
+        installs.push(request.postDataJSON())
+        return install ? route.fulfill(install) : route.abort()
+      }
+      if (target.pathname === '/api/updates/status') return status ? route.fulfill({ json: status }) : route.abort()
       return route.fulfill(target.pathname === '/api/updates' ? release : download)
     })
   }
@@ -50,6 +58,8 @@ test('only the owner can check for updates and download a release from settings'
   const panel = owner.getByRole('region', { name: 'Kickerboard-Updates' })
   const check = button(panel, 'Nach Updates suchen')
   const save = button(panel, 'Kickerboard.zip herunterladen')
+  const automatic = button(panel, 'Automatisch aktualisieren')
+  const confirm = button(panel, 'Jetzt installieren')
   const fits = async () => assert.ok(await panel.evaluate(el =>
     [el, el.closest('dialog'), document.documentElement].every(node => node.scrollWidth <= node.clientWidth)))
   await panel.getByText('Installiert · Version ' + current).waitFor()
@@ -95,6 +105,7 @@ test('only the owner can check for updates and download a release from settings'
   release = { json: { current, latest: newer, available: true } }
   await check.tap()
   await panel.getByText('Version ' + newer + ' ist verfügbar.').waitFor()
+  assert.ok(await automatic.isHidden())
   assert.ok(await panel.getByText(/Download von Version/).isHidden())
   await fits()
   download = { status: 502, json: { error: 'Die ZIP-Datei konnte nicht überprüft werden.' } }
@@ -122,5 +133,82 @@ test('only the owner can check for updates and download a release from settings'
   assert.ok(await deputy.getByRole('region', { name: 'Kickerboard-Updates' }).isHidden())
   assert.equal(requests.filter(path => path === 'GET /api/updates').length, 5)
   assert.equal(requests.length, 8)
+
+  // Server-assisted updates are opt-in. The manual download stays available.
+  release = { json: { current, latest: newer, available: true, installable: true } }
+  await check.tap()
+  await automatic.waitFor()
+  assert.ok(await save.isVisible())
+  await fits()
+  await automatic.tap()
+  const prompt = panel.getByRole('group', { name: 'Update bestätigen' })
+  assert.match(await prompt.innerText(), /data[\s\S]*\.env[\s\S]*backups\//)
+  assert.match(await prompt.innerText(), /startet automatisch neu[\s\S]*wiederhergestellt/)
+  await fits()
+  await button(prompt, 'Abbrechen').tap()
+  await automatic.waitFor()
+  assert.deepEqual(installs, [])
+
+  await automatic.tap()
+  await confirm.tap()
+  await panel.getByRole('alert').filter({ hasText: install.json.error }).waitFor()
+  assert.deepEqual(installs, [{ version: newer, confirm: true }])
+  assert.equal(requests.at(-1), 'POST /api/updates/install')
+
+  // Closing settings and reloading the old app during preparation should only
+  // resume local polling. Neither operation should start another installation.
+  const backup = 'backups/Kickerboard-2026-03-16T18-54-55-012Z'
+  install = { status: 202, json: { version: newer } }
+  await automatic.tap()
+  const firstPoll = owner.waitForResponse(r => r.url() === url + '/api/updates/status')
+  await confirm.tap()
+  await firstPoll
+  await panel.getByText(/wird vorbereitet/).waitFor()
+  await owner.keyboard.press('Escape')
+  status = { current, target: newer, phase: 'restarting', backup }
+  await button(owner, 'Einstellungen').tap()
+  await panel.getByText(/Server startet neu/).waitFor()
+  await panel.getByText(backup, { exact: true }).waitFor()
+  await fits()
+  await owner.reload()
+  status = { ...status, phase: 'rollback', error: 'Der Start ist fehlgeschlagen.' }
+  await button(owner, 'Einstellungen').tap()
+  const issue = panel.getByRole('alert')
+  await issue.filter({ hasText: status.error }).waitFor()
+  assert.match(await issue.innerText(), /wiederhergestellt/)
+  await panel.getByText(backup, { exact: true }).waitFor()
+  assert.equal(installs.length, 2)
+  assert.equal(requests.filter(path => path === 'GET /api/updates').length, 6)
+  await fits()
+
+  // A lost response can also leave a failed installation to be diagnosed.
+  await check.tap()
+  await automatic.tap()
+  install = null
+  status = { current, target: newer, phase: 'failed', error: 'Zu wenig Speicherplatz.' }
+  await confirm.tap()
+  await issue.filter({ hasText: status.error }).waitFor()
+  assert.match(await issue.innerText(), /Server-PC/)
+  assert.ok(await save.isVisible())
+
+  // The restarting server can close both the POST and early status requests.
+  await automatic.tap()
+  status = null
+  await confirm.tap()
+  await panel.getByText(/Verbindung unterbrochen/).waitFor()
+  assert.ok(await automatic.isHidden())
+  status = { current: newer, target: newer, phase: 'updated', backup }
+  await panel.getByText('Version ' + newer + ' ist installiert.', { exact: false }).waitFor()
+  await panel.getByText(backup, { exact: true }).waitFor()
+  await fits()
+  const completed = requests.length
+  await owner.waitForEvent('load')
+  await button(owner, 'Einstellungen').tap()
+  await check.waitFor()
+  await owner.waitForResponse(r => r.url() === url + '/api/session')
+  assert.deepEqual(installs, Array(4).fill({ version: newer, confirm: true }))
+  assert.equal(requests.length, completed)
+  assert.equal(requests.filter(path => path === 'GET /api/updates').length, 7)
+  assert.equal(requests.at(-1), 'GET /api/updates/status')
   assert.deepEqual(unexpected, [])
 })

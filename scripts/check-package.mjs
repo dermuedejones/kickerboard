@@ -20,6 +20,12 @@ const temp = mkdtempSync(join(tmpdir(), 'kickerboard-check-'))
 try {
   execFileSync('unzip', ['-q', archive, '-d', temp])
   const dir = join(temp, 'Kickerboard')
+  const {name,version} = JSON.parse(readFileSync(join(dir,'package.json'),'utf8'))
+  assert.deepEqual(JSON.parse(readFileSync(join(dir,'release.json'),'utf8')), {name, version, format:1})
+  const {extractRelease} = await import(pathToFileURL(join(dir,'src/releaseArchive.ts')).href)
+  const second = mkdtempSync(join(temp,'extract-'))
+  extractRelease(readFileSync(archive), second, version)
+  assert.deepEqual(readFileSync(join(second,'server.ts')),readFileSync(join(dir,'server.ts')))
   for (const file of ['Start.cmd','Start.ps1','Start.sh','dist/index.html','dist/mark.svg','README.md','server.ts']) {
     assert.ok(statSync(join(dir,file)).size > 0, 'Missing or empty file: '+file)
   }

@@ -21,8 +21,21 @@
 .updates-status:not(:empty) {margin-top:11px;color:var(--deep);font-weight:600}
 .updates .alert {padding:9px 11px;font-size:13px}
 .updates-controls {margin-top:12px}
-.updates-controls .btn {padding:8px 10px;min-height:44px;font-size:14px;white-space:normal;text-align:center;flex:1}
+.updates-controls .btn,.updates .updates-install {padding:8px 10px;min-height:44px;font-size:14px;white-space:normal;text-align:center;flex:1}
 .updates-controls .btn + .btn {flex:0 0 44px}
+.updates-install {width:100%;margin-top:12px}
+.updates-install + .updates-controls {margin-top:8px}
+.updates-confirm,.updates-backup {
+  margin-top:12px;
+  padding:12px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.updates-confirm strong {font-size:15px}
+.updates-confirm p {margin-top:7px}
+.updates-confirm .updates-controls .btn + .btn {flex:0 0 auto}
+.updates-backup code {display:inline-block;max-width:100%;margin-top:3px;white-space:normal;user-select:all}
 .updates summary {margin:4px 0 -7px;cursor:pointer;list-style:none}
 .updates summary::-webkit-details-marker {display:none}
 .updates details[open] summary svg {transform:rotate(90deg)}
@@ -36,7 +49,8 @@
 }
 @media(max-width:420px) {
   .updates {padding:12px}
-  .updates-controls .btn {font-size:13px;gap:6px;padding-inline:6px}
+  .updates-controls .btn,.updates .updates-install {font-size:13px;gap:6px;padding-inline:6px}
+  .updates-confirm .updates-controls {flex-direction:column;align-items:stretch}
 }
 @media(max-width:365px) {
   .updates-header h3 {font-size:15px}

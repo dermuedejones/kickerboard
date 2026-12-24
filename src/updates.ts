@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-const current: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+export const current: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const repository = 'dermuedejones/kickerboard'
 const latestUrl = 'https://api.github.com/repos/' + repository + '/releases/latest'
 const downloadHosts = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com'])
@@ -17,7 +17,8 @@ export class UpdateError extends Error {
   }
 }
 
-function isNewer(latest: string) {
+export function isNewer(latest: string) {
+  if (!stable.test(latest)) return false
   const installed = current.split('.').map(Number)
   const parts = latest.split('.').map(Number)
   const i = parts.findIndex((value, i) => value !== installed[i])

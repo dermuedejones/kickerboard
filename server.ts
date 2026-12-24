@@ -8,7 +8,8 @@ import { localHttps } from './src/localHttps.ts'
 import { createCamera, localSource } from './src/camera.ts'
 import { controlRound, needsLateEntry, reconcile, remainingTime } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
-import { getUpdate, UpdateError } from './src/updates.ts'
+import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
+import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
 import { isOpen, nameTaken } from './src/policy.ts'
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
@@ -335,6 +336,7 @@ export function createServer({
   cameraSource = localSource,
   pushSender = undefined as Parameters<typeof createPush>[1],
   updateFetch = fetch,
+  installer = undefined as ManagedUpdate | undefined,
   adminKey = randomBytes(32).toString('base64url'),
 } = {}) {
   mkdirSync(dirname(database), { recursive: true })
@@ -374,6 +376,7 @@ export function createServer({
     if (!cached || version.get()!.version !== cached.version) cached = load()
     return cached
   }
+  if (installer) validateState(snapshot())
   function commit(state:State) {
     // A session refresh may reconcile the cached copy itself.
     const before = state === cached ? load() : snapshot()
@@ -424,6 +427,7 @@ export function createServer({
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('Content-Type', 'application/json; charset=utf-8')
     try {
+      if (installer && !installer.available()) throw new RequestError(503,'Kickerboard startet gerade neu.')
       const url = new URL(request.url || '/', 'http://localhost')
       const pathname = decodeURIComponent(url.pathname)
       check(!pathname.includes('\0'))
@@ -448,8 +452,9 @@ export function createServer({
       if (read && stateRoute) return response.end(current.get()!.payload as string)
       const stats = /^\/api\/tournament-stats(?:\/([\w-]{1,100}))?$/.exec(pathname)
       if (stats && !read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
-      const updates = pathname === '/api/updates' || pathname === '/api/updates/download'
-      if (updates && request.method !== 'GET') throw new RequestError(405, 'Nur GET ist möglich.')
+      const install = pathname === '/api/updates/install'
+      const updates = install || pathname === '/api/updates' || pathname === '/api/updates/download' || pathname === '/api/updates/status'
+      if (updates && request.method !== (install ? 'POST' : 'GET')) throw new RequestError(405,'Methode nicht erlaubt.')
       const cam = pathname.startsWith('/api/camera/')
       const album = pathname.startsWith('/api/gallery/')
       const reacting = pathname === '/api/reactions' || pathname.startsWith('/api/reactions/')
@@ -465,11 +470,27 @@ export function createServer({
       const session = auth.identify(request,response,latest)
       if (updates) {
         if (!session.admin || session.playerId) throw new RequestError(403, 'Nur die Hauptleitung kann Updates abrufen.')
+        if (pathname === '/api/updates/status') {
+          return response.end(JSON.stringify(installer?.status() ?? {current:appVersion,phase:'ready'}))
+        }
+        if (install) {
+          if (!installer) throw new RequestError(409,'Automatische Installation ist nur im startfertigen Paket möglich.')
+          if (!body || body.confirm !== true || typeof body.version !== 'string' || url.search ||
+              Object.keys(body).some(key=>key !== 'version' && key !== 'confirm')) {
+            throw new RequestError(400,'Bitte die Version und den Neustart ausdrücklich bestätigen.')
+          }
+          const restart = await installer.prepare(body.version,updateFetch)
+          response.writeHead(202,{'Connection':'close'})
+          response.end(JSON.stringify({version:body.version}))
+          // The confirmed installation belongs to the server even if the browser disconnects.
+          restart()
+          return
+        }
         const versions = url.searchParams.getAll('version')
         const download = pathname === '/api/updates/download'
         if (download && versions.length !== 1) throw new RequestError(400, 'Bitte genau eine Versionsnummer angeben.')
         const result = await getUpdate(download ? versions[0] : undefined, updateFetch)
-        if (!Buffer.isBuffer(result)) return response.end(JSON.stringify(result))
+        if (!Buffer.isBuffer(result)) return response.end(JSON.stringify(installer ? {...result,installable:true} : result))
         response.setHeader('Content-Type', 'application/zip')
         response.setHeader('Content-Disposition', 'attachment; filename="Kickerboard.zip"')
         response.setHeader('Content-Length', result.length)
@@ -507,7 +528,7 @@ export function createServer({
       }
       if (read && pathname === '/api/session') {
         if (refresh(latest)) commit(latest)
-        return response.end(JSON.stringify({version:latest.version,session}))
+        return response.end(JSON.stringify({version:latest.version,session,...(installer ? {appVersion} : {})}))
       }
       if (read && pathname === '/api/network' && session.admin) {
         const address = server.address()
@@ -597,6 +618,14 @@ export function createServer({
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+  const worker = process.env.KICKERBOARD_WORKER === '1' && !!process.send
+  if (!worker && existsSync(resolve(import.meta.dirname,'release.json'))) {
+    const { supervise } = await import('./src/supervisor.ts')
+    await supervise(import.meta.dirname,process.argv.slice(2))
+  } else startServer(worker)
+}
+
+function startServer(worker:boolean) {
   // Only accept application settings. Explicit environment variables win.
   if (existsSync('.env')) {
     const config = parseEnv(readFileSync('.env','utf8'))
@@ -617,7 +646,33 @@ if (import.meta.main ?? process.argv[1] === import.meta.filename) {
   if (!existsSync(file)) writeFileSync(file,randomBytes(32).toString('base64url'),{flag:'wx',mode:0o600})
   const adminKey = readFileSync(file,'utf8').trim()
   if (!/^[a-zA-Z0-9_-]{32,100}$/.test(adminKey)) throw new Error('Ungültiger Admin-Schlüssel.')
-  createServer({adminKey,tls}).listen(port, '0.0.0.0', () => {
+  const root = resolve(import.meta.dirname,'dist')
+  const installer = worker ? managedUpdate(process.cwd(),release=>{
+    process.send!({type:'install',...release},(error:Error|null)=>shutdown(error ? 1 : 0))
+  }) : undefined
+  const server = createServer({adminKey,tls,root,installer})
+  let closing = false
+  function shutdown(code:number) {
+    if (closing) return
+    closing = true
+    server.close(()=>process.exit(code))
+    // Long-lived camera streams must not keep the database open indefinitely.
+    setTimeout(()=>server.closeAllConnections(),1200).unref()
+  }
+  if (installer) {
+    process.on('disconnect',()=>shutdown(1))
+    process.on('message',(message:{type:string,state:UpdateState})=>{
+      if (message.type === 'stop') shutdown(0)
+      if (message.type === 'activate' && !closing) installer.activate(message.state)
+    })
+  }
+  server.listen(port, '0.0.0.0', () => {
+    if (installer) {
+      // The server can read the existing database, loaded its dependencies and TLS
+      // credentials, and has bound the real port. Verify the web build as well.
+      if (!readFileSync(resolve(root,'index.html'),'utf8').includes('/assets/')) throw new Error('Web-Build fehlt.')
+      process.send!({type:'ready',version:appVersion})
+    }
     const local = tls ? 'https://' + (tls.rootPath ? 'localhost' : tls.host) : 'http://localhost'
     console.log(`\nKickerboard im Browser öffnen → ${local}:${port}`)
     if (tls) {

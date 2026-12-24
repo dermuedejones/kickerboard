@@ -50,9 +50,32 @@ Der geheime Admin-Schlüssel liegt auf dem Server in `data/admin.key`. Falls er 
 
 ### Bisherige Installation aktualisieren
 
-Öffne als Hauptleitung auf dem Server-PC **Einstellungen → Kickerboard-Updates → Nach Updates suchen**. Über **Kickerboard.zip herunterladen** speicherst du die aktuelle stabile Veröffentlichung im Download-Ordner deines Browsers. Bei älteren Installationen ohne diese Funktion erhältst du das fertige Paket direkt unter [GitHub Releases](https://github.com/dermuedejones/kickerboard/releases/latest). Wähle dort **Kickerboard.zip**. Die automatischen Quellcode-Archive enthalten keinen Web-Build.
+Ab dem startfertigen Paket **v1.2.0** kann der Server die nächste Version selbst installieren. Von **v1.1.0 oder älter** wechselst du einmal manuell, wie unten beschrieben. Bei einer Installation aus dem Quellcode bleibt der manuelle Weg verfügbar.
 
-Der Server fragt GitHub erst auf deinen Klick ab. Er sendet dabei keine Turnierdaten oder Zugangsschlüssel. Vor der Weitergabe an den Browser prüft er die Größe und die SHA-256-Prüfsumme der ZIP-Datei. Der Download verändert die laufende Installation nicht. Plane den Wechsel nach der letzten Partie ein.
+#### Automatisch mit Sicherung und Neustart
+
+1. Warte die letzte Partie ab. Öffne als **Hauptleitung** die **Einstellungen → Kickerboard-Updates → Nach Updates suchen**. Das geht auch am Handy. Spielende mit freigeschaltetem Admin-Modus haben keinen Zugriff auf die Installation.
+2. Ist eine neuere stabile Version verfügbar, wähle **Automatisch aktualisieren** und bestätige mit **Jetzt installieren**. Lass das Startfenster auf dem Server-PC offen. Ab jetzt darfst du den Browser schließen.
+3. Der Server lädt das Paket aus dem offiziellen GitHub-Repository, prüft die SHA-256-Prüfsumme, die Version und den Paketaufbau und entpackt es separat. Erst dann stoppt der laufende Server. Alle Geräte sind für die Sicherung und den Neustart kurz getrennt.
+4. Bei geschlossener Datenbank sichert Kickerboard den gesamten Ordner `data` und die vorhandene `.env` und prüft die gesicherte SQLite-Datei. Der bisherige Startbefehl, die Port-Einstellung und die HTTPS-Optionen bleiben erhalten. Die Einstellungen zeigen nach erfolgreichem Neustart den Sicherungspfad. Die Seite lädt neu. Andere aktive Geräte aktualisieren die App bei der nächsten Synchronisierung, sobald kein Eingabefenster offen ist.
+
+Der Server fragt GitHub nur auf deinen Klick ab. Er sendet keine Turnierdaten oder Zugangsschlüssel. Die Installation vertraut den Veröffentlichungen des Projekts auf GitHub. Eine Prüfsumme bestätigt die Übereinstimmung mit dem veröffentlichten Paket. **Kickerboard.zip herunterladen** bleibt eine separate Option für eine manuelle Installation.
+
+**Die Ordner bleiben am selben Platz.** Starte weiterhin über die bisherige `Start.ps1`, `Start.cmd`, `Start.sh` oder `node server.ts`. Die Grundinstallation bleibt als Startprogramm erhalten. Welche Version läuft, siehst du unter **⋯ → Über Kickerboard** und im Startfenster. Die Dateien im Hauptordner zeigen weiterhin den Stand der Grundinstallation.
+
+| Pfad im bisherigen Kickerboard-Ordner | Inhalt |
+| --- | --- |
+| `data/`, `.env` | Aktuelle, weiterhin direkt genutzte Daten und Konfiguration |
+| `.kickerboard/` | Versionsordner, aktive Version und Neustartstatus. Beim Verschieben der Installation mitnehmen, auch wenn der Ordner ausgeblendet ist. |
+| `backups/<Zeitstempel>-v<Version>-<Kennung>/` | Eine lokale Sicherung vor jedem Versionswechsel mit `data/`, gegebenenfalls `.env` und Prüfdatei |
+
+Halte genug Platz für das Paket, eine vollständige Sicherung und eine mögliche Wiederherstellung frei. Alte Sicherungen bleiben erhalten. Sie enthalten vertrauliche Daten einschließlich privater Schlüssel. Beschränke den Zugriff auf das Serverkonto. Kopiere wichtige Sicherungen zusätzlich auf ein anderes geschütztes Laufwerk. Externe Zertifikate außerhalb von `data` und Umgebungsvariablen des Betriebssystems musst du separat sichern.
+
+**Bei Problemen** bleibt die bisherige Version bei Download- oder Prüffehlern aktiv. Scheitert die Sicherung, startet Kickerboard die bisherige Version wieder. Kann die neue Version die Datenbank, den Web-Build oder den Port beim Start nicht bereitstellen, stellt der Server die Sicherung und die letzte laufende Version wieder her. Dateien des fehlgeschlagenen Starts bleiben unter `.kickerboard/rollback-…` erhalten. Nach einer Unterbrechung starte den ursprünglichen Befehl erneut. Ist die Sicherung beschädigt oder fehlt Speicherplatz für die Wiederherstellung, prüfe die Meldung im Startfenster. Die automatische Rückkehr greift beim Startversuch. Später eingetragene Ergebnisse werden nicht durch ein Zurücksetzen im laufenden Betrieb überschrieben.
+
+#### Manuell oder erstmalig von einer älteren Version wechseln
+
+Öffne als Hauptleitung **Einstellungen → Kickerboard-Updates → Nach Updates suchen → Kickerboard.zip herunterladen** oder lade **Kickerboard.zip** von [GitHub Releases](https://github.com/dermuedejones/kickerboard/releases/latest). Die automatischen Quellcode-Archive enthalten keinen Web-Build.
 
 1. Beende den alten Server mit Strg+C. Sichere den vollständigen Ordner `data` und eine eventuell vorhandene `.env`. Behandle beide vertraulich.
 2. Entpacke die neue ZIP-Datei in einen eigenen Ordner. Lass den darin enthaltenen Ordner `node_modules` dort, er enthält die Bibliotheken für Web Push und die Zertifikatserstellung. Kopiere vor dem ersten Start den gesicherten Ordner `data` und gegebenenfalls deine `.env` neben die neue `server.ts`.
@@ -385,7 +408,7 @@ Unter **Beschreibung & Turnierbild** kannst du ein Foto hochladen oder **Bild ge
 
   Starte den Server anschließend neu, unter Windows mit `.\Start.ps1`. Bei **Bild generieren** zeigt die App der Turnierleitung an, ob ein Schlüssel hinterlegt ist. Lass in diesem Fall das Eingabefeld leer. Die Anzeige prüft die Konfiguration. Die API selbst wird erst beim Generieren aufgerufen.
 - **Für ein einzelnes Bild.** Auf `localhost` oder über HTTPS kannst du einen Schlüssel direkt im Formular eingeben. Er hat für diese Anfrage Vorrang vor dem Serverschlüssel. Die App löscht die Eingabe beim Absenden.
-- **Schutz des Schlüssels.** Die Datei `.env` enthält den Schlüssel im Klartext. Schütze sie und gib sie niemals weiter. Die App speichert den Schlüssel weder in den Turnierdaten noch in der JSON-Sicherung. Die ZIP-Datei enthält keine lokalen Zugangsdaten. Die Cloud-Vorschau und dein eigener PC haben jeweils eine eigene Umgebung. Bei einem lokalen Update übernimm bei Bedarf deine eigene `.env` separat.
+- **Schutz des Schlüssels.** Die Datei `.env` enthält den Schlüssel im Klartext. Schütze sie und gib sie niemals weiter. Die App speichert den Schlüssel weder in den Turnierdaten noch in der JSON-Sicherung. Die ZIP-Datei enthält keine lokalen Zugangsdaten. Die Cloud-Vorschau und dein eigener PC haben jeweils eine eigene Umgebung. Bei einem manuellen Update übernimm deine eigene `.env` separat. Beim automatischen Update bleibt sie am selben Ort.
 
 #### Falls die Bildgenerierung fehlschlägt
 
@@ -458,4 +481,4 @@ Der Workflow [Release Kickerboard](https://github.com/dermuedejones/kickerboard/
 
 Für eine neue Version erhöhe die Paketversion im Format `X.Y.Z`, zum Beispiel mit `npm version patch --no-git-tag-version`. Übernimm `package.json` und `package-lock.json` zusammen mit deinen Änderungen in den Commit auf `main`. Der Workflow erstellt den passenden Tag und veröffentlicht **Kickerboard.zip**, **Kickerboard.zip.sha256** und **LICENSE**. Bereits veröffentlichte Versionen bleiben unverändert. Bei einem manuellen Start wähle `main` oder einen Versions-Tag, der zur Paketversion passt.
 
-Lokal kannst du das Paket nach dem Build mit `node scripts/package.mjs` erstellen und mit `node scripts/check-package.mjs` prüfen. Dafür werden `zip` und `unzip` benötigt. Die Prüfsumme eines direkt heruntergeladenen Pakets kannst du mit `Get-FileHash .\Kickerboard.zip -Algorithm SHA256` in PowerShell mit dem Wert in `Kickerboard.zip.sha256` vergleichen.
+Lokal kannst du das Paket nach dem Build mit `node scripts/package.mjs` erstellen und mit `node scripts/check-package.mjs` prüfen. Mit `node scripts/check-install.mjs` prüfst du unter Linux anschließend ein echtes Update mit zwei Testpaketen, einer simulierten GitHub-Verbindung, HTTPS, Neustart und Wiederherstellung in einem temporären Verzeichnis. Für Paketbau und diese Tests werden `zip` und `unzip` benötigt. Die automatische Installation selbst braucht nur Node.js ab Version 24. Die Prüfsumme eines direkt heruntergeladenen Pakets kannst du mit `Get-FileHash .\Kickerboard.zip -Algorithm SHA256` in PowerShell mit dem Wert in `Kickerboard.zip.sha256` vergleichen.

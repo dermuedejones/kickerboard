@@ -48,6 +48,7 @@ jobs:
         run: |
           node scripts/package.mjs
           node scripts/check-package.mjs
+          node scripts/check-install.mjs
           sha256sum Kickerboard.zip > Kickerboard.zip.sha256
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -94,6 +95,6 @@ jobs:
           fi
           gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE \
             --target "$GITHUB_SHA" --title "Kickerboard $TAG" \
-            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Sichere vor dem Update den Ordner **data** und deine **.env**. Die Anleitung steht in der [README](https://github.com/$GH_REPO/blob/$TAG/README.md). Die [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE) liegt dem Paket bei." \
+            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. [Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
             --generate-notes
           echo "[Kickerboard $TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

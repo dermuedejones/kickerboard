@@ -68,11 +68,19 @@ test('only the primary owner can manually check and download an attachment, with
   for (const visit of [guest, player]) {
     await visit('updates', undefined, 403)
     await visit(download, undefined, 403)
+    await visit('updates/install', {version:latest,confirm:true}, 403)
+    await visit('updates/status', undefined, 403)
   }
   await player('auth/redeem-admin', (await owner('auth/admin-link', target)).json())
   assert.equal((await player('session')).json().session.admin, true)
   await player('updates', undefined, 403)
   await player(download, undefined, 403)
+  await player('updates/install', {version:latest,confirm:true}, 403)
+  await player('updates/status', undefined, 403)
+  await owner('updates/install', undefined, 405)
+  await owner('updates/status', {}, 405)
+  // An embedded server and a source checkout have no supervisor to restart.
+  await owner('updates/install', {version:latest,confirm:true}, 409)
   await owner('updates', {}, 405)
   for (const query of ['', '?version=v1.2.3', '?version=1.2.3&version=1.2.4', '?version=../bad']) {
     await owner('updates/download' + query, undefined, 400)

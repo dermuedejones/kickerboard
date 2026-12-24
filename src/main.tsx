@@ -20,7 +20,7 @@ import './delegation.css'
 import './appearance.css'
 import './matchday.css'
 
-async function getSession():Promise<{session:Session,version:number}> {
+async function getSession():Promise<{session:Session,version:number,appVersion?:string}> {
   const result = await fetch('/api/session',{signal:AbortSignal.timeout(10000)})
   if (!result.ok) throw new Error('Zugriff fehlgeschlagen.')
   return result.json()
@@ -67,6 +67,7 @@ function App() {
   const [error,setError] = useState('')
   const [toast,setToast] = useState<Notice>('')
   const saving = useRef(false)
+  const serverVersion = useRef<string | undefined>(undefined)
   function show(node:ReactNode) { setError(''); setModal(node) }
   const close = () => show(null)
   useEffect(() => {
@@ -103,6 +104,13 @@ function App() {
         }
         const access = await getSession()
         if (cancelled || saving.current) return
+        // Refresh spectators and other devices after a managed restart. Never
+        // discard an open editor or interrupt the owner's update progress.
+        serverVersion.current ??= access.appVersion
+        if (!editing && access.appVersion && access.appVersion !== serverVersion.current) {
+          location.reload()
+          return
+        }
         const next = access.session
         if (editing && (session.admin !== next.admin || session.playerId !== next.playerId)) close()
         if (next.admin) setAccessNotice('')

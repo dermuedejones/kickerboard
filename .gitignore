@@ -1,4 +1,6 @@
 /data/
+/backups/
+/.kickerboard/
 /node_modules/
 /dist/
 /scratch/

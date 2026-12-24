@@ -82,6 +82,9 @@ try {
   }
   includeRuntime('web-push')
   includeRuntime('node-forge')
+  // Only ready-to-run packages have the complete runtime and managed launcher.
+  const {name,version} = JSON.parse(readFileSync(join(target,'package.json'),'utf8'))
+  writeFileSync(join(target,'release.json'), JSON.stringify({name,version,format:1})+'\n')
   writeFileSync(join(target, 'Start.cmd'), windows.replaceAll('\n', '\r\n'))
   writeFileSync(join(target, 'Start.sh'), unix, { mode: 0o755 })
   execFileSync('zip', ['-q', '-X', '-r', 'Kickerboard.zip', 'Kickerboard'], { cwd: staging })
