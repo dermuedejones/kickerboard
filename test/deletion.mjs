@@ -69,7 +69,11 @@ test('deleting a tournament updates open Elo views and profiles, even when only 
     await button(dialog,'Löschen').click()
     await admin.waitForURL(baseURL+'/#turniere')
   }
-  await phone.goto('/#ranglisten')
+  await phone.goto('/#turnier/'+removed.id)
+  await phone.getByRole('link',{ name:'Ranglisten',exact:true }).tap()
+  const tournaments = phone.getByRole('link',{ name:'Turniere',exact:true })
+  await phone.locator('.ranking-panel').waitFor()
+  assert.equal(await tournaments.getAttribute('href'),'#turnier/'+removed.id)
   const removedYear = filter(phone,'Jahr').locator('option').filter({hasText:/^2020$/})
   await filter(phone,'Jahr').selectOption('2020')
   assert.equal(await removedYear.count(),1)
@@ -83,6 +87,7 @@ test('deleting a tournament updates open Elo views and profiles, even when only 
   await remove(removed,'4 Spiele (3 Ergebnisse)')
   await viewer.waitForURL(baseURL+'/#ranglisten')
   await removedYear.waitFor({state:'detached'})
+  assert.equal(await tournaments.getAttribute('href'),'#turniere')
   for (const page of [phone,viewer]) {
     assert.equal(await filter(page,'Turnier filtern').inputValue(),'')
     assert.equal(await filter(page,'Jahr').inputValue(),'')

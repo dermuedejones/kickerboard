@@ -200,7 +200,7 @@ test('Manual and rolling tournaments shared between a phone and a desktop', asyn
   await submit(phone, 'Speichern')
   await checkWidth(phone)
   await phone.getByRole('link', { name: 'Turniere', exact: true }).click()
-  await phone.getByRole('link', { name: /Frühlingsrunde/ }).click()
+  await phone.getByRole('heading', { name: 'Frühlingsrunde', exact: true }).waitFor()
   await button(phone, 'Turnieroptionen').click()
   await button(phone.getByRole('dialog'), 'Spieler hinzufügen').click()
   await phone.getByRole('dialog').getByText('Dora', { exact: true }).click()

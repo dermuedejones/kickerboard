@@ -10,7 +10,7 @@ import { forgetAdminKey, rememberAdminLogin } from './AdminQr'
 import { TournamentWelcome } from './TournamentWelcome'
 import { PlayerStats } from './PlayerStats.tsx'
 import { EloToast, useTournamentElo } from './EloMotion'
-import { AppContext, Confirm, useApp } from './ui'
+import { AppContext, Confirm, linkTo, useApp } from './ui'
 import { Enrollment, Players } from './players'
 import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
 import { Dashboard, TournamentBar, TournamentControls, Tournaments } from './tournament'
@@ -73,6 +73,32 @@ async function getData():Promise<State> {
   const res = await fetch('/api/state',{signal:AbortSignal.timeout(30000)})
   if (!res.ok) throw new Error('Daten nicht verfügbar')
   return res.json()
+}
+
+const tournamentKey = 'kicker-active-tournament'
+
+// Keep the return destination separate from the page being rendered. A ranking
+// filter can refer to a different tournament without changing the selection.
+function useTournamentReturn(data:State|null, current:Tournament|undefined, session:Session) {
+  const profile = session.playerId ? 'player/'+session.playerId : session.admin ? 'admin' : 'guest'
+  const [saved,setSaved] = useState<{profile:string,id:string}|null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(tournamentKey) ?? 'null') }
+    catch { return null }
+  })
+  const selected = current ?? (saved?.profile === profile
+    ? data?.tournaments.find(t=>t.id === saved.id) : undefined)
+  const id = selected?.id
+  useEffect(()=>{
+    // Wait for the first roster before discarding a deleted or inaccessible cup.
+    if (!data || (saved?.profile === profile && saved.id === id) || (!saved && !id)) return
+    const next = id ? {profile,id} : null
+    setSaved(next)
+    try {
+      if (next) sessionStorage.setItem(tournamentKey,JSON.stringify(next))
+      else sessionStorage.removeItem(tournamentKey)
+    } catch { /* The in-memory selection still works with storage disabled. */ }
+  },[data,profile,id,saved])
+  return selected
 }
 
 function App() {
@@ -262,12 +288,14 @@ function App() {
   const active = page === 'spieler' || page === 'ranglisten' ? page : 'turniere'
   const list = realTournaments(data?.tournaments ?? [])
   const t = page === 'turnier' || page === 'dashboard' ? data?.tournaments.find(t => t.id === id) : !page ? list.find(t => !t.finished) || list[0] || data?.tournaments[0] : undefined
+  const selected = useTournamentReturn(data,t,session)
+  const tournamentHref = active !== 'turniere' && selected ? linkTo(selected) : '#turniere'
   const elo = useTournamentElo(data,t)
   if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const onScreen = page === 'dashboard' && !!t
   const compact = narrow && !!t && !onScreen
   const navigation = <nav aria-label="Hauptnavigation">
-    <a href="#turniere" aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
+    <a href={tournamentHref} aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
     <a href="#spieler" aria-current={active === 'spieler' ? 'page' : undefined}><Users/>Spieler</a>
     <a href="#ranglisten" aria-current={active === 'ranglisten' ? 'page' : undefined}><ChartNoAxesColumn/>Ranglisten</a>
   </nav>

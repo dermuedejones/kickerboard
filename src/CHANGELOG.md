@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.5.2 · 25.12.2026 · Zurück zum aktiven Turnier
+
+### Navigation
+
+- Von Spieler und Ranglisten führt Turniere direkt zum zuletzt geöffneten Turnier zurück. Ein weiterer Tipp auf Turniere öffnet die vollständige Liste.
+- Jeder Browser-Tab merkt sich seine Auswahl auch beim Neuladen. Filter in den Ranglisten ändern das aktive Turnier nicht.
+- Wenn das ausgewählte Turnier gelöscht wurde, öffnet sich die Turnierliste.
+
 ## v1.5.1 · 25.12.2026 · Mobile Navigation und Admin-QR-Codes
 
 ### Neu

@@ -2,7 +2,9 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.5.1** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten) · [Mobile Navigation](#ablauf-und-planung) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.5.2** · [Direkt zurück zum aktiven Turnier](#ablauf-und-planung) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+
+**Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
 **Spielbetrieb** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
 
@@ -171,6 +173,8 @@ Bevor ein Spielerlink den Admin-Zugang ersetzt oder der Hauptleitungslink ein Sp
 Der Feierabend-Cup ist ein Beispiel mit offener Anmeldung. Seine Ergebnisse zählen ausschließlich in seiner eigenen Turniertabelle. Unter **Ranglisten → Turnier filtern** kannst du ihn gezielt auswählen. Unter **Einstellungen → Beispieldaten entfernen** lässt er sich löschen. Wenn du einen Beispielspieler in ein eigenes Turnier aufnimmst, bleibt sein Profil nach dem Entfernen der Demo erhalten.
 
 Wähle unter **Neues Turnier** den Namen, das Datum und die Turnierart. Ein Tagesturnier verwendet in allen Runden dasselbe Datum. Bei einem mehrtägigen Turnier kann jede manuelle Runde ein eigenes Datum haben. Spiele benötigen mindestens zwei aktive Teilnehmer. Die Kombinationen Einzel gegen Einzel, Einzel gegen Doppel und Doppel gegen Doppel sind möglich.
+
+Über **Turniere** kommst du aus **Spieler** und **Ranglisten** direkt zum zuletzt geöffneten Turnier zurück. Tippe dort erneut auf **Turniere**, um alle Turniere zu sehen. Die Auswahl bleibt in diesem Tab auch beim Neuladen erhalten. Der Turnierfilter in den Ranglisten ändert sie nicht. Wenn noch kein Turnier ausgewählt ist oder es gelöscht wurde, öffnet sich die Turnierliste.
 
 Auf dem Handy bleiben **Turniere**, **Spieler** und **Ranglisten** oben sichtbar. Tippe auf den **Turniernamen**, um die **Turnierdetails** zu öffnen. Hier kannst du das **Dashboard** starten, **Turnier wechseln** wählen und auf das Turnier reagieren. In der Turnierliste öffnet das **Info-Symbol** dieselben Details.
 
