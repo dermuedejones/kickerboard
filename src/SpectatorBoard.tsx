@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, ChevronRight, ListOrdered, Maximize, Minimize, Pause, Play, Swords, Trophy, Users, VideoOff, WifiOff, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, ChevronRight, GitFork, ListOrdered, Maximize, Minimize, Pause, Play, Swords, Trophy, Users, VideoOff, WifiOff, X } from 'lucide-react'
 import { useArena } from './Arena'
 import { DashboardPhoto } from './DashboardPhoto'
 import { Dismissible } from './Dismissible'
@@ -7,6 +7,7 @@ import { EloNumber, signed } from './EloMotion'
 import { useMatchBoard } from './goalFeed'
 import { useFeed } from './Camera.tsx'
 import { AppearanceButton } from './appearance'
+import { PlayoffBracket } from './PlayoffBracket'
 import { classicWinner, groupTable, stageName } from './classic'
 import { rankings, scoringLabel, scoringName, scoringText, scoringValue } from './elo'
 import { displayName } from './policy'
@@ -442,6 +443,40 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
   </aside>
 }
 
+// Keep the camera and standings mounted while showing the draw. This preserves
+// the stream, pagination and goal counter across slide changes.
+function usePlayoffSlides(enabled:boolean,first?:Match) {
+  const [tree,setTree]=useState(false)
+  const [rotate,setRotate]=useState(true)
+  const live=useMatchBoard(first)
+  useEffect(()=>{
+    if(!enabled) {setTree(false);setRotate(true)}
+  },[enabled])
+  useEffect(()=>{
+    if (!enabled || !rotate) return
+    // Let a live goal take precedence over a scheduled slide.
+    if (live?.goals.length) setTree(false)
+  },[enabled,live,rotate])
+  useEffect(()=>{
+    if (!enabled || !rotate) return
+    const timer=setInterval(()=>{
+      if (!document.hidden && !document.querySelector('dialog[open]')) setTree(!tree)
+    },tree ? 12000 : 24000)
+    return ()=>clearInterval(timer)
+  },[enabled,tree,rotate,live])
+  const show=tree && enabled
+  const switchLabel=show?'Tabelle anzeigen':'K.-o.-Baum anzeigen'
+  const pauseLabel=rotate?'Ansichtswechsel pausieren':'Ansichtswechsel fortsetzen'
+  return {show,pin:()=>setRotate(false),controls:enabled && <div className="tv-slide-buttons">
+    <button type="button" aria-label={switchLabel} title={switchLabel} onClick={()=>{setTree(!show);setRotate(false)}}>
+      {show?<ChartNoAxesColumn/>:<GitFork className="tv-fork"/>}
+    </button>
+    <button type="button" aria-label={pauseLabel} title={pauseLabel} onClick={()=>setRotate(!rotate)}>
+      {rotate?<Pause/>:<Play/>}
+    </button>
+  </div>}
+}
+
 export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
   const {branding} = useApp()
   const board = useRef<HTMLElement>(null)
@@ -449,7 +484,8 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
   const pending = useMemo(()=>t.finished ? [] : queued(t).slice(0,4),[t])
   const played = matches.filter(m=>m.score).length
   const arena=useArena(t,matches,pending[0],offline)
-  return <section className="tv-board" ref={board} aria-label="Dashboard">
+  const slides=usePlayoffSlides(!!t.classic && t.rounds.length>1,pending[0])
+  return <section className="tv-board" data-bracket={slides.show} ref={board} aria-label="Dashboard">
     <div className={'tv-titlebar'+(t.classic && t.rounds.length ? ' tv-classic-head' : '')}>
       <img src={branding.icon || '/mark.svg'} alt={branding.title}/>
       <h1 title={t.name}>{t.name}</h1>
@@ -460,6 +496,7 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
         {offline ? <strong role="alert"><WifiOff size={18}/>Offline</strong> :
           <span><Swords size={18}/>{played} {played===1?'Spiel':'Spiele'}</span>}
         <Clock/>
+        {slides.controls}
         {arena.control}
         <AppearanceButton dashboard/>
         <ScreenControls board={board} back={linkTo(t)}/>
@@ -467,6 +504,7 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
     </div>
     <CameraScreen t={t} matches={matches} pending={pending} offline={offline}/>
     <Standings t={t} matches={matches} key={t.classic && t.rounds.length === 1 ? 'groups' : t.scoring?.mode ?? 'elo'}/>
+    {slides.show && <PlayoffBracket t={t} dashboard interact={slides.pin}/>}
     {arena.layers}
   </section>
 }

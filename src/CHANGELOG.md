@@ -1,0 +1,123 @@
+# Kickerboard · Änderungsprotokoll
+
+Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
+
+## v1.5.0 · 25.12.2026 · Playoffs und helles Dashboard
+
+### Neu
+
+- Der K.-o.-Baum hat ein eigenes Vollbild. Mit Plus und Minus lässt sich der Ausschnitt ändern. Einpassen zeigt alle Begegnungen. Zum Verschieben ziehen oder wischen.
+- Wer weiterkommt, erscheint mit einer kurzen Animation in der nächsten Runde. Nach dem Finale markieren eine goldene Linie und ein Pokal den Weg des Siegerteams.
+- Während der Playoffs wechselt das Dashboard automatisch zwischen Spielbetrieb und Turnierbaum. Beide Ansichten lassen sich festhalten.
+- Im Dashboard stehen Hell und Dunkel bei allen acht Farbschemata zur Wahl. Der Browser merkt sich die Helligkeit getrennt von der übrigen App.
+- Über Kickerboard enthält jetzt dieses Änderungsprotokoll. Es ist auch ohne Verbindung zu GitHub lesbar.
+
+### Behoben
+
+- Auf einem Laptop mit 1366 × 768 Pixeln passen acht Doppel mit allen sieben Begegnungen ohne zusätzliches Scrollen in den Baum. Auf einem Tablet mit 768 Pixeln Breite entfällt der seitliche Überstand.
+
+## v1.4.1 · 25.12.2026 · Stadionton und Jubel
+
+### Neu
+
+- Das Dashboard stellt Paarungen mit Bildern vor. Eigene Klänge und Vollbild-Effekte feiern Tore und bestätigte Siege.
+- Das Lautsprechersymbol öffnet getrennte Schalter für Ton und Effekte, einen Lautstärkeregler und drei Vorschauen. Alle Tondateien sind im Paket enthalten.
+
+### Details
+
+- Zurückgenommene Tore, Korrekturen und nachgetragene Ergebnisse lösen keinen Jubel aus. Antippen oder Esc überspringt die Einblendung. Bei reduzierter Bewegung entfällt das Konfetti.
+- Ton und Effekte sind anfangs ausgeschaltet. Nach dem Neuladen bleibt die Lautstärke gespeichert. Den Ton musst du erneut einschalten.
+
+## v1.4.0 · 25.12.2026 · Live zählen und neue Spielmodi
+
+### Neu
+
+- Spieler und Turnierleitung können Tore einzeln zählen und bis zur Bestätigung zurücknehmen. Alle Geräte sehen den Zwischenstand. Erst das bestätigte Ergebnis zählt für die Ranglisten.
+- Bei König des Tisches bleibt die siegreiche Seite am Tisch. Im Modus Herausforderungen können Spieler einander zu einem Einzel einladen.
+- Das Dashboard hebt Tore, Matchball und neue Paarungen hervor. Die Ansichten Fokus und Kompakt ergänzen das Standardlayout.
+- Die Spielerstatistik zeigt den Elo-Verlauf, den direkten Vergleich mit Gegnern und die Bilanz mit Doppelpartnern.
+
+### Verbessert
+
+- Vor Änderungen der Spielplanung warnt die App, wenn offene Partien entfallen. Unabhängige Änderungen auf anderen Geräten lassen laufende Eingaben bestehen.
+- Der Live-Zähler übersteht einen Serverneustart. Bei einer neuen Paarung verfällt der unbestätigte Zwischenstand der alten Partie.
+- Der Wechsel von der Rangliste zur Spielerstatistik übernimmt die gewählten Filter.
+
+### Behoben
+
+- Gleichzeitige Änderungen an Spitzname und Foto überschreiben sich nicht mehr gegenseitig. Die Bildauswahl ist per Tastatur erreichbar.
+- Die Großansicht eines gelöschten Galeriefotos schließt sich auch auf anderen Geräten.
+- Wer im Dashboard die Tabellenseite manuell wechselt, erhält wieder die vollen zwölf Sekunden bis zum nächsten Wechsel.
+
+## v1.3.1 · 24.12.2026 · Vier weitere Farbschemata
+
+### Neu
+
+- Neon Arcade, Flutlicht, Retro und Oktoberfest erweitern die Auswahl auf acht Farbschemata mit eigenen Motiven und Akzenten für Turnier und Dashboard.
+
+### Verbessert
+
+- Die Farbauswahl zeigt eine Vorschau. Offene Tabs desselben Browsers übernehmen das gewählte Farbschema.
+
+## v1.3.0 · 24.12.2026 · QR-Empfang und Spielerstatistik
+
+### Neu
+
+- Nach einem Ergebnis zeigen die Tabellen und das Dashboard animierte Elo-Änderungen an.
+- Beim ersten Besuch über einen persönlichen QR-Code führt eine Willkommensseite zu offenen Turnieren, Anmeldung, Profilbild und Spitzname. Eine Kurzanleitung erklärt den Spielbetrieb.
+- Spieler sehen ihre Form, Serien und getrennte Bilanzen für Einzel und Doppel.
+
+## v1.2.1 · 24.12.2026 · Eigener Titel und eigenes Symbol
+
+### Neu
+
+- Die Turnierleitung kann den Seitentitel ändern und ein Symbol hochladen oder mit dem hinterlegten OpenAI-Schlüssel erstellen. Eine Vorschau zeigt die Änderung vor dem Speichern.
+- Die Anpassungen gelten für alle Geräte, einschließlich Browsertitel, Startbildschirm-Symbole und persönlicher QR-Karten.
+
+## v1.2.0 · 24.12.2026 · Automatische Installation und Sicherung
+
+### Neu
+
+- Die Hauptleitung kann geprüfte GitHub-Veröffentlichungen direkt auf dem Server installieren. Vor dem Wechsel sichert Kickerboard die lokalen Daten und Einstellungen und startet anschließend neu.
+
+### Verbessert
+
+- Startskripte und Datenpfade bleiben erhalten. Schlägt die Sicherung fehl, stoppt das Update. Startet die neue Version nicht richtig, kehrt der Server zur vorherigen Version zurück.
+
+## v1.1.0 · 24.12.2026 · Turnierwertung und Gesamt-Elo
+
+### Neu
+
+- Neben Elo stehen im Turnier klassische Punkte, Siegquote und Tordifferenz zur Wahl. Die Gesamt-, Jahres-, Einzel- und Doppelranglisten verwenden weiter Elo.
+- Die App enthält die Kickerboard Community Licence 1.0 und unter Über Kickerboard die Projektlinks und Lizenzhinweise.
+
+### Verbessert
+
+- Turnierwertung und allgemeine Elo-Einstellungen sind getrennt. Bestehende Turniere behalten ihre bisherige Wertung, wenn sich die allgemeinen Einstellungen ändern.
+
+### Behoben
+
+- Erreicht die Updateprüfung das Anfragelimit von GitHub, gibt der Server jetzt den passenden Fehlercode 429 zurück.
+
+## v1.0.0 · 24.12.2026 · Erste GitHub-Veröffentlichung
+
+### Spielbetrieb
+
+- Handy und PC teilen Spieler, Profilbilder, Spitznamen, Turniere und Ergebnisse. Die Turnierleitung steuert die Anmeldung, bestätigt Profilansprüche und vergibt persönliche Zugänge per Link oder QR-Code.
+- Tagesturniere und mehrtägige Turniere unterstützen Einzel, Doppel und Einzel gegen Doppel. Gespielt wird bis fünf Tore.
+- Manuelle Runden, mehrere Spiele pro Auslosung, fortlaufende Warteschlangen mit Zeit- oder Spiellimit und klassische Gruppen mit Playoffs stehen zur Wahl.
+- Die Planung kann Einsätze ausgleichen oder möglichst viele Personen einsetzen. Spätere Einstiege, Pausen, Neuauslosung und eine gemeinsame Spielhistorie sind möglich.
+- Die Ranglisten mitteln Elo über viele Reihenfolgen und berücksichtigen die gewählten Gewichte der Spielformen.
+
+### Rund ums Turnier
+
+- Das Dashboard zeigt Tischkamera, Spielplan, Live-Tabelle, Ergebnisse und neue Fotos. Die Kamera kann direkt am Server laufen.
+- Spielaufrufe per Push, lokale HTTPS-Zertifikate, Galerie mit Handyaufnahme, Gästebuch, Emoji-Reaktionen und Turnierstatistiken gehören zum Paket.
+- Helle und dunkle Ansichten, vier Farbschemata, eigene Turnierbilder und optionale Bilderzeugung stehen bereit.
+- Die erste GitHub-Version prüft und lädt neue Pakete mit Prüfsumme herunter. Die Installation erfolgt in dieser Version noch von Hand.
+
+### Korrekturen bis zur ersten Veröffentlichung
+
+- Gelöschte Turniere hinterlassen keine Spiele in den Ranglisten. Beim Beenden einer freien Runde entfallen offene Partien.
+- Die Turnierleitung kann korrigierte oder entfernte Ergebnisse erneut bearbeiten. Die Turnieroptionen sind auch über die Turnierliste erreichbar.
+- Verschiedene Emoji-Reaktionen zeigen ihre eigenen Anzahlen. Hinweise lassen sich wegwischen oder schließen. Die Tabellenzeilen im Dashboard bleiben unter der Kopfzeile.

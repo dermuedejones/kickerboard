@@ -29,7 +29,7 @@ try {
   for (const file of ['Start.cmd','Start.ps1','Start.sh','dist/index.html','dist/mark.svg','README.md','server.ts']) {
     assert.ok(statSync(join(dir,file)).size > 0, 'Missing or empty file: '+file)
   }
-  for (const file of ['package.json','LICENSE','public/THIRD_PARTY_LICENSES.txt']) {
+  for (const file of ['package.json','LICENSE','src/CHANGELOG.md','public/THIRD_PARTY_LICENSES.txt']) {
     assert.deepEqual(readFileSync(join(dir,file)), readFileSync(join(root,file)))
   }
   const {createServer} = await import(pathToFileURL(join(dir,'server.ts')).href)

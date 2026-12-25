@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.4.1** · [Stadionton und Vollbild-Effekte im Dashboard](#ton-und-vollbild-effekte)
+**Neu in v1.5.0** · [K.-o.-Baum im Vollbild](#playoffs-im-vollbild) · [Helles Dashboard](#dashboard-für-fernseher-und-beamer) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Spielbetrieb** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
 
@@ -96,7 +96,8 @@ Der Ordner `data` enthält die Datenbank mit Spielständen, Profilen, Galerie, G
 - **Registrierung.** Über **Mitspielen → Registrieren** wählt jeder einen eindeutigen Benutzernamen. Spitzname und Foto sind optional. Ein vorhandenes Profil kann mit **Mitspielen** an weiteren offenen Turnieren teilnehmen. In **Mein Profil** lässt sich das Foto oder der angezeigte Spitzname ändern. Der Benutzername bleibt zur Identifizierung erhalten. Bilder werden auf dem Gerät mittig zugeschnitten und auf 320 × 320 Pixel verkleinert.
 - **Sitzung verloren.** Die Spielersitzung gilt **30 Tage** im jeweiligen Browser. Nach einem Gerätewechsel oder dem Löschen von Cookies öffne deinen [Zugangslink](#zugangslinks-und-qr-codes) oder scanne deinen QR-Code. Alternativ wähle in **Mein Profil** deinen Benutzernamen und tippe auf **Profil beanspruchen**. Die Turnierleitung prüft die Identität persönlich und bestätigt oder verwirft die Anfrage unter **Spieler**. Anfragen verfallen nach 24 Stunden.
 - **Mitglieder.** Die Turnierleitung kann Profile bearbeiten und noch nicht verwendete Profile löschen. **… → Teilnahme verwalten** pausiert einzelne Spieler oder holt sie zurück. Wer noch keiner Partie zugeordnet ist, kann aus dem Turnier entfernt werden. Frühere Spielergebnisse bleiben erhalten.
-- **Darstellung.** Öffne oben rechts **⋯ (Weitere Optionen) → Darstellung**. Wähle zwischen **Klassisch**, **Weihnachten**, **Geburtstag**, **Party**, **Neon Arcade**, **Flutlicht**, **Retro** und **Oktoberfest**. Alle acht Farbschemata gibt es in **Hell** und **Dunkel**. Über **⋯ → Dunkelmodus** oder **⋯ → Hellmodus** wechselst du direkt zwischen beiden Modi. Der Browser speichert deine Auswahl und übernimmt sie sofort in allen Tabs mit derselben Kickerboard-Adresse. Das Dashboard bleibt dunkel und übernimmt die passenden Akzentfarben. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
+- **Darstellung.** Öffne oben rechts **⋯ (Weitere Optionen) → Darstellung**. Wähle zwischen **Klassisch**, **Weihnachten**, **Geburtstag**, **Party**, **Neon Arcade**, **Flutlicht**, **Retro** und **Oktoberfest**. Alle acht Farbschemata gibt es in **Hell** und **Dunkel**. Über **⋯ → Dunkelmodus** oder **⋯ → Hellmodus** wechselst du direkt zwischen beiden Modi. Der Browser speichert deine Auswahl und übernimmt sie sofort in allen Tabs mit derselben Kickerboard-Adresse. Im Dashboard kannst du Hell oder Dunkel unabhängig von den übrigen Seiten einstellen. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
+- **Änderungsprotokoll.** Unter **⋯ → Über Kickerboard → Änderungsprotokoll** findest du alle Versionen seit v1.0.0. Wechsle über die Versionsliste oder die Pfeile zwischen Neuerungen, Verbesserungen und Fehlerbehebungen. Die Einträge sind auch ohne Internet lesbar.
 
 ### Seitentitel und Symbol
 
@@ -183,6 +184,14 @@ Unter **⋯ (Weitere Optionen) → Layout** wählst du die Ansicht für diesen B
 **Korrekturen.** Die Turnierleitung kann auch nach Turnierende Ergebnisse ändern. Bei früheren Phasen prüft Kickerboard, ob alle späteren Paarungen unverändert bleiben. Eine Änderung, die etwa andere Teams für das Halbfinale qualifizieren würde, wird abgelehnt. Entfernen kannst du Ergebnisse nur in der letzten gestarteten Phase. Solange eine neue Phase noch kein Ergebnis hat, kannst du sie unter **… → [Phase] zurücknehmen** entfernen. Entfernst du das Finalergebnis eines abgeschlossenen Turniers, wird das Turnier nach Bestätigung wieder geöffnet. Nach dem erneuten Eintragen kannst du es wieder beenden.
 
 **Größe.** Möglich sind 1 bis 16 Gruppen mit jeweils mindestens zwei Seiten und 1 bis 8 Qualifikationsplätzen je Gruppe. Insgesamt brauchen die Playoffs 2 bis 64 Teilnehmer oder Teams. Die Gruppen unterscheiden sich höchstens um eine Seite. Es sind bis zu 4.096 Gruppenspiele möglich. Bei mehreren Turniertagen gilt für die Wertung jeweils das Startdatum der Phase.
+
+### Playoffs im Vollbild
+
+Öffne **Spielplan → Playoffs**. Das Vollbildsymbol am K.-o.-Baum zeigt das Turnier auf der ganzen Fläche. Falls der Browser kein echtes Vollbild unterstützt, füllt der Baum den Tab aus. Über dasselbe Symbol oder **Esc** kehrst du zurück. Die Berechtigungen zum Eintragen und Korrigieren von Ergebnissen bleiben erhalten.
+
+- Bei **acht festen Doppeln** mit je vier Qualifikationsplätzen in zwei Gruppen spielen alle 16 Personen nach der Gruppenphase im Viertelfinale weiter. Es folgen vier Viertelfinalspiele, zwei Halbfinalspiele und das Finale.
+- **Einpassen** zwischen Minus und Plus zeigt den ganzen Baum. Bei großen Turnieren werden die Namen in der Übersicht klein. Vergrößere den gewünschten Bereich mit **+** und verschiebe den Baum per Maus, Wischgeste oder Scrollrad. **Zur Runde** springt direkt zu einer Phase. Auf schmalen Handys steht zunächst die aktuelle Runde im Mittelpunkt.
+- Die Sieger rücken nach Bestätigung des Ergebnisses in die nächste Runde. Nach dem Finale führt der goldene Weg vom ersten K.-o.-Spiel des Siegerteams zum Pokal. Bei reduzierter Bewegung entfällt die Animation.
 
 ### Freies Spiel
 
@@ -390,7 +399,9 @@ Jedes Spielerprofil hat pro Inhalt eine Reaktion, auch beim Wechsel des Geräts 
 
 Öffne im gewünschten Turnier **Dashboard** über das Monitor-Symbol in der Turnierleiste. Das Symbol oben rechts neben dem **×** schaltet das **Vollbild** ein und aus. Mit **×** kommst du zum Turnier zurück. Wenn der Browser die Funktion unterstützt, hält Kickerboard den Bildschirm im Vollbild wach.
 
-Über das Palettensymbol im Dashboard kannst du auch im Vollbild das Farbschema wechseln. Die Anzeigetafel behält für gute Lesbarkeit ihren dunklen Hintergrund.
+Öffne das Palettensymbol **Darstellung** und wähle **Hell** oder **Dunkel**. Das Dashboard startet beim ersten Besuch dunkel. Der Browser speichert diesen Modus unabhängig von der normalen Turnieransicht. Die acht Farbschemata gelten weiterhin für beide Ansichten. Der Kamerabereich behält für lesbare Spielstände eine dunkle Einblendung.
+
+Während der Playoffs wechselt das Dashboard automatisch zwischen Kamera mit Tabelle (24 Sekunden) und K.-o.-Baum (12 Sekunden). Ein Live-Tor holt im Automatikbetrieb die Spielansicht zurück. Das Baum- bzw. Tabellensymbol oben wählt eine Ansicht und hält sie fest. Auch beim Verschieben oder Zoomen bleibt der Baum stehen. Mit der Pause- und Wiedergabetaste daneben steuerst du den **Ansichtswechsel**. Der Baum im Dashboard ist auch für die Turnierleitung schreibgeschützt.
 
 Für einen zweiten Bildschirm öffnest du die normale Netzwerkadresse auf dem Anzeigegerät und wählst das Turnier und **Dashboard**. Die Adresse mit `#dashboard/` und der Turnier-ID lässt sich als Lesezeichen speichern. Verwende auf einem öffentlich zugänglichen Bildschirm einen Browser ohne Admin-Sitzung.
 
@@ -542,7 +553,7 @@ npm test
 node --test test/*.mjs
 ```
 
-Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node --test test/celebrations.mjs test/dashboardPhotos.mjs` prüfst du die Töne, die Vollbild-Effekte und die Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
+Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node --test test/classic.mjs test/playoffBoard.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node --test test/celebrations.mjs test/dashboardPhotos.mjs` prüfst du die Töne, die Vollbild-Effekte und die Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
 
 ### Lizenz und Projektlinks
 

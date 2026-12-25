@@ -16,6 +16,7 @@
 
 .dialog-inner:has(>.about-kickerboard) .dialog-title {
   position:sticky;
+  z-index:2;
   top:0;
   margin:-10px 0 6px;
   padding:10px 0;
@@ -45,3 +46,22 @@
 }
 .about-kickerboard>p+p {margin-top:8px}
 .about-kickerboard details p {font-size:13px}
+.about-kickerboard .about-history {margin:2px 0 18px}
+.about-history summary {list-style:none;display:flex;align-items:center;gap:8px}
+.about-history summary::-webkit-details-marker {display:none}
+.about-history summary svg:last-child {margin-left:auto}
+.about-history[open] summary svg:last-child {transform:rotate(180deg)}
+.release-skip {display:flex;align-items:center;gap:6px;padding:12px 10px 0}
+.release-skip .select {flex:1}
+.release-skip select {height:38px;font-size:13px;font-weight:625;font-variant-numeric:tabular-nums}
+.about-kickerboard .release-notes {padding:12px 15px 15px}
+.about-kickerboard .release-notes h3 {border:none;margin:0;padding:0;font-size:17px}
+.release-notes h4 {margin:14px 0 5px;color:var(--green);font-size:13px}
+.release-notes ul {padding-left:17px;margin:0;font-size:13px}
+.release-notes li+li {margin-top:7px}
+.release-notes li::marker {color:var(--green)}
+@media(max-width:380px) {
+  .release-skip {gap:0;padding-inline:2px}
+  .release-skip select {padding:0 20px 0 6px;font-size:12px}
+  .release-skip .select svg {right:5px}
+}
