@@ -161,7 +161,9 @@ export function TurnCall({playerId,t,match,inline=false}:{playerId:string,t:Tour
   const team = (ids:string[])=>ids.map(id=>shortName(displayName(players.get(id)!))).join(' & ')
   return <Dismissible className="turn-call" label={'Spielaufruf schließen · '+t.name} onDismiss={dismiss}>
     <button className="turn-open" type="button" onClick={()=>show(<ScoreEditor t={t} match={match}/>)}>
-      <BellRing size={inline?17:21}/><span><strong>Du bist dran!</strong>{!inline && <small>{t.name} · {team(match.a)} gegen {team(match.b)}</small>}</span>
+      <BellRing size={inline?17:21}/><span><strong>Du bist dran!</strong>{!inline && <small>
+        <span>{t.name}</span> · <span>{team(match.a)} gegen {team(match.b)}</span>
+      </small>}</span>
       <span className="turn-link">Zum Ergebnis<ChevronRight size={17}/></span>
     </button>
   </Dismissible>

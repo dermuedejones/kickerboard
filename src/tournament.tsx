@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, LockKeyhole, MonitorPlay, Pause, Play, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, LockKeyhole, MonitorPlay, Pause, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
 import { ClassicPlan } from './ClassicPlan'
 import { Challenges } from './Challenges'
 import { GroupTables } from './ClassicTables'
@@ -18,7 +18,7 @@ import { TournamentEditor } from './planning'
 import { StatsUnavailable, TournamentDetails, TournamentSummary, useTournamentStats } from './TournamentSummary'
 import { AllGames, Queue } from './matches'
 import { closedRound, outstanding, stoppedQueue } from './schedule'
-import { Access } from './account'
+import { Access, PauseButton } from './account'
 import { Camera } from './Camera.tsx'
 import { SpectatorBoard } from './SpectatorBoard'
 import type { Tournament } from './types'
@@ -94,12 +94,12 @@ function TournamentOptions({t}: {t:Tournament}) {
   </Dialog>
 }
 
-function TournamentOptionsButton({t, inList = false}:{t:Tournament, inList?:boolean}) {
+function TournamentOptionsButton({t, inList = false, compact = false}:{t:Tournament, inList?:boolean, compact?:boolean}) {
   const {show, busy} = useApp()
   return <button type="button" className="icon-btn outline cup-options" title="Turnieroptionen"
     aria-label={inList ? 'Turnieroptionen für ' + t.name : 'Turnieroptionen'} aria-haspopup="dialog"
     disabled={busy} onClick={() => show(<TournamentOptions t={t}/>)}>
-    <Ellipsis size={21}/>
+    {compact ? <SlidersHorizontal size={18}/> : <Ellipsis size={21}/>}
   </button>
 }
 
@@ -115,53 +115,73 @@ function TournamentPicker({selected}: {selected:Tournament}) {
   </Dialog>
 }
 
-function TournamentBar({t,count}: {t:Tournament,count:number}) {
+// Phones open tournament information from the name or from the list.
+function MobileDetails({t}:{t:Tournament}) {
   const {show} = useApp()
-  const facts = <>
-    <span><CalendarDays/>{prettyDate(t.date)}</span>
-    <span><Users/>{t.players.length} Spieler</span>
-    <span><Swords/>{count} {count === 1 ? 'Spiel' : 'Spiele'}</span>
-  </>
-  const details = () => show(<TournamentDetails t={t}/>)
+  return <TournamentDetails t={t} onSwitch={()=>show(<TournamentPicker selected={t}/>)}/>
+}
+
+export function TournamentBar({t,compact=false}: {t:Tournament,compact?:boolean}) {
+  const {show} = useApp()
+  const count = games(t).filter(m => m.score).length
+  const state = <span className={'cup-state' + (t.finished ? ' finished' : '')}>{t.finished?'Beendet':t.rounds.length?'Live':'Geplant'}</span>
   return <section className="cup-head">
-    <h1><button onClick={() => show(<TournamentPicker selected={t}/>)} title="Turnier wechseln" aria-haspopup="dialog">
+    <h1 aria-label={t.name}><button onClick={()=>show(compact ? <MobileDetails t={t}/> : <TournamentPicker selected={t}/>)}
+      title={compact ? 'Turnierdetails' : 'Turnier wechseln'} aria-label={compact ? 'Turnierdetails' : undefined} aria-haspopup="dialog">
       <span>{t.name}</span><ChevronDown size={16}/>
     </button></h1>
-    <span className={'cup-state' + (t.finished ? ' finished' : '')}>{t.finished?'Beendet':t.rounds.length?'Live':'Geplant'}</span>
-    <div className="cup-photo"><img src={t.image || '/kicker.webp'} alt=""/></div>
-    <div className="cup-facts">{facts}</div>
-    <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>
-    <button className="cup-screen" aria-label="Dashboard" title="Dashboard" onClick={()=>{location.hash='dashboard/'+t.id}}>
-      <MonitorPlay size={18}/><span>Dashboard</span>
-    </button>
-    <button className="cup-info" aria-label="Turnierdetails" title="Turnierdetails" aria-haspopup="dialog" onClick={details}><Info size={18}/></button>
+    {compact ? <div className="cup-meta">
+      {state}<span>{t.players.length} Spieler · {count} {count === 1 ? 'Spiel' : 'Spiele'}</span>
+    </div> : <>
+      {state}
+      <div className="cup-photo"><img src={t.image || '/kicker.webp'} alt=""/></div>
+      <div className="cup-facts">
+        <span><CalendarDays/>{prettyDate(t.date)}</span>
+        <span><Users/>{t.players.length} Spieler</span>
+        <span><Swords/>{count} {count === 1 ? 'Spiel' : 'Spiele'}</span>
+      </div>
+      <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>
+      <button className="cup-screen" aria-label="Dashboard" title="Dashboard" onClick={()=>{location.hash='dashboard/'+t.id}}>
+        <MonitorPlay size={18}/><span>Dashboard</span>
+      </button>
+      <button className="cup-info" aria-label="Turnierdetails" title="Turnierdetails" aria-haspopup="dialog" onClick={()=>show(<TournamentDetails t={t}/>)}>
+        <Info size={18}/>
+      </button>
+    </>}
   </section>
 }
 
-export function Dashboard({t,onScreen,offline}: {t:Tournament,onScreen:boolean,offline:boolean}) {
-  const {show,session,busy,action} = useApp()
+export function TournamentControls({t,compact=false}:{t:Tournament,compact?:boolean}) {
+  const {session,busy,show,action} = useApp()
+  const member = session.playerId && t.players.includes(session.playerId)
+  const register = () => session.playerId ? action('player/join',{tournamentId:t.id},'Du nimmst jetzt teil') : show(<Access t={t}/>)
+  return <div className="board-actions">
+    {(!session.admin || session.playerId) && !t.finished && (member ? !compact && <PauseButton t={t}/>
+      : isOpen(t) ? <button className="btn primary" disabled={busy} onClick={register}><UserPlus size={17}/>{session.pending ? 'Anfrage prüfen' : 'Mitspielen'}</button> :
+        !compact && !session.admin && <span className="reg-state" title="Anmeldung geschlossen"><LockKeyhole size={14}/>Anmeldung<span> geschlossen</span></span>)}
+    {session.admin && <>
+      {!compact && !t.finished && !session.playerId && <span className="reg-state">{isOpen(t)?'Anmeldung offen':'Anmeldung geschlossen'}</span>}
+      {!compact && !t.finished && !t.classic?.groups && <button className="btn outline add-member" onClick={()=>show(<Enrollment t={t}/>)}><UserPlus size={16}/>Spieler hinzufügen</button>}
+      <TournamentOptionsButton t={t} compact={compact}/>
+    </>}
+  </div>
+}
+
+export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:boolean,offline:boolean,compact:boolean}) {
+  const {show,session} = useApp()
   const [view,setView] = useState<'plan'|'all'|'camera'|'gallery'>('plan')
   const tab = view==='camera' && t.finished ? 'plan' : view
   const setTab = (next:typeof view) => {
     setView(next)
     window.scrollTo(0,0)
   }
-  const count = onScreen ? 0 : games(t).filter(m => m.score).length
   const caller = !onScreen && !offline && session.playerId
   // Put the current call directly on the free-play match. Keep other
   // tournament calls above the bar, including while viewing the gallery.
   const turn = caller && !t.classic && tab==='plan' ? currentTurn(t,caller) : undefined
-  const member = session.playerId && t.players.includes(session.playerId)
-  const paused = session.playerId && t.paused?.includes(session.playerId)
-  const togglePause = () => {
-    const pause = () => action('player/pause',{tournamentId:t.id,pause:!paused},paused ? 'Du spielst wieder mit' : 'Pause aktiviert')
-    if (!paused && t.queue?.pause === 'skip') show(<Confirm title="Pause starten?" text="Alle deine offenen Spiele in diesem Turnier werden dauerhaft übersprungen." label="Pause starten" action={pause}/>)
-    else pause()
-  }
-  const register = () => session.playerId ? action('player/join',{tournamentId:t.id},'Du nimmst jetzt teil') : show(<Access t={t}/>)
   return <>
     {caller && <TurnCalls playerId={caller} except={turn && t.id}/>}
-    {onScreen ? <SpectatorBoard t={t} offline={offline}/> : <TournamentBar t={t} count={count}/>}
+    {onScreen ? <SpectatorBoard t={t} offline={offline}/> : !compact && <TournamentBar t={t}/>}
     <div className="board-tools" hidden={onScreen}>
       <div className="board-tabs" role="group" aria-label="Turnieransichten">
         <button aria-pressed={tab==='plan'} onClick={()=>setTab('plan')}><Swords/>Spielplan</button>
@@ -170,18 +190,7 @@ export function Dashboard({t,onScreen,offline}: {t:Tournament,onScreen:boolean,o
         {!t.finished && <button className="camera-tab" aria-pressed={tab==='camera'} aria-label="Tischkamera" title="Tischkamera" onClick={()=>setTab('camera')}><Video/><span className="camera-full">Tischkamera</span><span className="camera-short">Kamera</span></button>}
         <button className="gallery-tab" aria-pressed={tab==='gallery'} aria-label="Galerie" title="Galerie" onClick={()=>setTab('gallery')}><Images/><span>Galerie</span></button>
       </div>
-      <div className="board-info"><Users size={15}/>{t.players.length} Spieler · {count} {count===1?'Spiel':'Spiele'}</div>
-      <div className="board-actions">
-        {(!session.admin || session.playerId) && !t.finished && (member ? <button className="btn outline" disabled={busy} onClick={togglePause}>
-          {paused?<Play size={15}/>:<Pause size={15}/>}{paused?'Wieder mitspielen':'Pause starten'}</button>
-          : isOpen(t) ? <button className="btn primary" disabled={busy} onClick={register}><UserPlus size={17}/>{session.pending ? 'Anfrage prüfen' : 'Mitspielen'}</button> :
-            !session.admin && <span className="reg-state" title="Anmeldung geschlossen"><LockKeyhole size={14}/>Anmeldung<span> geschlossen</span></span>)}
-        {session.admin && <>
-          {!t.finished && !session.playerId && <span className="reg-state">{isOpen(t)?'Anmeldung offen':'Anmeldung geschlossen'}</span>}
-          {!t.finished && !t.classic?.groups && <button className="btn outline add-member" onClick={()=>show(<Enrollment t={t}/>)}><UserPlus size={16}/>Spieler hinzufügen</button>}
-          <TournamentOptionsButton t={t}/>
-        </>}
-      </div>
+      {!compact && <TournamentControls t={t}/>}
     </div>
     {!onScreen && tab==='all' && <AllGames t={t}/>}
     <Gallery key={session.playerId || (session.admin ? 'admin' : 'guest')} t={t} active={!onScreen && tab==='gallery'}/>
@@ -199,7 +208,7 @@ export function Dashboard({t,onScreen,offline}: {t:Tournament,onScreen:boolean,o
   </>
 }
 
-export function Tournaments() {
+export function Tournaments({compact}:{compact:boolean}) {
   const {data,show,session} = useApp()
   const {stats,offline} = useTournamentStats(session.admin && data.tournaments.length ? '' : null)
   return <>
@@ -222,7 +231,9 @@ export function Tournaments() {
             </span>
             <span className="list-meta">{!session.admin && t.players.length+' Spieler · '}{t.rounds.length} {t.rounds.length === 1 ? 'Runde' : 'Runden'}</span><ChevronRight size={19}/>
           </a>
-          <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>
+          {compact ? <button className="icon-btn list-details" aria-label={'Turnierdetails für '+t.name}
+            aria-haspopup="dialog" onClick={()=>show(<MobileDetails t={t}/>)}><Info size={19}/></button>
+            : <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>}
           {session.admin && <>
             <TournamentOptionsButton t={t} inList/>
             <TournamentSummary stats={stats.get(t.id)}/>

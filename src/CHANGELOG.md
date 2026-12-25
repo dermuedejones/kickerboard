@@ -2,6 +2,19 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.5.1 · 25.12.2026 · Mobile Navigation und Admin-QR-Codes
+
+### Neu
+
+- Die Hauptleitung kann in den Einstellungen einen QR-Code für den eigenen Admin-Zugang anzeigen und als PNG speichern. Auf dem Server-PC lässt sich die passende Netzwerkadresse auswählen.
+- Persönliche Admin-Einladungen lassen sich im Spielerprofil als QR-Code anzeigen. Sie funktionieren einmal innerhalb von 15 Minuten und nur im passenden Profil.
+
+### Auf dem Handy
+
+- Turniere, Spieler und Ranglisten bleiben sichtbar. Ein Tipp auf den Turniernamen öffnet die Details mit Dashboard, Turnierwechsel und Turnierreaktionen.
+- Über das Profilbild kannst du eine Pause starten, wieder mitspielen und dein Profil bearbeiten. Ein Pausensymbol zeigt an, wenn du aussetzt.
+- Die kompaktere Rundenanzeige lässt mehr Platz für den Spielplan. Die wichtigsten Turnieransichten bleiben unten erreichbar.
+
 ## v1.5.0 · 25.12.2026 · Playoffs und helles Dashboard
 
 ### Neu

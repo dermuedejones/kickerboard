@@ -142,30 +142,32 @@ export function RoundList({t,turn}: {t:Tournament,turn?:Match}) {
   const drawButton = session.admin && ready && <button className="btn primary draw-btn" onClick={() => show(<DrawEditor t={t} onDone={() => setSelected('')}/>)}><Shuffle size={17}/>{round ? 'Neue Runde' : 'Runde auslosen'}</button>
   if (!round) return <section className="panel"><Empty title="Bereit für die erste Runde" text={ready ? (session.admin ? 'Lose die ersten Partien aus und passe die Besetzung bei Bedarf an.' : 'Die Turnierleitung lost die erste Runde aus.') : 'Zum Spielen müssen mindestens zwei Spieler aktiv sein.'}>{drawButton}</Empty></section>
   return <section className="rounds">
-    <div className="section-head rolling-head">
-      <div className="round-nav">
-        <h2 className="round-name">Runde {index+1}<ChevronDown size={18}/>
-          <select aria-label="Runde auswählen" value={index} onChange={e => selectRound(Number(e.target.value))}>
-            {t.rounds.map((r,i) => <option key={r.id} value={i}>Runde {i+1}{r.ended ? ' · beendet' : r.matches.some(outstanding) ? ' · offen' : ''}</option>)}
-          </select>
-        </h2>
-        <div className="arrow-group">
-          <button aria-label="Vorherige Runde" onClick={() => selectRound(index-1)} disabled={index === 0}><ChevronLeft size={17}/></button>
-          <button aria-label="Nächste Runde" onClick={() => selectRound(index+1)} disabled={index === t.rounds.length - 1}><ChevronRight size={17}/></button>
+    <div className={round.sequential && !round.ended && !skipped && !cancelled && !removed && t.kind !== 'league' ? 'round-toolbar' : undefined}>
+      <div className="section-head rolling-head">
+        <div className="round-nav">
+          <h2 className="round-name">Runde {index+1}<ChevronDown size={18}/>
+            <select aria-label="Runde auswählen" value={index} onChange={e => selectRound(Number(e.target.value))}>
+              {t.rounds.map((r,i) => <option key={r.id} value={i}>Runde {i+1}{r.ended ? ' · beendet' : r.matches.some(outstanding) ? ' · offen' : ''}</option>)}
+            </select>
+          </h2>
+          <div className="arrow-group">
+            <button aria-label="Vorherige Runde" onClick={() => selectRound(index-1)} disabled={index === 0}><ChevronLeft size={17}/></button>
+            <button aria-label="Nächste Runde" onClick={() => selectRound(index+1)} disabled={index === t.rounds.length - 1}><ChevronRight size={17}/></button>
+          </div>
         </div>
+        {session.admin && !t.finished && <div className="rolling-actions manual-actions">
+          {!round.ended && round.matches.some(outstanding) && <button className="btn draw-btn outline" disabled={busy} onClick={()=>show(<EndRound t={t} round={round}/>)}><Square size={14}/>Runde beenden</button>}
+          {drawButton}
+        </div>}
       </div>
-      {session.admin && !t.finished && <div className="rolling-actions manual-actions">
-        {!round.ended && round.matches.some(outstanding) && <button className="btn draw-btn outline" disabled={busy} onClick={()=>show(<EndRound t={t} round={round}/>)}><Square size={14}/>Runde beenden</button>}
-        {drawButton}
+      {t.kind === 'league' && <p className="round-date">{prettyDate(round.date)}</p>}
+      {(round.sequential || round.ended) && <div className="batch-progress">
+        <span>{round.ended && 'Beendet · '}{round.matches.filter(m=>m.score).length}{!skipped && !cancelled && !removed && ' von ' + round.matches.length} gespielt{cancelled>0 && ' · ' + cancelled + ' abgesagt'}{skipped>0 && ' · ' + skipped + ' übersprungen'}{removed>0 && ' · ' + removed + ' ohne Ergebnis'}</span>
+        {remaining > 0 && <button className="text-button" aria-pressed={pendingOnly} onClick={()=>setPendingRound(pendingOnly ? '' : round.id)}>
+          {pendingOnly ? 'Alle anzeigen' : 'Nur offene (' + remaining + ')'}
+        </button>}
       </div>}
     </div>
-    {t.kind === 'league' && <p className="round-date">{prettyDate(round.date)}</p>}
-    {(round.sequential || round.ended) && <div className="batch-progress">
-      <span>{round.ended && 'Beendet · '}{round.matches.filter(m=>m.score).length}{!skipped && !cancelled && !removed && ' von ' + round.matches.length} gespielt{cancelled>0 && ' · ' + cancelled + ' abgesagt'}{skipped>0 && ' · ' + skipped + ' übersprungen'}{removed>0 && ' · ' + removed + ' ohne Ergebnis'}</span>
-      {remaining > 0 && <button className="text-button" aria-pressed={pendingOnly} onClick={()=>setPendingRound(pendingOnly ? '' : round.id)}>
-        {pendingOnly ? 'Alle anzeigen' : 'Nur offene (' + remaining + ')'}
-      </button>}
-    </div>}
     <MatchList key={round.id} t={t} round={round} turn={turn}
       matches={pendingOnly ? round.matches.filter(m=>status(t,m)==='pending') : round.matches}/>
     {idle.length > 0 && <p className="hint small">Ohne Einsatz in dieser Runde · {idle.map(id => players.get(id)!.name).join(', ')}</p>}

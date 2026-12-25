@@ -47,3 +47,20 @@
  .cup-details .tournament-stats dd {font-size:19px;gap:4px}
  .cup-details .tournament-stats svg {width:16px;height:16px}
 }
+
+/* Mobile tournament information, also accessible from the tournament list. */
+.cup-list-row .list-details {width:44px;height:44px;color:var(--green)}
+.cup-list-row.with-stats .list-details {margin-right:4px}
+.cup-details .detail-actions {display:flex;gap:8px}
+.detail-actions .btn {flex:auto;font-size:13px;gap:6px;padding:0 8px;min-height:44px}
+.detail-actions .primary svg {color:inherit}
+.detail-reactions {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  flex-wrap:wrap;font-size:14px;color:var(--ink)
+}
+.detail-reactions .reaction {min-height:40px;min-width:44px;padding:6px 10px;border-radius:12px}
+.detail-reactions .reaction:has(.reaction-count:nth-child(4)) {width:100%;justify-content:flex-start;gap:8px 12px}
+@media(max-width:375px) {
+  .detail-actions .btn {font-size:12px;padding-inline:5px}
+  .detail-actions .outline svg {display:none}
+}

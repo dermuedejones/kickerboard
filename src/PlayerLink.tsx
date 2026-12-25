@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Clock3, Download, Infinity as Forever, Link2Off, QrCode, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Clock3, Infinity as Forever, Link2Off, QrCode, RefreshCw } from 'lucide-react'
 import { AccessUrl, AddressPicker, shareAddresses } from './AccessUrl'
 import { displayName } from './policy'
 import { Confirm, useApp } from './ui'
 import type { Player } from './types'
-import './playerLink.css'
+import { LoginCard } from './LoginCard'
 
 type LinkStatus = {active:boolean, expiresAt:number|null}
 type Lifetime = '24h' | 'forever'
@@ -26,32 +26,6 @@ function Validity({expiresAt}:{expiresAt:number|null}) {
     ? <><Forever size={16}/>Unbegrenzt gültig</>
     : <><Clock3 size={15}/>Gültig bis {new Date(expiresAt).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} Uhr</>}
   </span>
-}
-
-function LoginCard({url,name,expiresAt}:{url:string,name:string,expiresAt:number|null}) {
-  const {branding} = useApp()
-  const [image,setImage] = useState('')
-  const [error,setError] = useState(false)
-  useEffect(()=>{
-    let cancelled = false
-    import('./loginQr').then(module=>module.loginQr(url,name,expiresAt,branding))
-      .then(png=>{if (!cancelled) setImage(png)})
-      .catch(()=>{if (!cancelled) setError(true)})
-    return ()=>{cancelled=true}
-  },[url,name,expiresAt,branding])
-
-  function download() {
-    const link = document.createElement('a')
-    link.href = image
-    link.download = 'Kickerboard-'+name.replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'-')+'.png'
-    link.click()
-  }
-  if (error) return <p className="alert" role="alert">QR-Code konnte nicht erstellt werden. Du kannst den Link kopieren.</p>
-  return <div className="login-card">
-    {image ? <img className="login-qr" src={image} alt={'Anmelde-QR-Code für '+name}/> :
-      <p className="qr-wait" role="status">QR-Code wird erstellt …</p>}
-    <button className="btn primary" type="button" disabled={!image} onClick={download}><Download size={17}/>QR-Code speichern</button>
-  </div>
 }
 
 export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:boolean)=>void}) {

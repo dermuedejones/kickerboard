@@ -115,6 +115,13 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
     await button(dialog, 'Fertig').tap()
     await dialog.waitFor({ state: 'hidden' })
   }
+  const openDashboard = async () => {
+    assert.ok(await button(phone, 'Dashboard').isHidden())
+    await button(phone, 'Turnierdetails').tap()
+    await button(dialog, 'Dashboard').tap()
+    await dialog.waitFor({ state: 'hidden' })
+    await phone.locator('.tv-board').waitFor()
+  }
   const saved = () => phone.evaluate(() => [localStorage.getItem('kicker-theme'), localStorage.getItem('kicker-palette')])
   await phone.goto(url)
   await open()
@@ -126,7 +133,7 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
   })))
   assert.deepEqual(previews, Object.keys(palettes).map(id => '/themes/' + id + '.svg'))
   await finish()
-  await button(phone, 'Dashboard').tap()
+  await openDashboard()
   await phone.locator('html[data-theme=dark] .tv-board').waitFor()
   await button(phone, 'Dashboard schließen').tap()
   await phone.locator('html[data-theme=light] header').waitFor()
@@ -186,8 +193,7 @@ test('Appearance honors a legacy dark preference and applies saved palettes to t
     assert.equal(boardColors.size, Object.keys(palettes).length, boardMode + ' dashboard palettes')
   }
   await finish()
-  await button(phone, 'Dashboard').tap()
-  await phone.locator('.tv-board').waitFor()
+  await openDashboard()
   await phone.locator('html[data-theme=light]').waitFor()
   await button(phone, 'Dashboard schließen').tap()
   await phone.locator('.tv-board').waitFor({ state: 'hidden' })

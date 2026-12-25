@@ -10,12 +10,12 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const emojis = ['👍', '❤️', '😂', '🔥', '👏', '😮', '⚽', '🥅', '🎉', '🥳', '🙌', '📣']
 const target = (kind, id) => '[data-react="' + kind + '"]' + (id ? '[data-target="' + id + '"]' : '')
 
-async function react(page, kind, emoji, id) {
-  const trigger = page.locator(target(kind, id) + ':visible').first()
+async function react(page, kind, emoji, id, scope = page) {
+  const trigger = scope.locator(target(kind, id) + ':visible').first()
   const touch = await page.evaluate(() => navigator.maxTouchPoints > 0)
   const press = locator => touch ? locator.tap() : locator.click()
   await press(trigger)
-  const picker = page.locator('.emoji-picker:visible').first()
+  const picker = scope.locator('.emoji-picker:visible').first()
   await picker.waitFor()
   const options = await picker.locator('button').evaluateAll(buttons => buttons.map(b => {
     const box = b.getBoundingClientRect()
@@ -73,31 +73,61 @@ test('Guest and admin reactions stay independent and sync across the tournament,
     await page.goto(page === admin ? url + '/#admin/' + adminKey : url)
     await button(page, 'Spielplan').waitFor()
   }
-  const both = (kind, counts, mobile, desktop, id) => Promise.all([
-    checkReaction(phone, kind, counts, mobile, id),
-    checkReaction(admin, kind, counts, desktop, id),
-  ])
   const visitor = (await browser.newContext({ baseURL: url })).request
   assert.ok((await visitor.get('/api/session')).ok())
-  const cup = await phone.locator(target('tournament') + ':visible').first().getAttribute('data-target')
+  const [tournament] = (await (await visitor.get('/api/state')).json()).tournaments
+  const cup = tournament.id
+  const details = phone.getByRole('dialog', { name: tournament.name, exact: true })
+  const row = phone.locator('.cup-list-row').filter({ hasText: tournament.name })
+  let originalDialog, originalUrl
+  async function openDetails(fromList = false) {
+    originalUrl = phone.url()
+    assert.equal(await phone.locator(target('tournament', cup) + ':visible').count(), 0)
+    if (fromList) await button(row, 'Turnierdetails für ' + tournament.name).tap()
+    else await button(phone, 'Turnierdetails').tap()
+    await button(details, 'Dashboard').waitFor()
+    originalDialog = await details.elementHandle()
+  }
+  async function closeDetails() {
+    await button(details, 'Schließen').tap()
+    await details.waitFor({ state: 'hidden' })
+    await originalDialog.dispose()
+    assert.equal(await phone.getByRole('dialog').count(), 0)
+    assert.equal(phone.url(), originalUrl)
+  }
+  async function checkTournament(counts, mine) {
+    await checkCounts(details, 'tournament', counts, mine, cup)
+    assert.equal(await phone.getByRole('dialog').count(), 1)
+    assert.ok(await details.evaluate((el, original) => el === original && el.open, originalDialog),
+      'Reacting must keep the original tournament details open')
+    assert.ok(await button(details, 'Dashboard').isVisible())
+    assert.equal(phone.url(), originalUrl)
+  }
+  const reactToCup = emoji => react(phone, 'tournament', emoji, cup, details)
+  const both = (kind, counts, mobile, desktop, id) => Promise.all([
+    kind === 'tournament' ? checkTournament(counts, mobile) : checkReaction(phone, kind, counts, mobile, id),
+    checkReaction(admin, kind, counts, desktop, id),
+  ])
   async function thirdVote(kind, emoji, id) {
     id ??= await phone.locator(target(kind) + ':visible').first().getAttribute('data-target')
     assert.ok((await visitor.post('/api/reactions/' + cup, { data: { kind, id, emoji } })).ok())
   }
 
+  await openDetails()
   await both('tournament', {}, '', '')
-  await react(phone, 'tournament', '👍')
+  await reactToCup('👍')
   await both('tournament', { '👍': 1 }, '👍', '')
   await react(admin, 'tournament', '❤️')
   await both('tournament', { '👍': 1, '❤️': 1 }, '👍', '❤️')
   await thirdVote('tournament', '👍')
   await both('tournament', { '👍': 2, '❤️': 1 }, '👍', '❤️')
-  await react(phone, 'tournament', '😂')
+  await reactToCup('😂')
   await both('tournament', { '👍': 1, '❤️': 1, '😂': 1 }, '😂', '❤️')
-  await react(phone, 'tournament', '😂')
+  await reactToCup('😂')
   await both('tournament', { '👍': 1, '❤️': 1 }, '', '❤️')
   await thirdVote('tournament', null)
   await both('tournament', { '❤️': 1 }, '', '❤️')
+  await closeDetails()
 
   const match = await phone.locator('[data-react="match"]:visible').first().getAttribute('data-target')
   assert.ok(match)
@@ -110,7 +140,9 @@ test('Guest and admin reactions stay independent and sync across the tournament,
   await button(phone, 'Spielplan').tap()
   await phone.reload()
   await checkReaction(phone, 'match', { '👏': 1 }, '👏', match)
-  await checkReaction(phone, 'tournament', { '❤️': 1 }, '')
+  await openDetails()
+  await checkTournament({ '❤️': 1 }, '')
+  await closeDetails()
   // The admin can edit scores, so a click bubbling to the match card would open an editor.
   await thirdVote('match', '👏', match)
   await react(admin, 'match', '⚽', match)
@@ -171,12 +203,39 @@ test('Guest and admin reactions stay independent and sync across the tournament,
   await desktopViewer.waitFor({ state: 'hidden' })
   await both('photo', changed, '🥳', '🎉')
 
+  for (const name of ['Turniere', 'Spieler', 'Ranglisten']) {
+    assert.ok(await phone.getByRole('link', { name, exact: true }).isVisible())
+  }
   await phone.getByRole('link', { name: 'Turniere', exact: true }).tap()
-  await checkReaction(phone, 'tournament', { '❤️': 1 }, '')
-  await react(phone, 'tournament', '📣')
-  await checkReaction(phone, 'tournament', { '❤️': 1, '📣': 1 }, '📣')
-  await phone.locator('.tournament-item').first().tap()
+  await row.waitFor()
+  await openDetails(true)
+  await checkTournament({ '❤️': 1 }, '')
+  await reactToCup('📣')
+  await checkTournament({ '❤️': 1, '📣': 1 }, '📣')
+  await closeDetails()
+  await row.locator('.tournament-item').tap()
   await button(phone, 'Spielplan').waitFor()
-  await checkReaction(phone, 'tournament', { '❤️': 1, '📣': 1 }, '📣')
+  await openDetails()
+  await checkTournament({ '❤️': 1, '📣': 1 }, '📣')
+  // The dialog shows every reaction type, including votes added on other devices.
+  await thirdVote('tournament','⚽')
+  const extra = (await browser.newContext({ baseURL:url })).request
+  await extra.get('/api/session')
+  assert.ok((await extra.post('/api/reactions/'+cup, {data:{kind:'tournament',id:cup,emoji:'🎉'}})).ok())
+  const complete = { '❤️':1, '📣':1, '⚽':1, '🎉':1 }
+  await both('tournament', complete, '📣', '❤️', cup)
+  const chip = details.locator(target('tournament', cup))
+  assert.equal(await chip.locator('.reaction-more').count(), 0)
+  assert.equal(await chip.locator('.is-mine .emoji').textContent(),'📣')
+  await chip.tap()
+  const all = details.locator('.emoji-picker')
+  for (const emoji of ['❤️','📣','⚽','🎉']) {
+    assert.equal(await button(all,emoji).locator('b').textContent(),'1')
+  }
+  assert.equal(await button(all,'📣').getAttribute('aria-pressed'),'true')
+  await phone.keyboard.press('Escape')
+  await all.waitFor({ state: 'hidden' })
+  await checkTournament(complete, '📣')
+  await closeDetails()
   assert.deepEqual(errors, [])
 })

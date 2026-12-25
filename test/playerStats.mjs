@@ -104,6 +104,7 @@ test('Player statistics are public, responsive and update while the dialog is op
   await phone.setViewportSize({width:320,height:590})
   await phone.reload()
   await button(phone,'Mein Profil').waitFor()
+  assert.ok(await button(phone,'Spielermenü').isHidden())
   const other = phone.locator('.player-card').filter({hasText:'Paula Pausenlos'})
   assert.ok(await other.locator('.player-tile').isDisabled())
   await button(other,'Statistik').tap()

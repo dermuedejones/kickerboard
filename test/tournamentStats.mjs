@@ -34,9 +34,9 @@ test('Tournament details update live for guests and the list shows totals only t
   for (const page of [guest, admin]) {
     page.setDefaultTimeout(10000)
     await page.goto(page === guest ? url : url + '/#admin/' + adminKey)
-    await page.locator('.cup-info').waitFor()
+    await button(page,'Turnierdetails').waitFor()
   }
-  await guest.locator('.cup-info').tap()
+  await button(guest,'Turnierdetails').tap()
   const details = guest.locator('.cup-details .tournament-stats')
   // The twelfth demo game is open. Each scored game contributes its goals once, even in doubles.
   const expected = { participants: 9, games: 11, goals: 82, photos: 0, entries: 0, reactions: 0 }
@@ -110,13 +110,16 @@ test('Tournament details update live for guests and the list shows totals only t
   await guest.reload()
   const archived = options(guest, name)
   await archived.waitFor()
-  await guest.locator('.cup-list-row .reaction[data-total="3"]').waitFor()
+  assert.equal(await guest.locator('.cup-list-row .reaction').count(),0)
+  await button(guest,'Turnierdetails für Feierabend-Cup').tap()
+  await guest.locator('.cup-details .reaction[data-total="3"]').waitFor()
+  await button(guest,'Schließen').tap()
   await checkStats(guest.locator(list).first(), { ...expected, reactions: 7 })
   assert.ok(await options(guest, 'Feierabend-Cup').evaluate(el => {
     const menu = el.getBoundingClientRect()
-    const reactions = el.parentElement.querySelector('.reaction').getBoundingClientRect()
-    return menu.width >= 44 && menu.height >= 44 && menu.left >= reactions.right
-  }), 'The options button stays accessible beside multiple reactions')
+    const info = el.parentElement.querySelector('.list-details').getBoundingClientRect()
+    return menu.width >= 44 && menu.height >= 44 && menu.left >= info.right
+  }), 'The options button stays accessible beside the details button')
   await checkStats(guest.locator(list).last(), {
     participants: 4, games: 1, goals: 6, photos: 0, entries: 0, reactions: 0,
   })

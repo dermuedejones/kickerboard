@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChartNoAxesColumn, CheckCircle2, Plus, Settings, ShieldCheck, ShieldOff, Trophy, Users, WifiOff } from 'lucide-react'
 import { AppearanceProvider } from './appearance'
@@ -6,13 +6,14 @@ import { LayoutProvider } from './LayoutPicker'
 import { GoalFeed } from './goalFeed'
 import { HeaderOptions } from './HeaderOptions'
 import { AccountButton, AdminMode } from './account'
+import { forgetAdminKey, rememberAdminLogin } from './AdminQr'
 import { TournamentWelcome } from './TournamentWelcome'
 import { PlayerStats } from './PlayerStats.tsx'
 import { EloToast, useTournamentElo } from './EloMotion'
 import { AppContext, Confirm, useApp } from './ui'
 import { Enrollment, Players } from './players'
 import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
-import { Dashboard, Tournaments } from './tournament'
+import { Dashboard, TournamentBar, TournamentControls, Tournaments } from './tournament'
 import { TurnCalls } from './notifications'
 import { Dismissible } from './Dismissible'
 import { ScoreEditor } from './ScoreEditor'
@@ -26,6 +27,15 @@ import './delegation.css'
 import './appearance.css'
 import './matchday.css'
 import './layouts.css'
+import './mobileTournament.css'
+
+// Use the dock breakpoint. Orientation changes move only the controls,
+// leaving the open tab, score editor and camera mounted.
+const phone = matchMedia('(max-width: 820px)')
+function subscribePhone(notify:()=>void) {
+  phone.addEventListener('change', notify)
+  return () => phone.removeEventListener('change', notify)
+}
 
 async function getSession():Promise<{session:Session,version:number,appVersion?:string,branding:Branding}> {
   const result = await fetch('/api/session',{signal:AbortSignal.timeout(10000)})
@@ -53,6 +63,7 @@ async function authenticate():Promise<string|LinkConflict|Welcome> {
   const message = admin ? 'Turnierleitung angemeldet' : 'Spielerprofil verbunden'
   if (res.status === 409) return {warning:(await res.json()).error,resource,body,message}
   if (!res.ok) return 'Zugangslink ungültig oder abgelaufen. Bitte fordere einen neuen Link an.'
+  if (admin) rememberAdminLogin(access[2])
   return admin ? message : (await res.json()).welcome ?? message
 }
 let startup:ReturnType<typeof authenticate>|null = authenticate()
@@ -65,6 +76,7 @@ async function getData():Promise<State> {
 }
 
 function App() {
+  const narrow = useSyncExternalStore(subscribePhone, () => phone.matches)
   const [data,setData] = useState<State|null>(null)
   const [branding,setBranding] = useState<Branding>(()=>({
     title:document.title,revision:-1,
@@ -147,6 +159,7 @@ function App() {
           return
         }
         const next = access.session
+        if (!next.admin || next.playerId) forgetAdminKey()
         if (access.branding) setBranding(old=>old.revision === access.branding.revision ? old : access.branding)
         if ((editing && session.admin !== next.admin) || (data && modal && session.playerId !== next.playerId)) close()
         if (next.admin) setAccessNotice('')
@@ -223,6 +236,8 @@ function App() {
       else if (!resource.startsWith('auth/')) setData(updated)
       if (!['state','score','tournament/delete','branding'].includes(resource)) {
         const next = (await getSession()).session
+        if (!next.admin || next.playerId) forgetAdminKey()
+        else if (resource === 'auth/admin') rememberAdminLogin((body as {key:string}).key)
         if (next.admin || resource === 'auth/logout') setAccessNotice('')
         setSession(next)
       }
@@ -250,35 +265,39 @@ function App() {
   const elo = useTournamentElo(data,t)
   if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const onScreen = page === 'dashboard' && !!t
+  const compact = narrow && !!t && !onScreen
+  const navigation = <nav aria-label="Hauptnavigation">
+    <a href="#turniere" aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
+    <a href="#spieler" aria-current={active === 'spieler' ? 'page' : undefined}><Users/>Spieler</a>
+    <a href="#ranglisten" aria-current={active === 'ranglisten' ? 'page' : undefined}><ChartNoAxesColumn/>Ranglisten</a>
+  </nav>
   const notice = typeof toast === 'string' ? toast : toast.message
   // The game can move to a different filter or queue position after removal.
   // Use the latest server copy, never the editor's previous score.
   const cleared = typeof toast !== 'string' && session.admin && t && t.id === toast.tournamentId &&
     t.rounds.flatMap(r => r.matches).find(m => m.id === toast.matchId && !m.score && (!m.skipped || m.scoreRemoved))
+  const adminMenu = compact && session.canAdmin && session.admin
   const management = session.admin && <>
-    <button className={'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)} title="Einstellungen" aria-label="Einstellungen">
+    <button className={adminMenu ? 'manage' : 'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)} title="Einstellungen" aria-label="Einstellungen">
       {session.requests.length ? <><ShieldCheck size={21}/><i>{session.requests.length}</i></> : <Settings size={21}/>}
-      {!session.playerId && <span>Admin</span>}
+      {adminMenu ? 'Einstellungen' : !session.playerId && <span>Admin</span>}
     </button>
-    <button className="btn primary new-cup" aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
+    <button className={adminMenu ? undefined : 'btn primary new-cup'} aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
   </>
   return <AppContext.Provider value={{data,players,session,branding,elo,action:send,show,close,save,saveScore,busy,error}}>
-    <header className="top" hidden={onScreen}><div className={'wrap bar'+(session.canAdmin?' dual-role':'')}>
+    <header className="top" hidden={onScreen}><div className={'wrap bar'+(session.canAdmin?' dual-role':'')+(compact?' tournament-nav':'')}>
       <a className="brand" href="#" title={branding.title}>
         <img alt="" src={branding.icon || '/mark.svg'} width="40" height="40"/><span>{branding.title}</span>
       </a>
-      <nav aria-label="Hauptnavigation">
-        <a href="#turniere" aria-current={active === 'turniere' ? 'page' : undefined}><Trophy/>Turniere</a>
-        <a href="#spieler" aria-current={active === 'spieler' ? 'page' : undefined}><Users/>Spieler</a>
-        <a href="#ranglisten" aria-current={active === 'ranglisten' ? 'page' : undefined}><ChartNoAxesColumn/>Ranglisten</a>
-      </nav>
+      {compact ? <TournamentBar t={t} compact/> : navigation}
       <div className="tools">
         {session.canAdmin && <div className={'admin-controls'+(session.admin?' enabled':'')}>
-          <AdminMode/>{management}
+          <AdminMode/>{!adminMenu && management}
         </div>}
-        {session.admin && !session.playerId ? management : <AccountButton tournament={t || undefined}/>}
-        <HeaderOptions key={hash}/>
+        {session.admin && !session.playerId ? management : <AccountButton tournament={t || undefined} compact={compact}/>}
+        <HeaderOptions key={hash} management={adminMenu ? management : undefined}/>
       </div>
+      {compact && <div className="tournament-links">{navigation}<TournamentControls t={t} compact/></div>}
     </div></header>
     <GoalFeed t={t}>
     <ReactionProvider scope={onScreen || page==='ranglisten' || page==='spieler' ? null : t ? t.id : ''}>
@@ -289,7 +308,7 @@ function App() {
         <ShieldOff size={19}/><span>{accessNotice}</span>
       </Dismissible>}
       {offline && !onScreen && <div role="alert" className="alert"><WifiOff size={17}/>Die Verbindung ist unterbrochen. Die Anzeige wird automatisch aktualisiert.</div>}
-      {page === 'spieler' ? <Players/> : page === 'ranglisten' ? <Rankings tournamentId={id}/> : t ? <Dashboard t={t} key={t.id} onScreen={onScreen} offline={offline}/> : <Tournaments/>}
+      {page === 'spieler' ? <Players/> : page === 'ranglisten' ? <Rankings tournamentId={id}/> : t ? <Dashboard t={t} key={t.id} onScreen={onScreen} offline={offline} compact={compact}/> : <Tournaments compact={narrow}/>}
     </main>
     {modal}
     </ReactionProvider>

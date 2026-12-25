@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { BookOpen, CalendarDays, ChartNoAxesColumn, Goal, Images, Smile, Swords, Trophy, Users } from 'lucide-react'
+import { ArrowLeftRight, BookOpen, CalendarDays, ChartNoAxesColumn, Goal, Images, MonitorPlay, Smile, Swords, Trophy, Users } from 'lucide-react'
+import { Reaction } from './ReactionsPanel'
+import { isOpen } from './policy'
 import { Dialog, kindName, number, prettyDate } from './ui'
 import { scoringName } from './elo'
 import { useLiveJson } from './useLiveJson'
@@ -38,15 +40,30 @@ export function StatsUnavailable() {
   return <div className="hint small" role="status">Die Turnierstatistik kann gerade nicht aktualisiert werden.</div>
 }
 
-export function TournamentDetails({t}:{t:Tournament}) {
+export function TournamentDetails({t,onSwitch}:{t:Tournament,onSwitch?:()=>void}) {
   const {stats,offline} = useTournamentStats(t.id)
   return <Dialog title={t.name}>
     <div className="cup-details">
+      {onSwitch && <>
+        <div className="detail-actions">
+          <button className="btn primary" type="button" onClick={()=>{location.hash='dashboard/'+t.id}}>
+            <MonitorPlay size={17}/>Dashboard
+          </button>
+          <button className="btn outline" type="button" aria-haspopup="dialog" onClick={onSwitch}>
+            <ArrowLeftRight size={17}/>Turnier wechseln
+          </button>
+        </div>
+        <div className="detail-reactions">
+          <strong>Turnierreaktionen</strong>
+          <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>
+        </div>
+      </>}
       {t.image && <img src={t.image} alt="Turnierbild"/>}
       <div className="cup-facts">
         <span><Trophy/>{kindName(t)}</span>
         <span><CalendarDays/>{prettyDate(t.date)}</span>
         <span><ChartNoAxesColumn/>{scoringName(t.scoring?.mode ?? 'elo')}</span>
+        {onSwitch && <span><Users/>{t.finished?'Beendet':isOpen(t)?'Anmeldung offen':'Anmeldung geschlossen'}</span>}
       </div>
       <TournamentSummary stats={stats.get(t.id)}/>
       {offline && <StatsUnavailable/>}

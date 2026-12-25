@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.5.0** · [K.-o.-Baum im Vollbild](#playoffs-im-vollbild) · [Helles Dashboard](#dashboard-für-fernseher-und-beamer) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.5.1** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten) · [Mobile Navigation](#ablauf-und-planung) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Spielbetrieb** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
 
@@ -96,7 +96,7 @@ Der Ordner `data` enthält die Datenbank mit Spielständen, Profilen, Galerie, G
 - **Registrierung.** Über **Mitspielen → Registrieren** wählt jeder einen eindeutigen Benutzernamen. Spitzname und Foto sind optional. Ein vorhandenes Profil kann mit **Mitspielen** an weiteren offenen Turnieren teilnehmen. In **Mein Profil** lässt sich das Foto oder der angezeigte Spitzname ändern. Der Benutzername bleibt zur Identifizierung erhalten. Bilder werden auf dem Gerät mittig zugeschnitten und auf 320 × 320 Pixel verkleinert.
 - **Sitzung verloren.** Die Spielersitzung gilt **30 Tage** im jeweiligen Browser. Nach einem Gerätewechsel oder dem Löschen von Cookies öffne deinen [Zugangslink](#zugangslinks-und-qr-codes) oder scanne deinen QR-Code. Alternativ wähle in **Mein Profil** deinen Benutzernamen und tippe auf **Profil beanspruchen**. Die Turnierleitung prüft die Identität persönlich und bestätigt oder verwirft die Anfrage unter **Spieler**. Anfragen verfallen nach 24 Stunden.
 - **Mitglieder.** Die Turnierleitung kann Profile bearbeiten und noch nicht verwendete Profile löschen. **… → Teilnahme verwalten** pausiert einzelne Spieler oder holt sie zurück. Wer noch keiner Partie zugeordnet ist, kann aus dem Turnier entfernt werden. Frühere Spielergebnisse bleiben erhalten.
-- **Darstellung.** Öffne oben rechts **⋯ (Weitere Optionen) → Darstellung**. Wähle zwischen **Klassisch**, **Weihnachten**, **Geburtstag**, **Party**, **Neon Arcade**, **Flutlicht**, **Retro** und **Oktoberfest**. Alle acht Farbschemata gibt es in **Hell** und **Dunkel**. Über **⋯ → Dunkelmodus** oder **⋯ → Hellmodus** wechselst du direkt zwischen beiden Modi. Der Browser speichert deine Auswahl und übernimmt sie sofort in allen Tabs mit derselben Kickerboard-Adresse. Im Dashboard kannst du Hell oder Dunkel unabhängig von den übrigen Seiten einstellen. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
+- **Darstellung.** Öffne oben rechts **Weitere Optionen → Darstellung**. Du erkennst das Menü am Symbol **⋯**. Wähle zwischen **Klassisch**, **Weihnachten**, **Geburtstag**, **Party**, **Neon Arcade**, **Flutlicht**, **Retro** und **Oktoberfest**. Alle acht Farbschemata gibt es in **Hell** und **Dunkel**. Über **Dunkelmodus** oder **Hellmodus** wechselst du direkt zwischen beiden Modi. Der Browser speichert deine Auswahl und übernimmt sie sofort in allen Tabs mit derselben Kickerboard-Adresse. Im Dashboard kannst du Hell oder Dunkel unabhängig von den übrigen Seiten einstellen. Auf anderen Geräten kann jeder seine eigenen Farben wählen.
 - **Änderungsprotokoll.** Unter **⋯ → Über Kickerboard → Änderungsprotokoll** findest du alle Versionen seit v1.0.0. Wechsle über die Versionsliste oder die Pfeile zwischen Neuerungen, Verbesserungen und Fehlerbehebungen. Die Einträge sind auch ohne Internet lesbar.
 
 ### Seitentitel und Symbol
@@ -132,12 +132,23 @@ Pro Profil gilt jeweils ein Link. Er lässt sich bis zum Ablauf auf dem Server m
 
 **Gerätewechsel.** Bist du im selben Browser bereits mit diesem Profil angemeldet, bleibt deine Sitzung beim erneuten Scan erhalten. Eine Anmeldung auf einem anderen Gerät oder in einem anderen Browser ersetzt die bisherige Sitzung. Dabei erlöschen auch deren Admin-Rechte und eine offene Admin-Einladung für dieses Profil. Der QR-Code gewährt nur Spielerzugang.
 
+### QR-Code für die Hauptleitung
+
+**Dieser QR-Code gewährt vollen Admin-Zugriff.** Nutze ihn ausschließlich für deine eigenen Geräte. Für andere Personen gibt es [persönliche Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten).
+
+1. Öffne am Server-PC den geheimen Admin-Link aus dem Startfenster. Wähle **Einstellungen → Admin-QR-Code → QR-Code anzeigen**.
+2. In den ersten fünf Minuten nach der Anmeldung kannst du den Link einmal direkt verwenden. Danach, nach dem Neuladen oder nach der ersten Anzeige füge bei Bedarf den vollständigen Link aus dem Startfenster ein. Kickerboard prüft ihn beim eigenen Server. Den QR-Code erzeugt der Browser lokal.
+3. Wähle bei mehreren Netzwerkadressen die des gemeinsamen WLANs. Scanne den Code mit deinem zweiten Gerät. Nutze ein vertrauenswürdiges Netzwerk und möglichst [HTTPS](#https-im-heimnetz-ohne-dns). Bei einem eigenen Zertifikat muss das zweite Gerät diesem bereits vertrauen.
+4. Über **QR-Code speichern** erhältst du eine PNG-Datei. Verwahre sie wie ein Passwort. Der Dialog schließt sich beim Verlassen des Tabs oder nach fünf Minuten. Eine gespeicherte Kopie bleibt gültig, solange die Adresse erreichbar ist und der Schlüssel unverändert bleibt.
+
+Die Hauptleitung bekommt auf dem zweiten Gerät eine eigene Sitzung für 24 Stunden. Ist dort schon ein Spielerprofil angemeldet, fragt Kickerboard vor dem Wechsel nach. Um alle Kopien des Hauptleitungs-QR-Codes ungültig zu machen, [wechsle den Admin-Schlüssel](#erster-start-und-wlan).
+
 ### Mitspielen und gleichzeitig verwalten
 
 Ein persönlicher Admin-Link ergänzt eine bestehende Spielersitzung. Die Person behält ihr Profil, ihre Turnierteilnahmen und ihre Push-Anmeldung. Nur die Hauptleitung mit dem geheimen Link aus dem Startfenster kann solche Links erstellen und Admin-Zugriff entziehen.
 
 1. Verbinde das Spielerprofil auf dem Gerät, mit dem die Person mitspielen möchte. Wenn du selbst mitspielen und verwalten möchtest, öffne für die Hauptleitung ein eigenes Browserprofil oder ein privates Fenster. So bleibt deine normale Spielersitzung erhalten.
-2. Öffne als Hauptleitung **Spieler** und wähle das betreffende Profil. Wähle im gelb markierten Bereich **Admin-Link erstellen** und dann **Kopieren**. Gib den persönlichen Link nur an diese Person weiter. Behalte den geheimen Link aus dem Startfenster für dich.
+2. Öffne als Hauptleitung **Spieler** und wähle das betreffende Profil. Wähle im gelb markierten Bereich **Admin-Link erstellen** und dann **Admin-QR-Code anzeigen** oder **Kopieren**. Die Person kann den Code mit dem bereits angemeldeten Gerät scannen. Mit **QR-Code speichern** erhältst du dieselbe Einladung als PNG. Gib sie nur an diese Person weiter.
 3. Öffne den persönlichen Admin-Link innerhalb von **15 Minuten** im Browser mit dem passenden Spielerprofil. Bei einer installierten App oder einer anderen WLAN-Adresse kannst du ihn direkt unter **Mein Profil → Admin-Link einlösen** einfügen. Der Link funktioniert einmal. Beim falschen Profil bleibt der Link ungenutzt. Ein neu erstellter Admin-Link ersetzt den vorherigen.
 4. Oben erscheint der eingeschaltete **Admin**-Schalter. Gelb markierte Bedienelemente helfen beim Unterscheiden von Verwaltung und Spielbetrieb. Dein Profil, deine Benachrichtigungen, **Pause starten** und die eigene Ergebniseingabe bleiben erreichbar. Schalte **Admin** aus, um die Verwaltung auszublenden und die Admin-Aktionen auf dem Server für die Sitzung zu sperren. Der Schalter bleibt zum Wiedereinschalten sichtbar. Die Wahl gilt auch nach dem Neuladen und für andere Tabs derselben Sitzung.
 
@@ -161,13 +172,19 @@ Der Feierabend-Cup ist ein Beispiel mit offener Anmeldung. Seine Ergebnisse zäh
 
 Wähle unter **Neues Turnier** den Namen, das Datum und die Turnierart. Ein Tagesturnier verwendet in allen Runden dasselbe Datum. Bei einem mehrtägigen Turnier kann jede manuelle Runde ein eigenes Datum haben. Spiele benötigen mindestens zwei aktive Teilnehmer. Die Kombinationen Einzel gegen Einzel, Einzel gegen Doppel und Doppel gegen Doppel sind möglich.
 
-Tippe in der schmalen Turnierleiste auf den **Turniernamen**, um das Turnier zu wechseln. Das **Info-Symbol** rechts öffnet die Turnierdetails mit vollständigem Namen, Bild, Beschreibung, Turnierart, Datum und Statistik. Im **Admin-Modus** siehst du die Statistik zusätzlich direkt in der Turnierliste. Die Zahlen aktualisieren sich automatisch. Unter **Turniere** öffnet **⋯** rechts in der Zeile eines laufenden oder beendeten Turniers direkt dessen **Turnieroptionen**.
+Auf dem Handy bleiben **Turniere**, **Spieler** und **Ranglisten** oben sichtbar. Tippe auf den **Turniernamen**, um die **Turnierdetails** zu öffnen. Hier kannst du das **Dashboard** starten, **Turnier wechseln** wählen und auf das Turnier reagieren. In der Turnierliste öffnet das **Info-Symbol** dieselben Details.
 
-Auf dem Handy bleibt die Navigation unten erreichbar, auch wenn du durch eine lange Warteschlange scrollst. Im freien Spiel öffnet **Tabelle** die ausführliche Live-Tabelle über der aktuellen Ansicht. Über **×** kommst du zur gleichen Stelle zurück. In der klassischen Gruppenphase findest du die Gruppentabellen unter **Spielplan → Tabellen**.
+Über **Mitspielen** kannst du einem offenen Turnier beitreten. Wenn du mitspielst, tippe oben auf dein **Profilbild** für **Pause starten**, **Wieder mitspielen** oder **Mein Profil**. Während einer Pause erscheint ein Pausensymbol am Profilbild.
 
-Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für Spiele und Tore zählen nur Partien mit eingetragenem Ergebnis. Ein 5:3 bringt also ein Spiel und acht Tore, auch im Doppel. Fotos und Gästebucheinträge stammen aus der jeweiligen Turniergalerie. Die Zahl der Reaktionen umfasst alle Emojis auf dem Turnier, seinen Spielen, Fotos und Gästebucheinträgen. Der Smiley neben dem Turniernamen zeigt nur die Reaktionen auf das Turnier selbst.
+Auf dem PC öffnet der **Turniername** die Turnierauswahl und das **Info-Symbol** die Turnierdetails. Auf beiden Geräten enthalten die Details den vollständigen Namen, Bild und Beschreibung, Turnierart, Datum und die laufend aktualisierte Statistik.
 
-Unter **⋯ (Weitere Optionen) → Layout** wählst du die Ansicht für diesen Browser. **Standard** zeigt eine Karte pro Spiel. **Fokus** hebt die aktuelle Partie im freien Spiel hervor. **Kompakt** zeigt mehr Spiele auf einmal und verschiebt die Navigation auf breiten Bildschirmen nach links. Die Wahl hat keinen Einfluss auf die anderen Geräte, die Reihenfolge oder die Wertung.
+Im **Admin-Modus** siehst du die Statistik zusätzlich in der Turnierliste. Unter **Turniere** öffnet **⋯** rechts in der Zeile die **Turnieroptionen**. Im geöffneten Turnier auf dem Handy findest du sie über das Reglersymbol neben der Navigation. Wenn du gleichzeitig mitspielst und das Turnier leitest, bleiben der Admin-Schalter neben deinem Profil und **Einstellungen** und **Neues Turnier** im Menü **⋯** oben rechts erreichbar.
+
+Die Navigation unten bleibt erreichbar, auch wenn du durch eine lange Warteschlange scrollst. Im freien Spiel öffnet **Tabelle** die ausführliche Live-Tabelle über der aktuellen Ansicht. Über **×** kommst du zur gleichen Stelle zurück. In der klassischen Gruppenphase findest du die Gruppentabellen unter **Spielplan → Tabellen**.
+
+Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für Spiele und Tore zählen nur Partien mit eingetragenem Ergebnis. Ein 5:3 bringt also ein Spiel und acht Tore, auch im Doppel. Fotos und Gästebucheinträge stammen aus der jeweiligen Turniergalerie. Die Zahl der Reaktionen umfasst alle Emojis auf dem Turnier, seinen Spielen, Fotos und Gästebucheinträgen. Unter **Turnierreaktionen** siehst du auf dem Handy nur die Reaktionen auf das Turnier selbst.
+
+Unter **Weitere Optionen → Layout** wählst du die Ansicht für diesen Browser. **Standard** zeigt eine Karte pro Spiel. **Fokus** hebt die aktuelle Partie im freien Spiel hervor. **Kompakt** zeigt mehr Spiele auf einmal und verschiebt die Navigation auf breiten Bildschirmen nach links. Die Wahl hat keinen Einfluss auf die anderen Geräte, die Reihenfolge oder die Wertung.
 
 ### Klassisches Turnier mit Gruppen und Playoffs
 
@@ -277,7 +294,7 @@ Beim Wechsel zurück zur Warteschlange kannst du offene Spiele noch unter **Alle
 ### Spielerverteilung, Pausen und Ergebnisse
 
 - **Strategien.** „Möglichst viele Spieler einsetzen“ nutzt möglichst alle verfügbaren Plätze und bevorzugt bei automatischer Spielform große Teams. „Anzahl der Einsätze ausgleichen“ priorisiert Spieler mit weniger Einsätzen und berücksichtigt auch offene Reservierungen. So können nachträglich beigetretene Personen in kleineren Runden aufholen. Die Auslosung versucht, Partner und Gegner abzuwechseln.
-- **Pausen.** Jeder Spieler kann im Turnier **Pause starten** und **Wieder mitspielen** wählen. Je nach Einstellung werden seine offenen Spiele verschoben oder endgültig übersprungen. Verschobene Spiele kehren bei Rückkehr in der ursprünglichen Reihenfolge zurück. Wenn dadurch die Vorschau voll ist, bleiben weitere Paarungen in **Alle Spiele** sichtbar.
+- **Pausen.** Wähle **Pause starten** oder **Wieder mitspielen**. Auf dem Handy findest du beides über dein Profilbild im Turnier. Je nach Einstellung werden seine offenen Spiele verschoben oder endgültig übersprungen. Verschobene Spiele kehren bei Rückkehr in der ursprünglichen Reihenfolge zurück. Wenn dadurch die Vorschau voll ist, bleiben weitere Paarungen in **Alle Spiele** sichtbar.
 - **Dein Spiel.** Sobald du im freien Spiel dran bist, steht deine Partie im Spielplan der aktuellen Runde ganz oben. Die Reihenfolge und die Spielnummern bleiben erhalten. In manuellen Runden kannst du über **Gespielt** die bisherigen Ergebnisse ein- und ausklappen.
 - **Ergebnisse.** Öffne eine eigene Partie und wähle in der Zeile des Siegerteams den Endstand aus. Oben siehst du den Spielstand zwischen den beiden Teams. Du kannst die Auswahl ändern, bis du etwa mit **5:3 speichern** bestätigst. Es gibt zehn mögliche Ergebnisse, von 5:0 bis 5:4 und umgekehrt. Die Turnierleitung kann auch fremde Partien eintragen und bestehende Ergebnisse korrigieren.
 - **Alle Spiele** zeigt die Warteschlange, offene, gespielte, verschobene, übersprungene und abgesagte Spiele in einer Tabelle mit Filtern für Runde, Status und Spieler. Die Turnierleitung kann dort ein einzelnes Spiel überspringen.
@@ -362,7 +379,7 @@ Für Nachrichten bei geschlossenem Tab brauchst du einen Browser mit Web Push, e
 
 1. Öffne Kickerboard auf dem Handy über **HTTPS** mit einem vom Gerät als vertrauenswürdig anerkannten Zertifikat. Auf dem Server-PC funktioniert auch `http://localhost:3000`. Die normale HTTP-Adresse des PCs im WLAN reicht für Hintergrundnachrichten auf Handys nicht aus.
 2. Auf iPhones und iPads ab Version 16.4 öffne die Seite in Safari und wähle **Teilen → Zum Home-Bildschirm**. Starte Kickerboard anschließend über das Symbol auf dem Home-Bildschirm. Verbinde dort dein Spielerprofil.
-3. Öffne oben rechts **⋯ (Weitere Optionen) → Benachrichtigungen** oder **Mein Profil → Spielaufruf**. Wähle **Push aktivieren** und erlaube die Mitteilungen. Tippen auf eine Push-Nachricht öffnet das Turnier. Bei blockierten Mitteilungen prüfe die Website-Berechtigungen und die Mitteilungseinstellungen des Geräts.
+3. Öffne oben rechts **Weitere Optionen → Benachrichtigungen** oder **Mein Profil → Spielaufruf**. Wähle **Push aktivieren** und erlaube die Mitteilungen. Tippen auf eine Push-Nachricht öffnet das Turnier. Bei blockierten Mitteilungen prüfe die Website-Berechtigungen und die Mitteilungseinstellungen des Geräts.
 4. Tippe auf **Push testen**. Der Test sendet genau diesem Gerät eine Nachricht und hat keinen Einfluss auf die Spielreihenfolge. Die Bestätigung in der App bedeutet, dass der Push-Dienst den Auftrag angenommen hat. Prüfe, ob die Benachrichtigung tatsächlich auf dem Gerät erscheint. Bleibt sie aus, prüfe die Internetverbindung, die Mitteilungseinstellungen und den Fokusmodus. Zwischen Tests liegen mindestens 15 Sekunden.
 5. Über **Push deaktivieren** kannst du den Versand beenden. Auch Abmelden, Sitzungsablauf und ein Wechsel der Spielersitzung beenden den Versand an die alte Sitzung. Aktiviere Push nach dem erneuten Verbinden deines Profils wieder.
 
@@ -389,7 +406,7 @@ Tippe auf das Smiley-Symbol oder die vorhandenen Reaktionen. In der ersten Reihe
 
 Mit einem anderen Emoji änderst du deine Reaktion. Tippe erneut auf dein ausgewähltes Emoji, um es zu entfernen. Neben jedem verwendeten Emoji steht die jeweilige Anzahl, zum Beispiel ⚽ 3 und 🎉 2. Deine eigene Reaktion ist hervorgehoben. Die Zahlen aktualisieren sich auf allen Geräten automatisch.
 
-- **Turniere** lassen sich in der Übersicht und in der schmalen Turnierleiste bewerten.
+- **Turniere** lassen sich auf dem Handy in den **Turnierdetails** bewerten. Tippe dazu auf den Turniernamen oder in der Turnierliste auf das Info-Symbol. Am PC findest du die Reaktionen direkt in der Übersicht und in der Turnierleiste.
 - **Partien** haben im Spielplan und in **Alle Spiele** dieselben Reaktionen, auch nach der Ergebniseingabe.
 - **Galeriefotos** lassen sich auf der Kachel und in der Großansicht kommentarlos bewerten. Auch bei jedem **Gästebucheintrag** findest du das Symbol.
 
@@ -397,7 +414,7 @@ Jedes Spielerprofil hat pro Inhalt eine Reaktion, auch beim Wechsel des Geräts 
 
 ## Dashboard für Fernseher und Beamer
 
-Öffne im gewünschten Turnier **Dashboard** über das Monitor-Symbol in der Turnierleiste. Das Symbol oben rechts neben dem **×** schaltet das **Vollbild** ein und aus. Mit **×** kommst du zum Turnier zurück. Wenn der Browser die Funktion unterstützt, hält Kickerboard den Bildschirm im Vollbild wach.
+Tippe auf dem Handy auf den **Turniernamen** und dann auf **Dashboard**. Am PC öffnest du es über das Monitor-Symbol in der Turnierleiste. Das Symbol oben rechts neben dem **×** schaltet das **Vollbild** ein und aus. Mit **×** kommst du zum Turnier zurück. Wenn der Browser die Funktion unterstützt, hält Kickerboard den Bildschirm im Vollbild wach.
 
 Öffne das Palettensymbol **Darstellung** und wähle **Hell** oder **Dunkel**. Das Dashboard startet beim ersten Besuch dunkel. Der Browser speichert diesen Modus unabhängig von der normalen Turnieransicht. Die acht Farbschemata gelten weiterhin für beide Ansichten. Der Kamerabereich behält für lesbare Spielstände eine dunkle Einblendung.
 
@@ -559,7 +576,7 @@ Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layou
 
 Kickerboard steht ab Version 1.1.0 unter der [Kickerboard Community Licence 1.0](LICENSE). Eigene Turniere sind auch mit Startgeld und kommerzieller Bewirtung erlaubt. Der Verkauf der Software und kostenpflichtiges Hosting für andere erfordern eine separate schriftliche Erlaubnis. Bei Weitergabe zum eigenständigen Betrieb musst du unter anderem den Quellcode einschließlich Änderungen unter derselben Lizenz bereitstellen. Die Nutzung im Browser bei deinem Turnier löst diese Pflicht allein nicht aus. Maßgeblich ist der englische Lizenztext.
 
-Die vollständige Lizenz liegt im Hauptordner der ZIP-Datei. Unter **⋯ (Weitere Optionen) → Über Kickerboard** findest du die installierte Version, den Lizenztext und Links zum [Quellcode](https://github.com/dermuedejones/kickerboard), zu [Veröffentlichungen](https://github.com/dermuedejones/kickerboard/releases) und zur [Fehlermeldung](https://github.com/dermuedejones/kickerboard/issues).
+Die vollständige Lizenz liegt im Hauptordner der ZIP-Datei. Unter **Weitere Optionen → Über Kickerboard** findest du die installierte Version, den Lizenztext und Links zum [Quellcode](https://github.com/dermuedejones/kickerboard), zu [Veröffentlichungen](https://github.com/dermuedejones/kickerboard/releases) und zur [Fehlermeldung](https://github.com/dermuedejones/kickerboard/issues).
 
 Für Drittmaterial gelten die jeweiligen eigenen Bedingungen. Die Beispielporträts stammen von [Random User](https://randomuser.me/photos), die Namen und Partien sind erfunden. Das Tischkicker-Motiv wurde für diese App generiert. Hinweise zu den Bibliotheken und Schriften stehen in `public/THIRD_PARTY_LICENSES.txt`.
 

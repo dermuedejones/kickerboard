@@ -32,3 +32,14 @@
 @media (max-width:375px) {
   .player-link .segmented button svg {display:none}
 }
+
+.admin-qr-open svg:first-child {margin:0 5px 0 4px;color:var(--admin-ink);flex:none}
+.admin-qr {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.admin-qr :is(.field,.hint,.alert,.login-card) {margin:0;overflow-wrap:anywhere}
+.admin-qr .login-qr {width:min(100%,290px,40dvh)}
+.admin-qr-warning {
+  display:flex;gap:10px;padding:13px;border:1px solid var(--admin-line);border-radius:12px;
+  color:var(--admin-ink);background:var(--admin-panel);font-size:14px;line-height:1.45
+}
+.admin-qr-warning svg {flex:none}
+.admin-qr-warning p {margin:4px 0 0;font-size:13px}

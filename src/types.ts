@@ -53,7 +53,7 @@ export type Player = {
 export type Session = {
   admin: boolean
   canAdmin?: boolean
-  adminAccess?: { playerId: string, active: boolean, pending: boolean }[]
+  adminAccess?: { playerId: string, active: boolean, pending: boolean, pendingUntil?: number }[]
   playerId: string | null
   pending: string | null
   requests: {id:string,playerId:string,note:string}[]

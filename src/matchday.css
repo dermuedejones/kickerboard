@@ -1,4 +1,4 @@
-.board-info,.board-tabs .table-tab,.board-tabs .camera-short {display:none}
+.board-tabs .table-tab,.board-tabs .camera-short {display:none}
 
 .player-matches {grid-template-columns:minmax(0,1fr)}
 :root[data-theme] .player-matches .my-turn {
@@ -60,19 +60,19 @@
 /* The tournament sections remain within thumb reach even in long queues.
    The table button opens the live, expanded standings over the current tab. */
 @media(max-width:820px) {
-  html:has(main>.cup-head) {
+  html:has(main>.board-tools:not([hidden])) {
     --dock:calc(64px + env(safe-area-inset-bottom,0px));
     scroll-padding-bottom:calc(var(--dock) + 10px);
   }
-  main:has(>.cup-head) {padding-bottom:calc(var(--dock) + 26px)}
-  main:has(>.cup-head) ~ .toast {bottom:calc(var(--dock) + 10px)}
-  main:has(.my-turn) ~ .toast {top:max(8px,env(safe-area-inset-top));bottom:auto}
+  main:has(>.board-tools:not([hidden])) {padding-top:0;padding-bottom:calc(var(--dock) + 26px)}
+  main:has(>.board-tools:not([hidden])) ~ .toast {bottom:calc(var(--dock) + 10px)}
+  /* A short screen needs the space below the active match for scoring.
+     Set both offsets together so a notification can never fill the screen. */
+  @media (max-height:719px) {
+    main:has(>.board-tools:not([hidden])):has(.my-turn) ~ .toast {top:max(8px,env(safe-area-inset-top));bottom:auto}
+  }
   .cup-head .cup-facts {display:none}
-  .board-info {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;font-weight:550}
-  .board-tools {min-height:53px;margin-bottom:12px}
-  .board-tools .board-actions {flex:none}
-  .board-tools .board-actions .btn {min-height:38px}
-  .board-tools .board-actions .icon-btn {width:38px;height:38px}
+  :root[data-layout] main .board-tools {min-height:0;margin:0 0 12px;border:0;padding:0}
   .board-tools .board-tabs {
     position:fixed;inset:auto 0 0;z-index:4;
     background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0e2b1907;
@@ -114,9 +114,6 @@
   .played-section .avatar {width:24px!important;height:24px!important}
 }
 @media(max-width:380px) {
-  .board-info {font-size:12px;gap:4px}
-  .board-tools .board-actions .btn {padding-inline:7px;gap:4px}
-  .board-info svg {display:none}
   .played-section .avatar {display:none}
   .player-matches .turn-sides {margin:10px 0 12px;font-size:14px}
 }

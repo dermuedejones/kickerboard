@@ -1,9 +1,11 @@
 import qrcode from 'qrcode-generator'
 import type { Branding } from './types'
 
+export type LoginKind = 'player' | 'owner' | 'invite'
+
 // Keep the entire login URL, including its secret fragment, on this device.
 // Render once at print resolution. The preview and the PNG use the same pixels.
-export async function loginQr(url:string, name:string, expiresAt:number|null, branding?:Branding) {
+export async function loginQr(url:string, name:string, expiresAt:number|null, branding?:Branding, kind:LoginKind='player') {
   const logo = new Image()
   logo.src = branding?.icon || '/mark.svg'
   await Promise.all([logo.decode(),document.fonts.load('800 48px Manrope'),document.fonts.load('650 48px Inter')])
@@ -73,16 +75,16 @@ export async function loginQr(url:string, name:string, expiresAt:number|null, br
     lines.forEach((text,i)=>ctx.fillText(text,center,size+unit*(1.9+i*4),size-unit*6))
   }
 
-  ctx.fillStyle = green
+  ctx.fillStyle = kind === 'player' ? green : '#804308'
   ctx.fillRect(0,barY,size,canvas.height-barY)
   ctx.fillStyle = 'white'
   ctx.textAlign = 'left'
   ctx.font = '800 '+unit*3+'px Manrope, sans-serif'
-  ctx.fillText(branding?.title || 'Kickerboard',unit*3,barY+unit*5,size*.39)
-  ctx.fillStyle = '#d1fc96'
+  ctx.fillText(kind === 'invite' ? 'Admin-Einladung' : branding?.title || 'Kickerboard',unit*3,barY+unit*5,size*.39)
+  ctx.fillStyle = kind === 'player' ? '#d1fc96' : '#ffe3b6'
   ctx.textAlign = 'right'
   ctx.font = '650 '+unit*2.35+'px Inter, sans-serif'
-  const validity = expiresAt === null ? 'Unbegrenzt' : 'Bis '+new Date(expiresAt).toLocaleString('de-DE',
+  const validity = kind === 'owner' ? 'Geheim · Vollzugriff' : expiresAt === null ? 'Unbegrenzt' : 'Bis '+new Date(expiresAt).toLocaleString('de-DE',
     {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})
   ctx.fillText(validity,size-unit*3,barY+unit*4.85,size*.48)
   return canvas.toDataURL('image/png')

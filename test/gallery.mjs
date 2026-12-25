@@ -120,7 +120,7 @@ test('A phone can combine a new camera photo with existing images before explici
   await button(phone, 'Registrieren').tap()
   await phone.getByLabel('Benutzername', { exact: true }).fill('Mara Wolf')
   await button(phone.getByRole('dialog'), 'Registrieren').tap()
-  await button(phone, 'Pause starten').waitFor()
+  await phone.locator('.profile-btn[data-enrolled="true"]').waitFor()
   await button(phone, 'Galerie').tap()
   await button(phone, 'Foto aufnehmen').waitFor()
   await checkWidth(phone)

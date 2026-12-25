@@ -1,15 +1,48 @@
-import { useState } from 'react'
-import { KeyRound, LogOut, Shield, ShieldCheck, ShieldOff, UserRound, UserRoundCheck, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, KeyRound, LogOut, Pause, Play, QrCode, Shield, ShieldCheck, ShieldOff, UserRound, UserRoundCheck, X } from 'lucide-react'
+import { HeaderMenu } from './HeaderMenu'
 import { AccessUrl, AddressPicker, shareAddresses } from './AccessUrl'
+import { LoginCard } from './LoginCard'
 import type { Player, Tournament } from './types'
 import { Actions, Avatar, Confirm, Dialog, Person, Select, useApp } from './ui'
 import { displayName, isOpen } from './policy'
 import { demoId } from './seed'
 import { PlayerEditor } from './players'
 
-export function AccountButton({tournament}:{tournament?:Tournament}) {
+export function PauseButton({t,inMenu=false}:{t:Tournament,inMenu?:boolean}) {
+  const {session,busy,show,action} = useApp()
+  const id = session.playerId
+  if (!id || t.finished || !t.players.includes(id)) return null
+  const paused = t.paused?.includes(id)
+  const toggle = () => {
+    const pause = () => action('player/pause',{tournamentId:t.id,pause:!paused},paused ? 'Du spielst wieder mit' : 'Pause aktiviert')
+    if (!paused && t.queue?.pause === 'skip') show(<Confirm title="Pause starten?" text="Alle deine offenen Spiele in diesem Turnier werden dauerhaft übersprungen." label="Pause starten" action={pause}/>)
+    else pause()
+  }
+  return <button type="button" className={inMenu ? 'pause-option' : 'btn outline'} disabled={busy} onClick={toggle}>
+    {paused ? <Play size={15}/> : <Pause size={15}/>}{paused ? 'Wieder mitspielen' : 'Pause starten'}
+  </button>
+}
+
+export function AccountButton({tournament,compact}:{tournament?:Tournament,compact?:boolean}) {
   const {session,players,show} = useApp()
   const self = players.get(session.playerId || '')
+  if (compact && tournament && self) {
+    const enrolled = tournament.players.includes(self.id)
+    const paused = enrolled && !tournament.finished && !!tournament.paused?.includes(self.id)
+    return <HeaderMenu key={tournament.id} label="Spielermenü" profile={{enrolled,paused}} button={<>
+      <Avatar player={self} size={34}/>
+      <span className="account-name">{displayName(self)}</span>
+      <span className="account-state">{paused ? <Pause/> : <ChevronDown/>}</span>
+    </>}>
+      <div className="account-summary">
+        <strong>{displayName(self)}</strong>
+        {enrolled && !tournament.finished && <small>{paused ? 'Du pausierst' : 'Du spielst mit'} · {tournament.name}</small>}
+      </div>
+      <PauseButton t={tournament} inMenu/>
+      <button type="button" aria-haspopup="dialog" onClick={()=>show(<PlayerEditor player={self}/>)}><UserRound/>Mein Profil</button>
+    </HeaderMenu>
+  }
   return <button className="btn profile-btn" aria-label="Mein Profil" onClick={() => show(self ? <PlayerEditor player={self}/> : <Access t={tournament}/>)}>
     {self ? <><Avatar player={self} size={26}/><span>{displayName(self)}</span></> : <><UserRound size={17}/>{session.pending ? 'Anfrage' : 'Mein Profil'}</>}
   </button>
@@ -115,13 +148,34 @@ export function AdminLink({player}:{player:Player}) {
   const {session,show,action} = useApp()
   const [origins,setOrigins] = useState<string[]>([])
   const [origin,setOrigin] = useState(location.origin)
-  const [fragment,setFragment] = useState('')
-  const url = fragment && origin + fragment
+  const [invite,setInvite] = useState<{token:string,expiresAt:number}>()
+  const [showCode,setShowCode] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const grant = session.adminAccess?.find(item=>item.playerId===player.id)
-  const active = grant && grant.active
-  const pending = !active && (url || (grant && grant.pending))
+  const active = !!grant?.active
+  const url = invite && !active && invite.expiresAt>Date.now() ? origin+'/#mitadmin/'+invite.token : ''
+  const pending = !active && (url || grant?.pending)
+  // Session polling reports redemption or withdrawal even while the editor is open.
+  useEffect(()=>{
+    if (active || !grant?.pending) setInvite(undefined)
+    else if (invite && grant.pendingUntil && grant.pendingUntil > invite.expiresAt) {
+      setInvite(undefined)
+      setError('Der Admin-Link wurde auf einem anderen Gerät ersetzt.')
+    }
+  },[active,grant?.pending,grant?.pendingUntil,player.id])
+  useEffect(()=>{
+    if (!invite) return
+    const timer = setTimeout(()=>{
+      setInvite(undefined)
+      setError('Der Admin-Link ist abgelaufen. Du kannst einen neuen erstellen.')
+    },invite.expiresAt-Date.now())
+    return ()=>clearTimeout(timer)
+  },[invite])
+  useEffect(()=>{
+    if (showCode) card.current?.scrollIntoView({block:'center'})
+  },[showCode])
   function revoke() {
     show(<Confirm title={active?'Admin-Zugriff entziehen?':'Admin-Link zurückziehen?'}
       text={'„'+player.name+'“ behält das Spielerprofil. Der Admin-Zugriff und offene Admin-Links für dieses Profil werden sofort ungültig.'}
@@ -131,6 +185,8 @@ export function AdminLink({player}:{player:Player}) {
   async function create() {
     setBusy(true)
     setError('')
+    setShowCode(false)
+    setInvite(undefined)
     try {
       const addresses = await shareAddresses()
       setOrigins(addresses)
@@ -138,7 +194,7 @@ export function AdminLink({player}:{player:Player}) {
       const res = await fetch('/api/auth/admin-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({playerId:player.id})})
       const link = await res.json()
       if (!res.ok) throw new Error(link.error)
-      setFragment('/#mitadmin/' + link.token)
+      setInvite({token:link.token,expiresAt:link.expiresAt})
     } catch (e) {
       setError(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Der Admin-Link konnte nicht erstellt werden.')
     } finally {setBusy(false)}
@@ -148,11 +204,17 @@ export function AdminLink({player}:{player:Player}) {
     <p className="hint small">{active ? 'Dieses Profil kann die Verwaltung in der aktuellen Spielersitzung ein- und ausschalten.' :
       'Erlaubt die Verwaltung aller Turniere und Spieler. Nur im passenden Spielerprofil einmalig innerhalb von 15 Minuten einlösbar.'}</p>
     {!active && <button className="text-button" type="button" disabled={busy} onClick={create}><KeyRound size={16}/>{pending?'Neuen Admin-Link erstellen':'Admin-Link erstellen'}</button>}
-    {error && <p className="alert">{error}</p>}
-    {url && !active && <>
-      <p className="hint small">Nur an {player.name} weitergeben. Im Browser mit dem verbundenen Profil öffnen oder unter „Mein Profil“ einfügen.</p>
+    {!active && error && <p className="alert" role="alert">{error}</p>}
+    {url && invite && <>
+      <p className="hint small">Nur an {displayName(player)} weitergeben. Den Link im Browser mit dem verbundenen Profil öffnen oder unter „Mein Profil“ einfügen.</p>
       <AddressPicker addresses={origins} origin={origin} onChange={setOrigin} title="Admin-Link"/>
       <AccessUrl key={url} url={url} title="Admin-Link"/>
+      <button className="text-button" type="button" aria-expanded={showCode} onClick={()=>setShowCode(!showCode)}>
+        <QrCode size={16}/>{showCode?'Admin-QR-Code ausblenden':'Admin-QR-Code anzeigen'}
+      </button>
+      {showCode && <div ref={card}>
+        <LoginCard key={url} url={url} name={displayName(player)} expiresAt={invite.expiresAt} kind="invite"/>
+      </div>}
     </>}
     {(active || pending) && <button type="button" className="text-button delete" onClick={revoke} disabled={busy}>
       <ShieldOff size={16}/>{active?'Admin-Zugriff entziehen':'Admin-Link zurückziehen'}

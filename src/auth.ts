@@ -62,12 +62,12 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
   const forgetAdminLink = db.prepare('DELETE FROM auth_admin_links WHERE playerId = ?')
   const delegated = db.prepare('SELECT enabled FROM auth_admin_grants WHERE sid = ? AND authority = ?')
   const access = db.prepare(`
-    SELECT playerId, MAX(active) AS active, MAX(pending) AS pending FROM (
-      SELECT s.playerId, 1 AS active, 0 AS pending FROM auth_admin_grants g
+    SELECT playerId, MAX(active) AS active, MAX(pendingUntil) AS pendingUntil FROM (
+      SELECT s.playerId, 1 AS active, NULL AS pendingUntil FROM auth_admin_grants g
       JOIN auth_sessions s ON g.sid = s.sid
       WHERE g.authority = ? AND s.role = 'player' AND s.expires > ?
       UNION ALL
-      SELECT playerId, 0, 1 FROM auth_admin_links WHERE authority = ? AND expires > ?
+      SELECT playerId, 0, expires FROM auth_admin_links WHERE authority = ? AND expires > ?
     ) GROUP BY playerId ORDER BY playerId`)
   let nextSweep = 0
 
@@ -164,7 +164,8 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       session.admin = true
       const entries = access.all(authority, now, authority, now)
       if (entries.length) session.adminAccess = entries.map(row => ({
-        playerId: String(row.playerId), active: !!row.active, pending: !!row.pending,
+        playerId: String(row.playerId), active: !!row.active, pending: !!row.pendingUntil,
+        ...(row.pendingUntil ? {pendingUntil:Number(row.pendingUntil)} : {}),
       }))
     } else if (grant.playerId && state.players.some(p => p.id === grant.playerId)) {
       if (grant.role === 'pending') session.pending = grant.playerId
@@ -223,7 +224,7 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         const link = secret()
         db.prepare('INSERT OR REPLACE INTO auth_admin_links VALUES (?, ?, ?, ?)')
           .run(playerId, digest(link).toString('hex'), now + adminLinkLifetime, authority)
-        return send(200, { token: link })
+        return send(200, { token: link, expiresAt: now + adminLinkLifetime })
       }
       atomic(() => {
         forgetAdminLink.run(playerId)
@@ -257,6 +258,9 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         .run(Number(input.enabled), current(req), authority)
       if (!result.changes) return send(403, 'Der Admin-Zugang ist nicht mehr aktiv.')
     } else if (action === 'admin') {
+      if (input.verifyOnly === true && (!session.admin || session.playerId)) {
+        return send(403, 'Nur die Hauptleitung darf den Admin-Link prüfen.')
+      }
       const ip = req.socket?.remoteAddress ?? 'local'
       const attempts = failures.get(ip)
       const window = attempts && attempts.until > now ? attempts : { count: 0, until: now + 60_000 }
@@ -267,6 +271,8 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         return send(403, 'Der Admin-Schlüssel ist ungültig.')
       }
       failures.delete(ip)
+      // Check a pasted startup URL without rotating or extending the current session.
+      if (input.verifyOnly === true) return send(200, { ok:true })
       if (session.playerId && input.confirmSwitch !== true) {
         return send(409, 'Die Hauptleitung ersetzt deinen Spielerzugang in allen Tabs dieses Browsers. Für beides gleichzeitig nutze einen persönlichen Admin-Link oder ein separates Browserprofil.')
       }

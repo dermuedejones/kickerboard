@@ -53,6 +53,26 @@ function setup(t: TestContext, db = new DatabaseSync(':memory:')) {
   return { db, auth, state, visit, admin, issueLink, invite }
 }
 
+test('checking an admin QR source never creates, renews or returns credentials', t => {
+  const { visit, admin, invite } = setup(t)
+  const verify = { key, verifyOnly:true }
+  const owner = visit(admin, 'admin', verify)
+  assert.deepEqual(owner.data, {ok:true})
+  assert.equal(owner.header, '')
+  assert.equal(visit(admin, 'admin', { ...verify, key:'invalid' }).status, 403)
+  const player = visit('', 'bind', { playerId:'a' }).cookie
+  for (const cookie of ['', player]) {
+    assert.equal(visit(cookie, 'admin', verify).status, 403)
+    assert.equal(visit(cookie).session.admin, false)
+  }
+  assert.equal(visit(player, 'redeem-admin', { token:invite() }).status, 200)
+  assert.equal(visit(player, 'admin', verify).status, 403)
+  assert.equal(visit(player).session.playerId, 'a')
+  const start = Date.now()
+  const invitation = visit(admin, 'admin-link', {playerId:'b'}).data
+  assert.ok(invitation.expiresAt && invitation.expiresAt >= start+900000 && invitation.expiresAt <= Date.now()+900000)
+})
+
 test('guest and admin sessions use rotated cookies, support multiple admins and expire on key change', t => {
   const { db, visit, admin } = setup(t)
   const initial = visit()
@@ -430,7 +450,8 @@ test('only the confirmed matching player can redeem a private single-use admin i
   const token = invite()
   assert.equal(visit(player, 'redeem-admin', { token: previous }).status, 410)
   assert.equal(JSON.stringify(db.prepare('SELECT * FROM auth_admin_links').all()).includes(token), false)
-  assert.deepEqual(visit(admin).session.adminAccess, [{ playerId, active: false, pending: true }])
+  const pendingUntil = db.prepare('SELECT expires FROM auth_admin_links WHERE playerId = ?').get(playerId)!.expires
+  assert.deepEqual(visit(admin).session.adminAccess, [{ playerId, active: false, pending: true, pendingUntil }])
   for (const cookie of ['', other, admin, pending]) {
     const rejected = visit(cookie, 'redeem-admin', { token })
     assert.equal(rejected.status, 403)
@@ -471,8 +492,9 @@ test('a delegated player can switch modes but only the owner can issue and revok
   const restarted = createAuth(db, key)
   assert.deepEqual(visit(player, '', {}, restarted).session, { ...guest, playerId, canAdmin: true })
   assert.equal(visit(player, 'link', { playerId: 'b' }).status, 403)
-  const token = invite()
-  assert.deepEqual(visit(admin).session.adminAccess, [{ playerId, active: true, pending: true }])
+  const {token,expiresAt} = visit(admin,'admin-link',{playerId}).data
+  assert.ok(token && expiresAt)
+  assert.deepEqual(visit(admin).session.adminAccess, [{ playerId, active: true, pending: true, pendingUntil:expiresAt }])
   assert.equal(visit(player, 'admin-mode', { enabled: true }).status, 200)
   assert.equal(visit(player, '', {}, createAuth(db, key)).session.admin, true)
   assert.equal(visit(admin, 'revoke-admin', { playerId }).status, 200)

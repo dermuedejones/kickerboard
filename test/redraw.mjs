@@ -77,7 +77,7 @@ test('Only admins can redraw the queue for a late arrival, keeping the score and
   await button(registration, 'Registrieren').tap()
   await field(registration, 'Benutzername').fill('Cem')
   await submit(registration, 'Registrieren')
-  await button(phone, 'Pause starten').waitFor()
+  await phone.locator('.profile-btn[data-enrolled="true"]').waitFor()
   assert.equal(await redraw(phone).count(), 0)
   await admin.locator('tbody [title="Cem"]').waitFor()
   const joined = await read()

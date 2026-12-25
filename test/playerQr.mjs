@@ -1,42 +1,14 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
 import { createServer } from '../server.ts'
+import { createQrReader, scanDownload } from './scanDownload.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact:true })
 const mobile = { isMobile:true, hasTouch:true, viewport:{ width:390, height:844 } }
 const nickname = 'Feldhase'
-
-// Decode the entire saved player card, including the badge and caption, in a
-// blank tab with an independent reader. The Kickerboard encoder is never loaded.
-async function scanDownload(admin, reader) {
-  const pending = admin.waitForEvent('download')
-  await button(admin, 'QR-Code speichern').tap()
-  const download = await pending
-  assert.match(download.suggestedFilename(), /\.png$/i)
-  const png = await readFile(await download.path())
-  assert.equal(png.subarray(0,8).toString('hex'), '89504e470d0a1a0a')
-  const preview = await admin.locator('img.login-qr').getAttribute('src')
-  assert.ok(preview === 'data:image/png;base64,' + png.toString('base64'), 'Preview and download must show the same card')
-  const decoded = await reader.evaluate(async base64 => {
-    const img = new Image()
-    img.src = 'data:image/png;base64,' + base64
-    await img.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = img.naturalWidth
-    canvas.height = img.naturalHeight
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(img, 0, 0)
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    return window.jsQR(data, width, height)?.data
-  }, png.toString('base64'))
-  assert.ok(decoded, 'The downloaded PNG must scan as a QR code')
-  return decoded
-}
 
 test('Personal player QR codes can be saved, scanned again, replaced and revoked', async t => {
   const root = 'scratch/player-qr-dist'
@@ -51,8 +23,7 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   const secondNetwork = baseURL.replace('127.0.0.1','10.1.1.123')
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM || '/usr/bin/chromium' })
   t.after(() => browser.close())
-  const reader = await browser.newPage()
-  await reader.addScriptTag({ path:fileURLToPath(import.meta.resolve('jsqr')) })
+  const reader = await createQrReader(browser)
   const admin = await browser.newPage({ baseURL, ...mobile })
   admin.setDefaultTimeout(12000)
   await admin.route('**/api/network', route => route.fulfill({ json:{ origins:[lan,secondNetwork] } }))
@@ -114,7 +85,7 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
     const response = phone.waitForResponse(r => r.url().endsWith('/api/auth/redeem'))
     await phone.goto(url.href)
     assert.equal((await response).status(), valid ? 200 : 410)
-    await button(phone, valid ? 'Mein Profil' : 'Mitspielen').waitFor()
+    await button(phone, valid ? 'Spielermenü' : 'Mitspielen').waitFor()
     const { session } = await (await phone.request.get('/api/session')).json()
     assert.equal(session.playerId, valid ? player.id : null)
     assert.equal(session.admin, false)

@@ -82,7 +82,6 @@
 @media(max-width:820px) {
   :root:is([data-layout=focus],[data-layout=compact]) .bar {padding-top:7px;gap:2px}
   :root:is([data-layout=focus],[data-layout=compact]) .bar nav a {height:40px}
-  :root:is([data-layout=focus],[data-layout=compact]) .board-tools {margin-bottom:8px;min-height:49px}
   :root:is([data-layout=focus],[data-layout=compact]) .board-actions {gap:6px}
   :root:is([data-layout=focus],[data-layout=compact]) .rolling-head {row-gap:7px}
   :root:is([data-layout=focus],[data-layout=compact]) .section-head.rolling-head {min-height:36px}

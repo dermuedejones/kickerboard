@@ -21,6 +21,12 @@ async function submit(page, name) {
   await dialog.waitFor({ state: 'hidden' })
 }
 
+async function openProfile(page) {
+  await page.locator('.profile-btn[data-enrolled="true"]').waitFor()
+  await button(page, 'Spielermenü').tap()
+  await button(page, 'Mein Profil').tap()
+}
+
 async function checkCamera(admin, viewer) {
   for (const device of [admin, viewer]) await button(device, 'Tischkamera').click()
   await viewer.getByText('Keine Liveübertragung').waitFor()
@@ -103,10 +109,9 @@ test('Mobile registration, profile approval, transfer to a new device and live c
   assert.ok(await button(phone, 'Registrieren').isDisabled())
   await field(phone, 'Spitzname (optional)').fill('Neon')
   await submit(phone, 'Registrieren')
-  await button(phone, 'Pause starten').waitFor()
   await admin.locator('tbody').getByText('Neon', { exact: true }).waitFor()
   assert.equal(await admin.locator('tbody tr').count(), 10)
-  await button(phone, 'Mein Profil').tap()
+  await openProfile(phone)
   assert.ok(await field(phone, 'Benutzername').evaluate(el => el.readOnly))
   await field(phone, 'Spitzname (optional)').fill('Feldhase')
   await field(phone, 'Spielerfoto').setInputFiles('public/images/anna.jpg')
@@ -114,12 +119,17 @@ test('Mobile registration, profile approval, transfer to a new device and live c
   await submit(phone, 'Speichern')
   await admin.locator('tbody tr').filter({ hasText: 'Feldhase' }).locator('img').waitFor()
   await checkWidth(phone)
+  const menu = button(phone, 'Spielermenü')
+  assert.equal(await menu.getAttribute('aria-expanded'), 'false')
+  await menu.tap()
   await button(phone, 'Pause starten').tap()
+  await phone.locator('.profile-btn[data-paused="true"]').waitFor()
+  await menu.tap()
   await button(phone, 'Wieder mitspielen').tap()
-  await button(phone, 'Pause starten').waitFor()
+  await phone.locator('.profile-btn[data-paused="true"]').waitFor({ state: 'hidden' })
 
   // The account remains after logout. A pending request alone cannot use it.
-  await button(phone, 'Mein Profil').tap()
+  await openProfile(phone)
   await button(phone, 'Abmelden').tap()
   await submit(phone, 'Abmelden')
   await button(phone, 'Mitspielen').tap()
@@ -127,13 +137,12 @@ test('Mobile registration, profile approval, transfer to a new device and live c
   await phone.getByLabel(/Hinweis an die Turnierleitung/).fill('Nele am grünen Tisch')
   await submit(phone, 'Profil beanspruchen')
   await button(phone, 'Anfrage prüfen').waitFor()
-  assert.equal(await button(phone, 'Pause starten').count(), 0)
+  assert.ok(await menu.isHidden())
   await button(admin, 'Einstellungen').getByText('1', { exact: true }).waitFor()
   await button(admin, 'Einstellungen').click()
   await admin.getByText(/Nele am grünen Tisch/).waitFor()
   await submit(admin, 'Freigeben')
-  await button(phone, 'Pause starten').waitFor()
-  await button(phone, 'Mein Profil').tap()
+  await openProfile(phone)
   assert.equal(await field(phone, 'Spitzname (optional)').inputValue(), 'Feldhase')
   await submit(phone, 'Abbrechen')
 
@@ -151,14 +160,13 @@ test('Mobile registration, profile approval, transfer to a new device and live c
   await welcome.getByText('Hallo, Feldhase!', { exact: true }).waitFor()
   assert.ok(!new URL(replacement.url()).hash, 'The personal link must be removed from the address bar')
   await welcome.getByRole('link', { name: 'Zum Turnier' }).tap()
-  await button(replacement, 'Pause starten').waitFor()
-  await button(replacement, 'Mein Profil').tap()
+  await openProfile(replacement)
   assert.equal(await field(replacement, 'Benutzername').inputValue(), 'Nele Wolf')
   assert.equal(await field(replacement, 'Spitzname (optional)').inputValue(), 'Feldhase')
   await button(replacement, 'Foto ändern').waitFor()
   await submit(replacement, 'Abbrechen')
   await button(phone, 'Mitspielen').waitFor()
-  assert.equal(await button(phone, 'Pause starten').count(), 0)
+  assert.ok(await menu.isHidden())
   assert.equal(await replacement.locator('tbody tr').count(), 10)
   await checkWidth(replacement)
 

@@ -69,6 +69,7 @@ test('A player can enable turn notifications in their profile and unsubscribe be
   const { publicKey, subscribed } = await status()
   assert.equal(subscribed, false)
   await page.goto('/')
+  await button('Spielermenü').tap()
   await button('Mein Profil').tap()
   await button('Push aktivieren').tap()
   await button('Push deaktivieren').waitFor()
@@ -99,6 +100,7 @@ test('A player can enable turn notifications in their profile and unsubscribe be
   assert.equal(sent[0].message.tournamentId, tournamentId)
   assert.equal(sent[0].message.matchId, matches[0].id)
 
+  await button('Spielermenü').tap()
   await button('Mein Profil').tap()
   await button('Push deaktivieren').tap()
   await button('Push aktivieren').waitFor()

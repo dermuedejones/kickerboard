@@ -71,13 +71,14 @@ test('Keyboard artwork upload, guest registration from closed events and concurr
   await dialog.getByLabel('Benutzername', { exact: true }).fill('Robin Baum')
   await button(dialog, 'Registrieren').tap()
   await guest.waitForURL('**/#turnier/two')
-  await button(guest, 'Pause starten').waitFor()
+  await guest.locator('.profile-btn[data-enrolled="true"]').waitFor()
   const result = await read()
   const player = result.players.find(p => p.name === 'Robin Baum')
   assert.deepEqual(result.tournaments.filter(t => t.players.includes(player.id)).map(t => t.id), ['two'])
 
   // The admin can update this profile while the player is still editing it.
   const nickname = dialog.getByLabel('Spitzname (optional)')
+  await button(guest, 'Spielermenü').tap()
   await button(guest, 'Mein Profil').tap()
   await nickname.fill('Fuchs')
   player.image = '/images/anna.jpg'
@@ -89,6 +90,7 @@ test('Keyboard artwork upload, guest registration from closed events and concurr
   assert.equal(updated.image, player.image)
   assert.equal(updated.nickname, 'Fuchs')
 
+  await button(guest, 'Spielermenü').tap()
   await button(guest, 'Mein Profil').tap()
   await nickname.fill('Falkenauge')
   updated.nickname = 'Eule'
