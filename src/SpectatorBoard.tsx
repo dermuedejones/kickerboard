@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, ChevronRight, ListOrdered, Maximize, Minimize, Pause, Play, Swords, Trophy, Users, VideoOff, WifiOff, X } from 'lucide-react'
+import { useArena } from './Arena'
 import { DashboardPhoto } from './DashboardPhoto'
 import { Dismissible } from './Dismissible'
 import { EloNumber, signed } from './EloMotion'
@@ -447,6 +448,7 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
   const matches = useMemo(()=>games(t),[t])
   const pending = useMemo(()=>t.finished ? [] : queued(t).slice(0,4),[t])
   const played = matches.filter(m=>m.score).length
+  const arena=useArena(t,matches,pending[0],offline)
   return <section className="tv-board" ref={board} aria-label="Dashboard">
     <div className={'tv-titlebar'+(t.classic && t.rounds.length ? ' tv-classic-head' : '')}>
       <img src={branding.icon || '/mark.svg'} alt={branding.title}/>
@@ -458,11 +460,13 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
         {offline ? <strong role="alert"><WifiOff size={18}/>Offline</strong> :
           <span><Swords size={18}/>{played} {played===1?'Spiel':'Spiele'}</span>}
         <Clock/>
+        {arena.control}
         <AppearanceButton dashboard/>
         <ScreenControls board={board} back={linkTo(t)}/>
       </div>
     </div>
     <CameraScreen t={t} matches={matches} pending={pending} offline={offline}/>
     <Standings t={t} matches={matches} key={t.classic && t.rounds.length === 1 ? 'groups' : t.scoring?.mode ?? 'elo'}/>
+    {arena.layers}
   </section>
 }

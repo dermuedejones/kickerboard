@@ -2,7 +2,9 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.4.0** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
+**Neu in v1.4.1** · [Stadionton und Vollbild-Effekte im Dashboard](#ton-und-vollbild-effekte)
+
+**Spielbetrieb** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
 
 ## Installation
 
@@ -402,6 +404,16 @@ Für einen zweiten Bildschirm öffnest du die normale Netzwerkadresse auf dem An
 - **Mehrere Uploads.** Bei vielen neuen Bildern bleibt das aktuelle Foto stehen, danach folgen bis zu zwei der neuesten Aufnahmen. Alle Fotos bleiben in der Galerie. Gelöschte Fotos verschwinden auch aus der Vorschau. Beim Öffnen oder Neuladen des Dashboards werden vorhandene Bilder und Gästebucheinträge übersprungen.
 - **Ergebnisse und Bewegung.** Neue Ergebnisse erscheinen fünf Sekunden lang im Kamerabereich. Die Anzeige hebt das Siegtor hervor, die nächsten Partien rücken nach und geänderte Platzierungen und Punkte werden kurz betont. Die Einstellung „Bewegung reduzieren“ des Geräts schaltet die Animationen ab. Die Hinweise erscheinen weiterhin.
 
+### Ton und Vollbild-Effekte
+
+Öffne über das Lautsprechersymbol im Dashboard **Ton und Effekte**. **Stadionton** und **Vollbild-Effekte** lassen sich unabhängig voneinander einschalten. Beide sind anfangs aus. Der Browser merkt sich die Lautstärke und die Auswahl der Vollbild-Effekte. Aktiviere den Ton nach jedem Öffnen oder Neuladen des Dashboards erneut, am besten nur auf dem Gerät mit den Lautsprechern.
+
+- **Einlauf** stellt die nächste Paarung mit Namen und Bildern vor. Steht die erste Partie schon fest, kannst du vor dem ersten Tor **Aktuelle Partie vorstellen** wählen.
+- **Tor** zeigt beim Live-Zählen die erfolgreiche Seite und den neuen Spielstand. Ein zurückgenommenes Tor löst keinen Jubel aus.
+- **Sieg** feiert das Siegerteam mit Endstand und Konfetti, sobald das Ergebnis bestätigt wurde. Das funktioniert auch bei direkter Ergebniseingabe. Danach folgt der Einlauf der nächsten Paarung, falls sie schon feststeht und noch kein Tor gefallen ist.
+
+Mit **Vorschau** probierst du die drei Sequenzen ohne Änderung am Spielstand aus. Tippe auf die Einblendung oder drücke **Esc**, um sie zu überspringen. Bei reduzierter Bewegung im Betriebssystem bleiben die Anzeigetafeln ruhig und das Konfetti entfällt. Alle Töne liegen im Installationspaket und funktionieren im lokalen Netz ohne Internetzugang.
+
 ## Kamera und Turnierbild
 
 Richte die Webcam über dem Tisch aus und informiere die Anwesenden vorab. **Tischkamera** bietet der Turnierleitung zwei Quellen. In beiden Fällen gibt es zuerst eine private Vorschau. Erst **Live übertragen** zeigt das Bild allen mit Zugriff auf das Turnier. Zuschauer öffnen auf ihrem Gerät das Turnier und dann **Tischkamera**. Dafür genügen die normale Netzwerkadresse und ein Browser.
@@ -530,7 +542,7 @@ npm test
 node --test test/*.mjs
 ```
 
-Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node test/dashboardPhotos.mjs` prüfst du die kurzen Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
+Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node --test test/celebrations.mjs test/dashboardPhotos.mjs` prüfst du die Töne, die Vollbild-Effekte und die Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
 
 ### Lizenz und Projektlinks
 

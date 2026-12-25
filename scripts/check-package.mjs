@@ -42,6 +42,15 @@ try {
     assert.match(index, /Kickerboard/)
     const script = index.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
     assert.ok(script && (await fetch(url+script)).ok, 'Missing browser bundle')
+    for (const cue of ['intro','goal','win']) {
+      const file = 'sounds/'+cue+'.mp3'
+      const sound = await fetch(url+'/'+file)
+      assert.equal(sound.status,200)
+      assert.match(sound.headers.get('content-type'),/^audio\/mpeg\b/)
+      const bytes = Buffer.from(await sound.arrayBuffer())
+      assert.ok(bytes.length>1000,'Truncated sound: '+file)
+      assert.deepEqual(bytes,readFileSync(join(root,'public',file)))
+    }
     const notices = await fetch(url+'/THIRD_PARTY_LICENSES.txt')
     assert.equal(await notices.text(),readFileSync(join(root,'public/THIRD_PARTY_LICENSES.txt'),'utf8'))
     assert.equal((await fetch(url+'/api/updates')).status,403)
