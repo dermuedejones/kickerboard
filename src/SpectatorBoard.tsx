@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, Chevr
 import { DashboardPhoto } from './DashboardPhoto'
 import { Dismissible } from './Dismissible'
 import { EloNumber, signed } from './EloMotion'
+import { useMatchBoard } from './goalFeed'
 import { useFeed } from './Camera.tsx'
 import { AppearanceButton } from './appearance'
 import { classicWinner, groupTable, stageName } from './classic'
@@ -173,19 +174,62 @@ function SideName({ids}:{ids:string[]}) {
 
 function Matchup({match,number,live,paused}:{match:Match,number:number,live:boolean,paused:boolean}) {
   const {players} = useApp()
+  const current=useMatchBoard(match)
+  // The goal feed can advance a poll before the result and new lineup arrive.
+  // Keep the score on this keyed matchup instead of briefly reverting to VS.
+  const [held,setHeld]=useState<typeof current>()
+  useEffect(()=>{
+    if (current) {
+      setHeld(current.goals.length ? current : undefined)
+      return
+    }
+    const timer=setTimeout(()=>setHeld(undefined),2500)
+    return ()=>clearTimeout(timer)
+  },[current])
+  const board=current ?? held
+  const previous=useRef(board)
+  const [flash,setFlash]=useState<typeof board>()
+  useEffect(()=>{
+    const last=previous.current
+    previous.current=board
+    // No celebration on page load, undo, or when returning to the board.
+    if (!board || !last || board.goals.length<=last.goals.length) {
+      setFlash(undefined)
+      return
+    }
+    setFlash(board)
+    const timer=setTimeout(()=>setFlash(undefined),1750)
+    return ()=>clearTimeout(timer)
+  },[board])
+  const scored=flash?.goals.at(-1)
+  const hasGoals=!!board?.goals.length
+  const label=!current && held?'Wird aktualisiert':board?.score.includes(5)?'Endstand prüfen':board?.score.includes(4)?'Matchball':hasGoals?'Live-Spielstand':paused?'Nächstes Spiel':'Jetzt am Tisch'
   const side = (ids:string[])=><div className="tv-side">
     {!live && <div className="tv-portraits">{ids.map(id=><Avatar player={players.get(id)!} size={100} key={id}/>)}</div>}
     <SideName ids={ids}/>
   </div>
-  return <div className={'tv-matchup'+(live?' tv-overlay':'')} data-match={match.id}>
+  return <>
+  <div className={'tv-matchup'+(live?' tv-overlay':'')} data-match={match.id}>
     <div className="tv-feature">
       <div className="tv-game-label">
-        <strong>{paused ? 'Nächstes Spiel' : 'Jetzt am Tisch'}</strong>
+        <strong>{label}</strong>
         <span>Spiel {number}<span> · {modeName(match)}</span></span>
       </div>
-      <div className="tv-duel">{side(match.a)}<b>VS</b>{side(match.b)}</div>
+      <div className="tv-duel">{side(match.a)}
+        {hasGoals ? <strong className="tv-running" aria-live="polite">
+          <b key={'a'+board.score[0]}>{board.score[0]}</b> : <b key={'b'+board.score[1]}>{board.score[1]}</b>
+        </strong> : <b>VS</b>}
+        {side(match.b)}
+      </div>
     </div>
   </div>
+  {scored && flash && <div className={'tv-goal-flare for-'+scored} key={flash.revision} aria-hidden="true">
+    <div><strong>{flash.score.includes(5)?'5. Tor!':'Tor!'}</strong>
+      <SideName ids={match[scored]}/>
+      <b>{flash.score.join(' : ')}</b>
+    </div>
+  </div>}
+  </>
 }
 
 // Keep announcements separate from the latest stored score. A reload, a
@@ -335,9 +379,9 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
   const hasRows = shown.length > 0
   useEffect(()=>{
     if (pages<2 || !rotate) return
-    const timer = setInterval(()=>setPage(p=>(p+1)%pages),12000)
-    return () => clearInterval(timer)
-  },[pages,rotate])
+    const timer = setTimeout(()=>setPage((current+1)%pages),12000)
+    return () => clearTimeout(timer)
+  },[current,pages,rotate])
   const body = useRowMotion<HTMLTableSectionElement>(shown,current,capacity)
   const singlePageRows = tables.length === 1 ? tables[0].length : Infinity
   useLayoutEffect(()=>{

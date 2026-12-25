@@ -344,3 +344,49 @@
     font-size:12px;line-height:1.1;overflow:hidden;text-overflow:ellipsis
   }
 }
+
+/* Goal celebrations stay inside the table area. No movement in reduced motion. */
+.tv-running {
+  display:flex;align-items:center;justify-content:center;gap:.22em;
+  font:800 clamp(21px,min(7.5cqw,20cqh),110px)/1 var(--display);
+  color:#ffffffe0;text-shadow:0 2px 6px #0005
+}
+.tv-running b {font-weight:800;color:var(--lime)}
+.tv-overlay .tv-running {font-size:1.55em}
+.tv-goal-flare {
+  grid-area:1/1;position:relative;z-index:2;display:grid;place-items:center;pointer-events:none;
+  background:linear-gradient(100deg,#041510f6,#03140eef),repeating-linear-gradient(120deg,#fff1 0 3px,transparent 3px 14px)
+}
+.tv-goal-flare>div {
+  display:grid;place-items:center;width:100%;min-width:0;gap:min(1.7cqw,2cqh);padding:0 13cqw;z-index:1;
+  grid-template-columns:minmax(0,1fr);font:800 min(3.8cqw,7.8cqh)/1.13 var(--display);text-shadow:0 3px 8px #0006
+}
+.tv-goal-flare strong {
+  font:800 min(14cqw,25cqh)/1 var(--display);color:var(--lime);letter-spacing:-.055em;
+  text-transform:uppercase;transform:skewX(-11deg)
+}
+.tv-goal-flare b {font-size:1.8em;letter-spacing:-.04em}
+.tv-goal-flare .tv-side-name {max-width:100%}
+@media (prefers-reduced-motion:no-preference) {
+  .tv-feature .tv-side {animation:tv-intro .66s cubic-bezier(.15,.83,.3,1) both;--dir:-1}
+  .tv-feature .tv-side:last-child {--dir:1}
+  .tv-running b {animation:tv-score-tap .5s ease-out}
+  .tv-goal-flare {--dir:-1;animation:tv-flare 1.75s both;overflow:hidden}
+  .tv-goal-flare.for-b {--dir:1}
+  .tv-goal-flare>div {animation:tv-strike .39s cubic-bezier(.13,.74,.15,1) both}
+  .tv-goal-flare::before,.tv-goal-flare::after {
+    content:'';position:absolute;inset:-26% -10%;width:18%;
+    background:repeating-linear-gradient(90deg,transparent 0 8%,var(--lime) 8% 12%,transparent 12% 18%,var(--lime) 18% 44%);
+    transform:skewX(-18deg);opacity:.73;animation:tv-speed .54s cubic-bezier(.17,.8,.2,1) both
+  }
+  .tv-goal-flare::after {left:auto;--dir:1}
+  .tv-goal-flare::before {--dir:-1}
+  @keyframes tv-speed {from{translate:calc(var(--dir) * -190%) 0;opacity:0}}
+  @keyframes tv-strike {from{transform:translateX(calc(var(--dir)*22%)) scale(.76);opacity:0}70%{transform:scale(1.05)}}
+  @keyframes tv-intro {from{transform:translateX(calc(var(--dir)*16%));opacity:.15}}
+  @keyframes tv-score-tap {35%{transform:scale(1.29);color:#fff}}
+  @keyframes tv-flare {0%,100%{opacity:0}12%,77%{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce) {
+  .tv-goal-flare {display:none}
+}

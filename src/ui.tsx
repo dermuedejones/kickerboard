@@ -4,6 +4,7 @@ import { scoringLabel, scoringName, scoringText } from './elo'
 import { displayName } from './policy'
 import { EloNumber, type useTournamentElo } from './EloMotion'
 import { PlayerStats } from './PlayerStats.tsx'
+import type { StatsFilter } from './playerStats'
 import type { Change } from './eloChanges'
 import type { Branding, Session, State, Tournament, Player, Match, RankingRow, ScoreChange, ScoringMode } from './types'
 
@@ -66,6 +67,9 @@ export function Dialog({ title, children, wide = false, hint }: {title:string, c
     d.showModal()
     return () => d.close()
   }, [])
+  useLayoutEffect(() => {
+    if (error) ref.current?.scrollTo(0,0)
+  }, [error])
   return <dialog ref={ref} className={wide ? 'wide' : ''} aria-labelledby="modal-heading" onCancel={e => { e.preventDefault(); if (!busy) close() }}
     onClick={e => { if (!busy && e.target === ref.current) close() }}>
     <div className="dialog-inner">
@@ -94,8 +98,9 @@ export function Confirm({title, text, label, action, danger = false}:{title:stri
   </Dialog>
 }
 
-export function RankingTable({rows, expanded = false, method = 'elo',tournamentId,changes}: {
+export function RankingTable({rows, expanded = false, method = 'elo',tournamentId,changes,filter}: {
   rows: RankingRow[], expanded?:boolean, method?:ScoringMode, tournamentId?:string, changes?:Map<string,Change>
+  filter?:StatsFilter
 }) {
   const {players,show,elo} = useApp()
   const motion = changes ?? elo?.changes
@@ -118,7 +123,7 @@ export function RankingTable({rows, expanded = false, method = 'elo',tournamentI
           <td><span className={'rank rank-' + (row.played ? row.rank : 'none')}>{row.played ? row.rank : '–'}</span></td>
           <td><button className="ranking-profile" type="button" aria-haspopup="dialog"
             aria-label={'Statistik von '+displayName(player)} title="Spielerstatistik"
-            onClick={()=>show(<PlayerStats player={player} tournamentId={tournamentId}/>)}>
+            onClick={()=>show(<PlayerStats player={player} tournamentId={tournamentId} filter={filter}/>)}>
             <Person id={row.id} size={32}/>
           </button>
             {expanded && <span className="mobile-stats">{row.goalsFor}:{row.goalsAgainst}{showDiff && ' ('+diff+')'}{showRate && ' · '+rate}</span>}

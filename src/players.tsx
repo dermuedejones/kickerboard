@@ -32,7 +32,7 @@ async function playerPhoto(file: File) {
 const same = (name:string, other:string) => normalized(name) === normalized(other)
 
 export function PlayerEditor({player,register,backToWelcome}: {player?:Player,register?:Tournament,backToWelcome?:()=>void}) {
-  const {data, busy, show, save, session, action} = useApp()
+  const {data, busy, show, close, save, session, action} = useApp()
   const [nickname,setNickname] = useState(player?.nickname || '')
   const [name, setName] = useState(player?.name || '')
   const [image, setImage] = useState(player?.image || '')
@@ -49,12 +49,19 @@ export function PlayerEditor({player,register,backToWelcome}: {player?:Player,re
     <form onSubmit={e => {
       e.preventDefault()
       if (sharing || duplicate || !entry.name || loading) return
-      if (!managing) {
-        action(register ? 'player/register' : 'player/profile', {...entry,tournamentId:register?.id},register ? 'Du bist angemeldet' : 'Profil gespeichert')
-          .then(saved=>{if (saved) backToWelcome?.()})
-        return
+      if (register) {
+        action('player/register', {...entry,tournamentId:register.id}, 'Du bist angemeldet', linkTo(register))
+      } else if (managing) {
+        save({players: player ? data.players.map(p => p.id === player.id ? entry : p) : [...data.players, entry]}, player ? 'Spieler aktualisiert' : 'Spieler angelegt')
+      } else if (player) {
+        const changes: Record<string, {from:string, to:string}> = {}
+        for (const field of ['nickname','image'] as const) {
+          const from = player[field] ?? ''
+          if (entry[field] !== from) changes[field] = {from, to:entry[field]}
+        }
+        if (!Object.keys(changes).length) return (backToWelcome ?? close)()
+        action('player/profile', {id:player.id,changes}, 'Profil gespeichert').then(saved=>{if (saved) backToWelcome?.()})
       }
-      save({players: player ? data.players.map(p => p.id === player.id ? entry : p) : [...data.players, entry]}, player ? 'Spieler aktualisiert' : 'Spieler angelegt')
     }}>
       <div hidden={sharing}>
         <div className="photo-editor">
@@ -169,7 +176,7 @@ export function Enrollment({t}: {t?:Tournament}) {
   const visible = all.filter(p => !t?.players.includes(p.id) && (p.name + ' ' + displayName(p)).toLowerCase().includes(entered.toLowerCase()))
   const fresh = extra.filter(p => selected.includes(p.id))
   if (draw) return <DrawEditor t={draw} newPlayers={fresh} back={() => setDraw(null)}/>
-  const wait = !!classic || queue.mode === 'rolling' || selected.length < minimum[queue.format]
+  const wait = !!classic || !!queue.challenge || queue.mode === 'rolling' || selected.length < minimum[queue.format]
   const next = () => {
     if (t) {
       save({...replace(data,{...t,players:[...t.players,...selected]}), players:[...data.players,...fresh]}, 'Spielerliste erweitert')
@@ -191,7 +198,7 @@ export function Enrollment({t}: {t?:Tournament}) {
       </div>
       <ClassicChoice value={classic} update={setClassic}/>
       <Registration value={registration} onChange={setRegistration}/>
-      {!classic && <details className="fold"><summary><ChevronRight size={16}/>Spielplanung · {queue.mode==='rolling' ? 'Warteschlange' : 'Manuelle Runden'}</summary>
+      {!classic && <details className="fold"><summary><ChevronRight size={16}/>Spielplanung · {queue.king ? 'König des Tisches' : queue.challenge ? 'Herausforderungen' : queue.mode==='rolling' ? 'Warteschlange' : 'Manuelle Runden'}</summary>
         <QueueFields q={queue} update={setQueue}/>
       </details>}
       <details className="fold"><summary><ChevronRight size={16}/>Turnierwertung · {scoringName(scoring.mode)}{!validElo(scoring.elo) && ' · Eingabe prüfen'}</summary>

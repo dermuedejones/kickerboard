@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ChangeEvent, type Ref } from 'react'
 import { BookOpen, Camera, ChevronLeft, ChevronRight, ImagePlus, Images, Send, Trash2, Upload, X } from 'lucide-react'
 import { useGallery } from './useGallery'
 import { Access } from './account'
@@ -37,13 +37,27 @@ function timestamp(item:GalleryItem) {
   return new Date(item.createdAt).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})
 }
 
-function Viewer({photos,index,path,remove}: {photos:GalleryItem[],index:number,path:string,remove:(item:GalleryItem)=>void}) {
-  const [{offset,step},setView] = useState({offset:index,step:0})
+type UpdatePhotos = (photos:GalleryItem[])=>void
+
+function Viewer({photos:initial,index,path,remove,ref}: {
+  photos:GalleryItem[],index:number,path:string,remove:(item:GalleryItem)=>void,ref:Ref<UpdatePhotos>
+}) {
+  const {close} = useApp()
+  const [{photos,offset,step},setView] = useState({photos:initial,offset:index,step:0})
   const start = useRef<{clientX:number,clientY:number}|null>(null)
   const item = photos[offset]
+  // The dialog lives outside Gallery. Reuse its polling and keep the same photo
+  // selected when uploads or deletions change the order around it.
+  useImperativeHandle(ref,()=>next=>{
+    const index = next.findIndex(photo=>photo.id===item.id)
+    if (index<0) close()
+    else setView({photos:next,offset:index,step:0})
+  },[close,item.id])
   const move = useCallback((step:number)=>{
-    if (photos.length>1) setView(({offset})=>({offset:(offset+step+photos.length)%photos.length,step}))
-  },[photos.length])
+    setView(view=>view.photos.length===1 ? view : {
+      ...view,offset:(view.offset+step+view.photos.length)%view.photos.length,step,
+    })
+  },[])
   useEffect(()=>{
     function navigate(e:KeyboardEvent) {
       if (e.key==='ArrowLeft') move(-1)
@@ -83,6 +97,8 @@ export function Gallery({t,active}: {t:Tournament,active:boolean}) {
   const path = '/api/gallery/'+t.id
   const canUpload = session.admin || !!session.playerId
   const {album,offline,refresh} = useGallery(active ? path : null)
+  const viewer = useRef<UpdatePhotos>(null)
+  useEffect(()=>{ if (album) viewer.current?.(album.photos) },[album])
   const [drafts,setDrafts] = useState<Preview[]>([])
   const [name,setName] = useState('')
   const [text,setText] = useState('')
@@ -169,7 +185,7 @@ export function Gallery({t,active}: {t:Tournament,active:boolean}) {
       </div>}
       {photos.length>0 ? <div className="gallery-grid">
         {photos.map((item,index)=><div key={item.id} className="photo-cell">
-          <button className="photo-tile" title={timestamp(item)} onClick={()=>show(<Viewer photos={photos} index={index} path={path} remove={photo=>remove(photo,true)}/>)}>
+          <button className="photo-tile" title={timestamp(item)} onClick={()=>show(<Viewer ref={viewer} photos={photos} index={index} path={path} remove={photo=>remove(photo,true)}/>)}>
             <img src={path+'/'+item.id} loading="lazy" decoding="async" alt={item.text || 'Turnierfoto '+(index+1)}/>
             <span>{item.text && <b>{item.text}</b>}{item.author}</span>
           </button>

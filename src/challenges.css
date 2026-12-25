@@ -1,0 +1,16 @@
+.challenge-board h2 {font-size:clamp(18px,2.1vw,23px)}
+.challenge-board .section-head {gap:8px;flex-wrap:wrap}
+.challenge-board>h3 {font-size:15px;margin:17px 0 11px;color:var(--muted)}
+.duel-invite {display:grid;grid-template-columns:minmax(0,1fr);padding:clamp(16px,3vw,26px);gap:14px}
+.duel-invite h3 {font-size:21px;overflow-wrap:anywhere}
+.duel-invite p {color:var(--muted);font-size:14px;line-height:1.55}
+.duel-cap {font:750 13px var(--display);display:flex;align-items:center;gap:8px;color:var(--green)}
+.duel-invite .select select {max-width:100%;width:100%;min-height:44px}
+.duel-pair {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;
+  border-radius:14px;background:var(--soft);padding:19px 10px}
+.duel-pair .person {flex-direction:column;text-align:center}
+.duel-pair .person>span:last-child {white-space:normal;overflow-wrap:anywhere}
+.duel-pair .avatar {width:52px!important;height:52px!important}
+.duel-pair b {color:var(--green);font:800 16px var(--display)}
+.duel-actions {display:flex;gap:8px;flex-wrap:wrap}
+.duel-actions .btn {padding:0 10px;flex:auto;min-height:44px}

@@ -86,6 +86,7 @@ test('A guest dashboard follows the queue, standings, new results and public cam
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10000)
+  await page.clock.install()
   const button = name => page.getByRole('button', { name, exact: true })
   await page.goto(url)
   await button('Dashboard').click()
@@ -207,6 +208,14 @@ test('A guest dashboard follows the queue, standings, new results and public cam
   await button('Nächste Tabellenseite').click()
   assert.notEqual(await rows.first().getAttribute('data-player'), first)
   await checkStandings(board)
+  // Paging by hand shortly before rotation gives the chosen page a full interval.
+  await button('Seitenwechsel fortsetzen').click()
+  await page.clock.fastForward(11000)
+  await button('Vorherige Tabellenseite').click()
+  await page.clock.fastForward(11000)
+  assert.equal(await rows.first().getAttribute('data-player'), first)
+  await page.clock.fastForward(1500)
+  await board.locator('.tv-standings tbody tr:first-child:not([data-player="'+first+'"])').waitFor({ timeout: 1500 })
   const pause = await admin.post('/api/round',{data:{ tournamentId:cup.id,action:'pause',version:started.version }})
   assert.ok(pause.ok())
   await featured.getByText('Nächstes Spiel').waitFor()

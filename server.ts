@@ -1,12 +1,13 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createAuth } from './src/auth.ts'
 import { createGallery } from './src/gallery.ts'
+import { createLiveGoals, LiveGoalError } from './src/liveGoals.ts'
 import { createReactions } from './src/reactions.ts'
 import { createTournamentStats } from './src/tournamentStats.ts'
 import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
 import { createCamera, localSource } from './src/camera.ts'
-import { controlRound, needsLateEntry, reconcile, remainingTime } from './src/schedule.ts'
+import { controlRound, needsLateEntry, reconcile, remainingTime, roundDate } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
@@ -102,7 +103,8 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
     // Keep historical games out of draws, player calls and pause handling.
     // A classic tournament needs a winner to stay finished.
     const paused = [...actual.a,...actual.b].some(id => tournament.paused?.includes(id))
-    if (!tournament.classic && (round.ended || tournament.finished || paused)) {
+    if (!tournament.classic && (round.ended || tournament.finished || paused ||
+        tournament.queue?.king || tournament.queue?.challenge || round.king || round.challenge)) {
       actual.skipped = true
       actual.scoreRemoved = true
     } else {
@@ -121,6 +123,34 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
 function applyPlayerAction(path: string, state: State, session: Session, body: Record<string,unknown>) {
   check(body && typeof body === 'object')
   const t = state.tournaments.find(t => t.id === body.tournamentId)
+  if (path === '/api/player/challenge') {
+    if (!t || !t.queue?.challenge || t.finished) throw new RequestError(409,'Herausforderungen sind hier nicht mehr aktiv.')
+    const from = session.playerId
+    const offer = t.invitation
+    const available = (id:string) => t.players.includes(id) && !t.paused?.includes(id)
+    if (body.command==='invite') {
+      if (!from || !available(from)) throw new RequestError(403,'Nur aktive Teilnehmer können andere herausfordern.')
+      if (offer || t.rounds.some(r=>r.matches.some(m=>!m.skipped && !m.score))) {
+        throw new RequestError(409,'Es läuft bereits eine Herausforderung.')
+      }
+      check(typeof body.to==='string' && from!==body.to && available(body.to),'Bitte einen anderen aktiven Spieler wählen.')
+      t.invitation = {id:randomUUID(),from,to:body.to}
+    } else {
+      if (!offer || offer.id!==body.id) throw new RequestError(409,'Diese Einladung ist nicht mehr aktuell.')
+      if (body.command==='accept') {
+        if (from!==offer.to || !available(offer.from) || !available(offer.to))
+          throw new RequestError(403,'Nur der eingeladene Spieler kann annehmen.')
+        t.rounds.push({id:randomUUID(),date:roundDate(t,Date.now()),challenge:true,format:'single',
+          matches:[{id:randomUUID(),a:[offer.from],b:[offer.to],score:null}]})
+      } else {
+        check(body.command==='cancel')
+        if (!session.admin && from!==offer.from && from!==offer.to)
+          throw new RequestError(403,'Du kannst diese Einladung nicht zurückziehen.')
+      }
+      delete t.invitation
+    }
+    return null
+  }
   let player = state.players.find(p => p.id === session.playerId)
   if (path === '/api/player/register') {
     if (session.admin || player || session.pending || !t || !isOpen(t)) throw new RequestError(403, 'Anmeldung nicht möglich.')
@@ -131,9 +161,32 @@ function applyPlayerAction(path: string, state: State, session: Session, body: R
   }
   if (!player) throw new RequestError(403, 'Bitte melde dich mit deinem Spielerprofil an.')
   if (path === '/api/player/register' || path === '/api/player/profile') {
-    check(typeof body.nickname === 'string' && typeof body.image === 'string')
-    player.nickname = body.nickname.trim()
-    player.image = body.image
+    const profile = path === '/api/player/profile'
+    if (profile && body.id !== undefined && body.id !== player.id) {
+      throw new RequestError(409, 'Das aktive Spielerprofil hat sich geändert. Bitte öffne dein Profil erneut.')
+    }
+    if (profile && body.changes !== undefined) {
+      // Only compare the fields the player edited. Another device may have
+      // updated the photo while the player was choosing a nickname, or vice versa.
+      const changes = body.changes as Record<string, {from:unknown, to:unknown}>
+      check(body.id === player.id && changes && typeof changes === 'object' && Object.keys(changes).length)
+      for (const [field, change] of Object.entries(changes)) {
+        check(field === 'nickname' || field === 'image')
+        check(change && typeof change.from === 'string' && typeof change.to === 'string')
+        const next = field === 'nickname' ? change.to.trim() : change.to
+        const current = player[field] ?? ''
+        if (current !== change.from && current !== next) {
+          const label = field === 'nickname' ? 'Der Spitzname' : 'Das Spielerfoto'
+          throw new RequestError(409, label + ' wurde inzwischen geändert. Bitte öffne dein Profil erneut und prüfe den aktuellen Stand.')
+        }
+        player[field] = next
+      }
+    } else {
+      // Registration and older clients send the complete profile.
+      check(typeof body.nickname === 'string' && typeof body.image === 'string')
+      player.nickname = body.nickname.trim()
+      player.image = body.image
+    }
     check(!nameTaken(state.players,player),'Dieser Benutzername oder Spitzname ist bereits vergeben.')
     return path === '/api/player/register' ? player.id : null
   }
@@ -251,12 +304,34 @@ function validateState(state: State) {
     check(t.image === undefined || (typeof t.image === 'string' && t.image.length <= 900000 && (t.image === '' || /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(t.image))), 'Ungültiges Turnierbild.')
     check(t.paused === undefined || (Array.isArray(t.paused) && t.paused.every(id => t.players.includes(id))))
     const q = t.queue
+    if (t.invitation !== undefined) {
+      const offer = t.invitation
+      check(offer && typeof offer.id==='string' && /^[\w-]{1,100}$/.test(offer.id) &&
+        typeof offer.from==='string' && typeof offer.to==='string' && offer.from!==offer.to,'Ungültige Einladung.')
+      if (t.finished || !q?.challenge || [offer.from,offer.to].some(id=>!t.players.includes(id)||t.paused?.includes(id))) delete t.invitation
+    }
     if (q !== undefined) {
       check(q && ['manual','rolling'].includes(q.mode) && ['balanced','throughput'].includes(q.strategy) &&
         ['postpone','skip'].includes(q.pause) && ['auto','mixed','double','single'].includes(q.format) &&
         integer(q.window,1,50) && integer(q.limit,0,100000) && integer(q.minutes,0,525600) &&
         typeof q.running === 'boolean' && (q.startedAt === null || integer(q.startedAt,0,8.64e15)), 'Ungültige Spielplanung.')
       const last = t.rounds.at(-1)
+      check(q.king===undefined || typeof q.king==='boolean')
+      check(q.challenge===undefined || typeof q.challenge==='boolean')
+      check(!q.king || q.mode==='rolling' && q.window===1 && (q.format==='single' || q.format==='double'),
+        'König des Tisches braucht genau eine offene Partie im Einzel oder Doppel.')
+      check(!q.challenge || q.mode==='manual' && q.format==='single' && !q.running && !q.roundId,
+        'Herausforderungen werden als Einzel gespielt.')
+      if (q.king || q.challenge) {
+        check(!q.roundId || !!last?.king===!!q.king,'Beende zuerst die laufende Runde.')
+        let open = t.invitation ? 1 : 0
+        for (const r of t.rounds) {
+          check(Array.isArray(r?.matches))
+          for (const m of r.matches) if (!m?.skipped && !m?.score) {
+            check((q.king ? r.king : r.challenge) && ++open<=1,'Beende zuerst die offenen Spiele.')
+          }
+        }
+      }
       check(q.roundId === undefined || (typeof q.roundId === 'string' && last?.id === q.roundId
         && last.rolling && !last.ended && q.startedAt !== null && (q.running || q.pausedAt !== undefined)), 'Ungültige laufende Runde.')
       check(q.pausedAt === undefined || (q.roundId && !q.running && integer(q.pausedAt,0,8.64e15)))
@@ -269,6 +344,14 @@ function validateState(state: State) {
       check(round.ended === undefined || ['admin','time','limit','next','tournament'].includes(round.ended))
       check(round.sequential === undefined || typeof round.sequential === 'boolean')
       check(round.rolling === undefined || (typeof round.rolling === 'boolean' && (!round.rolling || round.sequential)))
+      check(round.king===undefined || typeof round.king==='boolean' && (!round.king || round.rolling && !t.classic))
+      check(round.challenge===undefined || typeof round.challenge==='boolean' && (!round.challenge ||
+        !t.classic && !round.rolling && round.matches.length===1 && round.matches[0]?.a?.length===1 && round.matches[0]?.b?.length===1))
+      if (!round.ended && (round.king || round.challenge) &&
+          (q?.roundId===round.id || round.matches.some(m=>!m?.skipped && !m?.score))) {
+        check(round.king ? q?.king && round.format===q.format : q?.challenge,
+          'Beende die aktuelle Partie oder Runde, bevor du den Modus wechselst.')
+      }
       check(round.format === undefined || ['auto','mixed','double','single'].includes(round.format))
       check(round.strategy === undefined || ['balanced','throughput'].includes(round.strategy))
       if (t.classic) check(round.matches.length <= 4096, 'Zu viele Partien in dieser Turnierphase.')
@@ -392,6 +475,7 @@ export function createServer({
   const auth = createAuth(db,adminKey)
   const branding = createBranding(db)
   const gallery = createGallery(db)
+  const liveGoals = createLiveGoals(db)
   const reactions = createReactions(db)
   const tournamentStats = createTournamentStats(db)
   const push = createPush(db,pushSender)
@@ -404,8 +488,20 @@ export function createServer({
     if (!cached || version.get()!.version !== cached.version) cached = load()
     return cached
   }
-  if (installer) validateState(snapshot())
-  function commit(state:State) {
+  // Populate the counters when opening a pre-live-scoring database. Keep the
+  // state read and counter initialization together during a concurrent restart.
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const initial = snapshot()
+    if (installer) validateState(initial)
+    liveGoals.sync(initial)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    db.close()
+    throw error
+  }
+  function commit(state:State, scoreChange?:ScoreChange) {
     // A session refresh may reconcile the cached copy itself.
     const before = state === cached ? load() : snapshot()
     const expected = state.version++
@@ -414,6 +510,8 @@ export function createServer({
     db.exec('BEGIN IMMEDIATE')
     try {
       if (!update.run(payload, expected).changes) throw new RequestError(409, 'Die Daten wurden inzwischen geändert. Bitte erneut versuchen.')
+      if (scoreChange) liveGoals.confirm(scoreChange)
+      liveGoals.sync(state)
       auth.prune(state)
       const kept = new Set(state.tournaments.map(t=>t.id))
       if (before.tournaments.some(t=>!kept.has(t.id))) gallery.prune(state)
@@ -476,6 +574,8 @@ export function createServer({
         if (origin.host !== request.headers.host && origin.host !== request.headers['x-forwarded-host'] && origin.host !== process.env.CODEX_PREVIEW_HOST) throw new RequestError(403, 'Ungültige Herkunft.')
       }
       const stateRoute = pathname === '/api/state'
+      const live = /^\/api\/live\/([\w-]{1,100})$/.exec(pathname)
+      if (live && !read && request.method!=='POST') throw new RequestError(405,'Methode nicht erlaubt.')
       const brandRoute = pathname === '/api/branding'
       if (brandRoute && request.method !== 'POST') throw new RequestError(405,'Nur POST ist möglich.')
       const deleteTournament = pathname === '/api/tournament/delete' && request.method === 'POST'
@@ -493,11 +593,19 @@ export function createServer({
       if (testPush && request.method !== 'POST') throw new RequestError(405,'Methode nicht erlaubt.')
       const cameraAction = cam && pathname.endsWith('/host') && request.method === 'POST'
       const noBody = (album || notifications) && request.method === 'DELETE'
-      const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
+      // A replacement may include both the original and new 250,000-character photo.
+      const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000
+        : pathname === '/api/player/profile' ? 510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
       const body = !read && !noBody && (!cam || cameraAction) ? await readJson<Record<string,unknown>>(request,limit) : {}
-      if (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round')) applyDeadlines()
-      const latest = cam || read || album || reacting || notifications || brandRoute ? snapshot() : load()
+      if (live || (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round'))) applyDeadlines()
+      const latest = cam || read || album || reacting || notifications || brandRoute || live ? snapshot() : load()
       const session = auth.identify(request,response,latest)
+      if (live) {
+        const id = live[1]
+        if (!latest.tournaments.some(t=>t.id===id)) throw new RequestError(404,'Turnier nicht gefunden.')
+        const counter = read ? liveGoals.read(id) : liveGoals.change(id,session,body)
+        return response.end(JSON.stringify(counter))
+      }
       if (brandRoute) {
         if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
         return response.end(JSON.stringify(branding.update(body)))
@@ -632,12 +740,12 @@ export function createServer({
       validateState(state)
       if (stateRoute) preserveScoring(latest, state)
       if (refresh(state)) validateState(state)
-      const payload = commit(state)
+      const payload = commit(state,pathname==='/api/score' ? body as ScoreChange : undefined)
       if (bind) auth.bind(request,response,bind)
       response.end(payload)
     } catch (error) {
       request.resume()
-      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError
+      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError || error instanceof LiveGoalError
       if (known || error instanceof URIError) {
         response.statusCode = known ? error.status : 400
         response.end(JSON.stringify({ error: error.message }))

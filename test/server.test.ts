@@ -316,6 +316,41 @@ test('open registration binds the new player and existing players can join only 
   assert.deepEqual((await admin.get()).tournaments[1].players, ['a', 'b', playerId])
 })
 
+test('profile edits merge independent fields, preserve concurrent updates and reject a switched session', async t => {
+  const admin = await open(t)
+  assert.ok((await admin.put(populate(await admin.get()))).ok)
+  const member = await admin.connect('a')
+  const edit = (changes: unknown) => member.post('player/profile', { id: 'a', changes })
+  const image = '/images/lena.jpg'
+  const state = await admin.get()
+  state.players[0].image = image
+  assert.ok((await admin.put(state)).ok)
+  // The member's form had no photo when opened. Preserve the admin's newer photo.
+  const nickname = { from: '', to: '  Tiger  ' }
+  assert.equal((await edit({ nickname })).status, 200)
+  assert.deepEqual((await admin.get()).players[0], { id: 'a', name: 'A', nickname: 'Tiger', image })
+  const snapshot = await admin.get()
+  const stale = await edit({ nickname: { from: 'Tiger', to: 'Fox' }, image: { from: '', to: '/images/anna.jpg' } })
+  assert.equal(stale.status, 409)
+  assert.match((await stale.json()).error, /Spielerfoto/)
+  assert.equal((await edit({ nickname: { from: '', to: 'Fox' } })).status, 409)
+  assert.equal((await edit({ nickname: { from: 'Tiger', to: 'B' } })).status, 400)
+  for (const payload of [null, {}, { name: nickname }, { nickname: { to: 'Fox' } }, { image: { from: image, to: null } }]) {
+    assert.equal((await edit(payload)).status, 400)
+  }
+  assert.equal((await member.post('player/profile', { changes: { nickname } })).status, 400)
+  const other = await admin.connect('b')
+  for (const body of [{ id: 'a', changes: { nickname } }, { id: 'a', nickname: 'Fox', image }]) {
+    assert.equal((await other.post('player/profile', body)).status, 409)
+  }
+  assert.deepEqual(await admin.get(), snapshot)
+
+  const large = 'data:image/jpeg;base64,' + 'A'.repeat(249976)
+  assert.ok((await edit({ image: { from: image, to: large } })).ok)
+  assert.ok((await edit({ image: { from: large, to: large.slice(0, -1) + 'B' } })).ok)
+  assert.equal((await admin.get()).players[0].nickname, 'Tiger')
+})
+
 test('members enter only their own unpaused games, corrections and clearing require admin', async t => {
   const admin = await open(t)
   const guest = device(admin.base)

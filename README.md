@@ -2,6 +2,8 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
+**Neu in v1.4.0** · [Live zählen](#tore-live-zählen) · [König des Tisches](#könig-des-tisches) · [Herausforderungen](#herausforderungen) · [Elo-Verlauf und Direktvergleich](#spielerstatistik)
+
 ## Installation
 
 [Kickerboard.zip herunterladen](https://github.com/dermuedejones/kickerboard/releases/latest/download/Kickerboard.zip) · [Alle Versionen und Prüfsummen](https://github.com/dermuedejones/kickerboard/releases)
@@ -162,6 +164,8 @@ Auf dem Handy bleibt die Navigation unten erreichbar, auch wenn du durch eine la
 
 Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für Spiele und Tore zählen nur Partien mit eingetragenem Ergebnis. Ein 5:3 bringt also ein Spiel und acht Tore, auch im Doppel. Fotos und Gästebucheinträge stammen aus der jeweiligen Turniergalerie. Die Zahl der Reaktionen umfasst alle Emojis auf dem Turnier, seinen Spielen, Fotos und Gästebucheinträgen. Der Smiley neben dem Turniernamen zeigt nur die Reaktionen auf das Turnier selbst.
 
+Unter **⋯ (Weitere Optionen) → Layout** wählst du die Ansicht für diesen Browser. **Standard** zeigt eine Karte pro Spiel. **Fokus** hebt die aktuelle Partie im freien Spiel hervor. **Kompakt** zeigt mehr Spiele auf einmal und verschiebt die Navigation auf breiten Bildschirmen nach links. Die Wahl hat keinen Einfluss auf die anderen Geräte, die Reihenfolge oder die Wertung.
+
 ### Klassisches Turnier mit Gruppen und Playoffs
 
 1. Wähle **Neues Turnier → Gruppen & Playoffs**. Der Modus funktioniert bei Tages- und mehrtägigen Turnieren. Wähle **Einzel**, **Feste Doppel** oder **Einzel & Doppel**. Lege die Anzahl der Gruppen und unter **Weiter pro Gruppe** die Zahl der Qualifikationsplätze fest.
@@ -180,9 +184,35 @@ Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für 
 
 ### Freies Spiel
 
-Die folgenden Optionen für manuelle Runden und die fortlaufende Warteschlange gehören zum Modus **Freies Spiel**. Vor der ersten Runde kannst du unter **… → Turnier & Spielplanung** auch zwischen den beiden Turniermodi wechseln.
+Im Modus **Freies Spiel** kannst du manuelle Runden, die fortlaufende Warteschlange, König des Tisches oder Herausforderungen auswählen. Vor der ersten Runde kannst du unter **… → Turnier & Spielplanung** auch zwischen den beiden Turniermodi wechseln.
 
-**Spielplanung** kannst du bei der Erstellung und später unter **… → Turnier & Spielplanung** ändern. Änderungen betreffen neue Ziehungen. Bereits geplante Paarungen bleiben erhalten, bis du sie ausdrücklich neu auslost.
+**Spielplanung** kannst du bei der Erstellung und später unter **… → Turnier & Spielplanung** ändern. Strategie und Spielform gelten für neue Ziehungen. Würde eine neue Pausenregel verschobene Spiele überspringen oder ein neues Limit die Runde sofort beenden, zeigt dir Kickerboard vor dem Speichern die Anzahl der betroffenen Spiele. Mit **Zurück** kannst du deine Eingaben weiter bearbeiten. Erst **Trotzdem speichern** übernimmt die Änderung.
+
+### Tore live zählen
+
+1. Öffne bei der ersten spielbereiten Partie des Turniers **Ergebnis eintragen → Live zählen**. Die Beteiligten und die Turnierleitung können zählen. Alle anderen sehen den Zwischenstand im Spielplan, unter **Alle Spiele** und auf dem Dashboard.
+2. Tippe bei jedem Tor auf die jeweilige Seite. **Seiten tauschen** dreht nur deine Ansicht. **Tor zurück** nimmt das letzte Tor für alle zurück. Wenn zwei Geräte gleichzeitig zählen, akzeptiert der Server nur die erste Eingabe für denselben Stand. Vergleiche bei einer Warnung die Torfolge mit dem tatsächlichen Spielstand.
+3. Beim fünften Tor stoppt der Zähler. Prüfe den Endstand und bestätige ihn. Auch das fünfte Tor kannst du vorher zurücknehmen. Erst das bestätigte Ergebnis zählt für die Wertung und löst gegebenenfalls die nächste Partie aus.
+
+Der Zwischenstand bleibt beim Schließen des Fensters und bei einem normalen Serverneustart erhalten. Wechselt die Partie am Tisch durch eine Pause, eine neue Auslosung oder das Rundenende, verfällt der unbestätigte Stand. Behalte beim Neuauslosen das erste Spiel, wenn dort bereits gespielt wird.
+
+Du kannst auch direkt **Endstand** wählen. Falls du schon Tore gezählt hast, nimm sie vorher mit **Tor zurück** zurück. Für alle übrigen Partien bleibt die direkte Ergebniseingabe verfügbar.
+
+### König des Tisches
+
+Wähle unter **Neues Turnier → Freies Spiel → Spielplanung** die Option **König des Tisches**. Starte die Runde mit mindestens zwei aktiven Personen im Einzel oder vier im Doppel. Es gibt jeweils nur eine offene Partie. Nach dem Ergebnis bleibt die Siegerseite am Tisch, im Doppel als Team. Wartende haben Vorrang vor einer direkten Revanche.
+
+- **Längste Wartezeit zuerst** berücksichtigt, wer am längsten nicht gespielt hat. **Wenigste Einsätze zuerst** gibt Personen mit weniger Spielen Vorrang.
+- Die Pausenregel bestimmt, ob eine angesetzte Partie auf die Rückkehr wartet oder übersprungen wird. Beim Überspringen zieht die App zwei neue Seiten, falls jemand von der Siegerseite pausiert.
+- Du kannst die Planung pausieren, fortsetzen und mit einem Spiel- oder Zeitlimit versehen. Eine Ergebniskorrektur ändert die bereits angekündigte Paarung erst, wenn du **Neu auslosen** wählst.
+
+### Herausforderungen
+
+Wähle unter **Neues Turnier → Freies Spiel → Spielplanung** die Option **Herausforderungen**. Aktive Teilnehmer wählen im Spielplan einen Gegner und tippen auf **Herausfordern**. Nur die eingeladene Person kann mit **Annehmen** ein gewertetes Einzel starten. Sie kann auch ablehnen. Der Absender kann die Einladung zurückziehen, die Turnierleitung kann sie aufheben.
+
+Pro Turnier kann eine Einladung oder ein Spiel offen sein. Eine Spielerpause vor der Zusage hebt die betreffende Einladung auf. Nach der Zusage wartet die Partie bei einer Pause auf die Rückkehr. Sobald das Ergebnis feststeht, ist der Tisch für die nächste Einladung frei.
+
+Beende vor dem Wechsel zu oder aus einem der beiden neuen Modi die laufende Planung und schließe offene Spiele oder Einladungen ab. Bei **König des Tisches** und **Herausforderungen** findest du entfernte Ergebnisse unter **Alle Spiele → Ergebnis entfernt**. Du kannst sie dort erneut eintragen, ohne die nächste Partie zu verdrängen.
 
 ### Mehrere Spiele in einer Runde
 
@@ -204,7 +234,7 @@ Unter **Alle Spiele → Spielstatus → Abgesagt** findest du die abgesagten Par
 
 1. Öffne im Admin-Modus **Alle Spiele** und tippe auf den Spielstand. Dort findest du auch gespielte Partien, die bereits aus der Warteschlange verschwunden sind. Bei mehreren Runden hilft dir die Nummer **#** im Eingabefenster, die Partie mit der Zeile im Verlauf abzugleichen. Über **Zuletzt** oberhalb der Warteschlange öffnest du den letzten Spielstand der Runde direkt.
 2. Wähle direkt den richtigen Endstand und speichere ihn. Du kannst einen Spielstand auch in einer beendeten Runde oder einem abgeschlossenen Turnier korrigieren. Die App aktualisiert die Wertungen auf allen Geräten.
-3. Um einen Spielstand zu löschen, bestätige **Ergebnis entfernen → Entfernen**. Über **Erneut eintragen** in der Meldung kannst du dieselbe Partie sofort wieder öffnen. Eine laufende Partie ohne pausierte Spieler wird wieder **Offen**. Bei abgeschlossenen Runden, beendeten Turnieren oder pausierten Spielern im freien Spiel findest du sie unter **Alle Spiele → Spielstatus → Ergebnis entfernt**. Tippe auf **Eintragen**. Die Runde bleibt geschlossen und es erfolgt kein neuer Spielaufruf.
+3. Um einen Spielstand zu löschen, bestätige **Ergebnis entfernen → Entfernen**. Über **Erneut eintragen** in der Meldung kannst du dieselbe Partie sofort wieder öffnen. Bei manueller Planung oder einer normalen Warteschlange wird eine laufende Partie ohne pausierte Spieler wieder **Offen**. Bei abgeschlossenen Runden, beendeten Turnieren oder pausierten Spielern im freien Spiel findest du sie unter **Alle Spiele → Spielstatus → Ergebnis entfernt**. Tippe auf **Eintragen**. Die Runde bleibt geschlossen und es erfolgt kein neuer Spielaufruf.
 4. Ältere Versionen haben manche Partien beim Entfernen eines Ergebnisses als **Abgesagt** oder **Übersprungen** gespeichert. Prüfe unter **Alle Spiele**, welche Partie tatsächlich gespielt wurde. Über **Nachtragen** kannst du ihr Ergebnis erfassen. Das geht auch bei **Verschoben**. Ohne Eingabe bleiben solche Partien ungewertet.
 
 Endet eine Runde während der Bestätigung, bleibt das Ergebnis erhalten. Öffne die Partie erneut und prüfe den aktuellen Stand. Bei **Gruppen & Playoffs** gelten die oben beschriebenen Regeln für spätere Paarungen und das Finale.
@@ -363,6 +393,7 @@ Jedes Spielerprofil hat pro Inhalt eine Reaktion, auch beim Wechsel des Geräts 
 Für einen zweiten Bildschirm öffnest du die normale Netzwerkadresse auf dem Anzeigegerät und wählst das Turnier und **Dashboard**. Die Adresse mit `#dashboard/` und der Turnier-ID lässt sich als Lesezeichen speichern. Verwende auf einem öffentlich zugänglichen Bildschirm einen Browser ohne Admin-Sitzung.
 
 - **Jetzt am Tisch.** Das Dashboard zeigt die erste spielbare Partie der Warteschlange. Die Zuordnung folgt dem Spielplan. Ohne Kamerabild erscheinen die Teams mit großen Profilbildern vor dem Turnierbild. Das letzte Ergebnis steht darunter. Bei aktivem Livebild erscheinen die Namen in einer schmalen Einblendung. Du kannst die Kamera separat über **Tischkamera** starten. Bei der Quelle **Server-PC** kannst du den Admin-Browser nach der Freigabe schließen.
+- **Live-Spielstand.** Neue Paarungen erscheinen mit einer kurzen Animation. Beim Live-Zählen zeigt das Dashboard nach jedem Tor die erfolgreiche Seite und den Spielstand. Ab vier Toren erscheint **Matchball**. Nach dem fünften Tor wartet das Dashboard auf die Bestätigung. Wer am Gerät die Bewegung reduziert, sieht den Spielstand ohne Toranimation.
 - **Danach am Tisch.** Unter der aktuellen Begegnung stehen bis zu drei weitere Partien. Verdeckt eine Meldung die aktuelle Begegnung, rückt sie vorübergehend an die erste Stelle der Liste. Verschobene und übersprungene Spiele bleiben außen vor. Im fortlaufenden Modus gilt die eingestellte Vorschau der aktuellen Runde.
 - **Platzwechsel.** Ein Pfeil neben dem Namen zeigt acht Sekunden lang an, wie viele Plätze jemand aufgestiegen oder zurückgefallen ist.
 - **Live-Tabelle.** Im freien Spiel und während der Playoffs zeigt die Tabelle die gewählte Turnierwertung. Während der Gruppenphase wechselt sie zwischen den Gruppentabellen mit Punkten und Tordifferenz. Nach dem Finale steht der Turniersieger anstelle der nächsten Spiele im Dashboard. Bei mehreren Seiten wechselt die Anzeige alle zwölf Sekunden. Mit den Pfeilen und der Pausentaste unter der Tabelle kannst du selbst blättern und den Seitenwechsel anhalten.
@@ -463,6 +494,9 @@ Die Differenz ergibt sich aus den gerundeten Werten vor und nach der Neuberechnu
 - Wähle die Gesamtbilanz oder ein einzelnes Turnier. Die Platzierung und der Wert oben richten sich nach der gewählten Wertung. Die Gesamtbilanz verwendet immer Elo und lässt das Beispielturnier aus.
 - Du siehst Spiele, Siege, Niederlagen, Teamtore, Siegquote und die aktuelle Serie. Die letzten fünf Ergebnisse stehen aus deiner Sicht von links nach rechts, das neueste rechts. Fehlt bei älteren Ergebnissen die Spielzeit, gilt die Reihenfolge nach Rundendatum und Spielplan.
 - Die Aufteilung in Einzel und Doppel richtet sich nach deiner eigenen Seite. Im Doppel zählen die Teamtore. **Häufigstes Doppel** zeigt den Partner mit den meisten gemeinsamen Spielen und eure Siege.
+- **Elo-Verlauf** zeigt bei Elo-Wertungen den Startwert und bis zu zwölf Zeitpunkte. Über die Pfeile kannst du einzelne Werte prüfen. Jeder Punkt berücksichtigt die bis dahin gewerteten Spiele mit den aktuellen Einstellungen. Korrekturen und gelöschte Spiele verändern deshalb auch den Verlauf.
+- **Direktvergleich** zeigt Siege, Teamtore und die letzten fünf Duelle gegen eine ausgewählte Person. Gemeinsame Einsätze als Doppel stehen separat darunter. Für **Bestes Doppel** und **Schwierigster Gegner** braucht ihr mindestens zwei gemeinsame Spiele bzw. Begegnungen. Entscheidend ist die Siegquote, bei Gleichstand die Zahl der Spiele.
+- Beim Öffnen aus der Rangliste übernimmt die Statistik die gewählten Zeit- und Spielformfilter. Über **Filter zurücksetzen** siehst du wieder alle Spiele der ausgewählten Wertung.
 
 ### Filter und Elo-Berechnung
 
@@ -496,7 +530,7 @@ npm test
 node --test test/*.mjs
 ```
 
-Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node test/dashboardPhotos.mjs` prüfst du die kurzen Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
+Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node test/classic.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node test/dashboardPhotos.mjs` prüfst du die kurzen Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
 
 ### Lizenz und Projektlinks
 

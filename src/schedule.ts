@@ -14,6 +14,44 @@ export function latestResult(matches:Match[]) {
     m.score && (m.playedAt ?? 0) >= (latest?.playedAt ?? 0) ? m : latest, undefined)
 }
 
+// Only this round can supply a defender. Correcting a result never silently
+// replaces an already announced pairing. Explicit redraws use the current score.
+export function defendingSide(round: Round | undefined) {
+  const last = round && latestResult(round.matches)
+  if (!last?.score) return
+  const side = last.score[0] === 5 ? 'a' : 'b'
+  return {side, ids:last[side], opponents:last[side === 'a' ? 'b' : 'a']} as const
+}
+
+function kingPairing(players:string[], history:Match[], q:QueueSettings, round?:Round) {
+  const size = q.format === 'double' ? 2 : 1
+  if (players.length < 2 * size) return
+  const winner = defendingSide(round)
+  // If a defender takes a break under the skip policy, draw two new sides.
+  const defender = winner?.ids.length === size && winner.ids.every(id=>players.includes(id)) ? winner : undefined
+  const last = round?.matches.at(-1)
+  const replaced = last && !last.score ? [...last.a,...last.b] : []
+  const pool = new Map(players.filter(id=>!defender?.ids.includes(id)).map(id=>[id,{
+    id, count:0, seen:-1, tie:Math.random(), redraw:Number(replaced.includes(id)),
+    rematch:Number(!!defender?.opponents.includes(id)),
+  }]))
+  history.forEach((match,i)=>{
+    for (const id of [...match.a,...match.b]) {
+      const player = pool.get(id)
+      if (player) { player.count++; player.seen = i }
+    }
+  })
+  // Give waiting players a turn before an immediate rematch. On an explicit
+  // redraw, prefer a different challenger whenever the active pool permits it.
+  const candidates = [...pool.values()].sort((a,b)=>
+    a.redraw - b.redraw || a.rematch - b.rematch ||
+    (q.strategy==='balanced' ? a.count - b.count : 0) || a.seen - b.seen || a.tie - b.tie)
+  if (!defender) return drawRound(candidates.slice(0,2*size).map(p=>p.id),history,q.format)[0]
+  const challengers = candidates.slice(0,size).map(p=>p.id)
+  const [a,b] = defender.side==='a' ? [defender.ids,challengers] : [challengers,defender.ids]
+  return {id:crypto.randomUUID(), a:[...a], b:[...b], score:null}
+}
+
 export function cancelGame(m:Match) {
   if (!outstanding(m)) return
   m.skipped = true
@@ -123,7 +161,8 @@ function redrawQueue(t: Tournament, options: RedrawOptions, now: number) {
   // a result submitted from an outdated score sheet landing on another game.
   const replacements = new Map<Match, Match>()
   for (const m of targets) {
-    const [next] = draw(players, history, q.format, q.strategy, true, undefined, unassigned)
+    const next = q.king ? kingPairing(players, history, q, round)
+      : draw(players, history, q.format, q.strategy, true, undefined, unassigned)[0]
     if (!next) return false
     for (const id of [...next.a,...next.b]) unassigned.delete(id)
     replacements.set(m, next)
@@ -254,7 +293,7 @@ export function scheduleRound(
   return history.slice(batchStart)
 }
 
-function roundDate(t: Tournament, now: number) {
+export function roundDate(t: Tournament, now: number) {
   if (t.kind === 'day') return t.date
   const day = new Date(now)
   day.setMinutes(day.getMinutes() - day.getTimezoneOffset())
@@ -312,17 +351,20 @@ export function reconcile(t: Tournament, now = Date.now()): boolean {
     q.startedAt = now
     changed = true
   }
-  const free = q.window - ready
+  // A postponed title match still reserves the only seat in the queue.
+  const free = q.king ? 1 - ready - postponed : q.window - ready
   const slots = q.limit ? Math.min(free, q.limit - history.length - postponed) : free
   if (slots <= 0) return changed
   const players = activePlayers(t)
   for (let i = 0; i < slots; i++) {
-    const [match] = draw(players, history, q.format, q.strategy, true)
+    const match = q.king ? kingPairing(players, history, q, round)
+      : draw(players, history, q.format, q.strategy, true)[0]
     if (!match) break
     if (!round) {
       round = {
         id: crypto.randomUUID(), date: roundDate(t, now), matches: [],
         sequential: true, rolling: true, format: q.format, strategy: q.strategy,
+        ...(q.king ? {king:true} : {}),
       }
       t.rounds.push(round)
       q.roundId = round.id

@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { Check, ShieldCheck, Trash2, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Radio, ShieldCheck, Trash2, Trophy } from 'lucide-react'
+import { useGoalControl } from './goalFeed'
+import { LiveCounter } from './LiveCounter'
 import { stageName } from './classic'
 import { displayName, normalized } from './policy'
 import { needsLateEntry, status } from './schedule'
@@ -44,6 +46,13 @@ function Scoreline({score}:{score:Match['score']}) {
 export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
   const {players, session, saveScore, busy, show} = useApp()
   const [score, setScore] = useState(match.score)
+  const feed = useGoalControl(t,match)
+  const [counting,setCounting] = useState(false)
+  const started = !!feed.board?.goals.length
+  const live = feed.first && (counting || started)
+  useEffect(()=>{
+    if (started) {setCounting(true);setScore(null)}
+  },[started])
   const roundIndex = t.rounds.findIndex(r => r.matches.some(m => m.id === match.id))
   const round = t.rounds[roundIndex]
   const offset = t.rounds.slice(0,roundIndex).reduce((sum,r) => sum + r.matches.length, 0)
@@ -61,7 +70,7 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
     const paused = sides.flat().some(id => t.paused?.includes(id))
     const text = t.classic && t.finished ?
       'Ohne Finalergebnis gibt es keinen Turniersieger. Das Turnier wird wieder geöffnet. Du kannst das Finale anschließend erneut werten.' :
-      !t.classic && (round.ended || t.finished || paused) ?
+      !t.classic && (round.ended || t.finished || paused || t.queue?.king || t.queue?.challenge || round.king || round.challenge) ?
       'Die Partie bleibt im Verlauf und kommt nicht in die Warteschlange. Du kannst das Ergebnis unter „Alle Spiele“ erneut eintragen.' :
       'Die Partie bleibt im Spielplan und kann erneut gewertet werden.'
     show(<Confirm title="Ergebnis entfernen?"
@@ -70,6 +79,13 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
 
   return <Dialog title={match.score ? 'Ergebnis bearbeiten' : lateEntry ? 'Ergebnis nachtragen' : 'Ergebnis eintragen'} hint={hint}>
     <div className={'score-editor' + (adminAction ? ' admin-score' : '')}>
+      {feed.first && <div className="segmented score-tabs" role="group" aria-label="Ergebniseingabe">
+        <button type="button" aria-pressed={!live} disabled={started || feed.writing || busy}
+          title={started?'Nimm erst die gezählten Tore zurück.':undefined} onClick={()=>setCounting(false)}>Endstand</button>
+        <button type="button" aria-pressed={live} disabled={busy} onClick={()=>setCounting(true)}><Radio size={16}/> Live zählen</button>
+      </div>}
+      {live ? <LiveCounter feed={feed} change={context}
+        team={side=><ScoreSide ids={match[side]} opponents={match[side==='a'?'b':'a']}/>}/> : <>
       {priorPhase && <p className="hint round-warning">Spätere Paarungen hängen von diesem Ergebnis ab. Du kannst den Spielstand ändern, wenn die Paarungen gleich bleiben. Entfernen ist nur in der letzten gestarteten Phase möglich.</p>}
       {lateEntry && <p className="hint round-warning">Diese Partie wurde {status(t,match)==='cancelled' ? 'abgesagt' : status(t,match)==='skipped' ? 'übersprungen' : 'verschoben'}. Trage nur ein Ergebnis ein, wenn sie tatsächlich gespielt wurde. Es zählt sofort für die Ranglisten.</p>}
       {t.finished && <p className="hint small">Das Turnier ist beendet. Eine Korrektur aktualisiert die Abschlusswertung.</p>}
@@ -101,6 +117,7 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
           {adminAction ? <ShieldCheck size={19}/> : <Check size={19}/>}{score ? score.join(':') + ' speichern' : 'Speichern'}
         </button>
       </div>
+      </>}
     </div>
   </Dialog>
 }

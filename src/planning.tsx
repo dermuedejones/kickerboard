@@ -1,36 +1,78 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, ImagePlus, Sparkles, X } from 'lucide-react'
 import type { QueueSettings, Tournament } from './types'
-import { queueDefaults, stoppedQueue } from './schedule'
+import { outstanding, queueDefaults, reconcile, rollingRound, stoppedQueue } from './schedule'
 import { ClassicChoice } from './ClassicSetup'
 import { LegacyRounds } from './LegacyRounds'
 import { mergeLegacyRounds, type LegacyRange } from './legacy'
 import { isOpen } from './policy'
-import { Actions, Dialog, replace, Select, useApp } from './ui'
+import { Actions, AppContext, Dialog, replace, Select, useApp } from './ui'
 
 export const formats = { auto:'Automatisch', single:'Einzel', mixed:'Einzel gegen Doppel', double:'Doppel' }
 export const strategies = {throughput:'Möglichst viele Spieler einsetzen', balanced:'Anzahl der Einsätze ausgleichen'}
+export const kingStrategies = {throughput:'Längste Wartezeit zuerst', balanced:'Wenigste Einsätze zuerst'}
 export const minimum = {auto:2,single:2,mixed:3,double:4}
-export function QueueFields({q,update}: {q:QueueSettings,update:(value:QueueSettings)=>void}) {
-  const change = (patch:Partial<QueueSettings>) => update({...q,...patch})
-  const numberField = (field:'window'|'minutes'|'limit',label:string,max:number) => <label className="field">{label}
-    <input type="number" inputMode="numeric" min={field==='window'?1:0} max={max} value={Number.isNaN(q[field])?'':q[field]} onChange={e=>change({[field]:e.target.valueAsNumber})}/>
-  </label>
+
+const limits = [
+  {field:'window',label:'Vorschau',min:1,max:50},
+  {field:'limit',label:'Spiellimit',min:0,max:100000},
+  {field:'minutes',label:'Minuten',min:0,max:525600},
+] as const
+function validLimit(q:QueueSettings, {field,min,max}:typeof limits[number]) {
+  return Number.isInteger(q[field]) && q[field] >= min && q[field] <= max
+}
+export const validQueue = (q:QueueSettings) => limits.every(limit=>validLimit(q,limit))
+  && (!q.king || q.mode==='rolling' && q.window===1 && (q.format==='single' || q.format==='double'))
+  && (!q.challenge || q.mode==='manual' && q.format==='single')
+
+export function QueueFields({q,update,initial=queueDefaults,locked=false}: {
+  q:QueueSettings,update:(value:QueueSettings)=>void,initial?:QueueSettings,locked?:boolean
+}) {
+  const normal = useRef(initial.king || initial.challenge ? queueDefaults : initial)
+  const mode = q.king ? 'king' : q.challenge ? 'challenge' : q.mode
+  function change(patch:Partial<QueueSettings>) {
+    const next = {...q,...patch}
+    // Hidden fields still need to pass server validation in manual mode.
+    if (patch.mode === 'manual') {
+      for (const limit of limits) if (!validLimit(next,limit)) next[limit.field] = initial[limit.field]
+    }
+    update(next)
+  }
+  function setMode(next:string) {
+    // Keep normal queue preferences if an organiser tries a mode then switches back.
+    if (!q.king && !q.challenge) normal.current = q
+    change({
+      mode: next==='king' || next==='rolling' ? 'rolling' : 'manual',
+      king: next==='king' || undefined, challenge: next==='challenge' || undefined,
+      window: next==='king' ? 1 : normal.current.window,
+      format: next==='challenge' ? 'single' : next==='king' ?
+        (normal.current.format==='double' ? 'double' : 'single') : normal.current.format,
+      pause: next==='challenge' ? 'postpone' : q.challenge ? normal.current.pause : q.pause,
+    })
+  }
+  const invalid = limits.find(limit=>!validLimit(q,limit))
   return <div className="queue-fields">
     <label className="field">Spielplanung
-      <Select label="Spielplanung" value={q.mode} onChange={s=>change({mode:s as QueueSettings['mode']})}>
+      <Select label="Spielplanung" value={mode} onChange={setMode} disabled={locked && (q.king || q.challenge)}>
         <option value="manual">Runden manuell starten</option><option value="rolling">Fortlaufende Warteschlange</option>
+        <option value="king" disabled={locked && !q.king}>König des Tisches</option>
+        <option value="challenge" disabled={locked && !q.challenge}>Herausforderungen</option>
       </Select>
     </label>
+    {locked && <p className="hint small">{q.king || q.challenge
+      ? 'Beende zuerst die laufende Runde oder schließe die Herausforderung ab, um den Modus zu wechseln.'
+      : '„König des Tisches“ und „Herausforderungen“ sind verfügbar, sobald die Runde beendet und alle Spiele abgeschlossen sind.'}</p>}
+    {q.challenge ? <p className="hint small">Aktive Spieler fordern sich zum Einzel heraus. Die Partie beginnt erst nach Zusage. Es läuft immer nur eine Herausforderung.</p> : <>
+    {q.king && <p className="hint small">Wer zuletzt gewonnen hat, bleibt am Tisch – im Doppel als Team. Erst nach dem Ergebnis wird das nächste Spiel ausgelost. Wartende haben Vorrang vor einer direkten Revanche.</p>}
     <div className="plan-options">
       <label className="field">Strategie
         <Select label="Strategie" value={q.strategy} onChange={s=>change({strategy:s as QueueSettings['strategy']})}>
-          {Object.entries(strategies).map(([v,name])=><option key={v} value={v}>{name}</option>)}
+          {Object.entries(q.king ? kingStrategies : strategies).map(([v,name])=><option key={v} value={v}>{name}</option>)}
         </Select>
       </label>
       <label className="field">Spielform
-        <Select label="Standard-Spielform" value={q.format} onChange={s=>change({format:s as QueueSettings['format']})}>
-          {Object.entries(formats).map(([v,name])=><option key={v} value={v}>{name}</option>)}
+        <Select label="Standard-Spielform" value={q.format} disabled={!!q.king && locked} onChange={s=>change({format:s as QueueSettings['format']})}>
+          {Object.entries(formats).filter(([v])=>!q.king || v==='single' || v==='double').map(([v,name])=><option key={v} value={v}>{name}</option>)}
         </Select>
       </label>
     </div>
@@ -40,16 +82,22 @@ export function QueueFields({q,update}: {q:QueueSettings,update:(value:QueueSett
         <option value="skip">Offene Spiele dauerhaft überspringen</option>
       </Select>
     </label>
+    {q.king && <p className="hint small">{q.pause==='postpone'
+      ? 'Bei einer Pause wartet die Partie bis zur Rückkehr. Die Rundenzeit läuft weiter.'
+      : 'Bei einer Pause wird die Partie übersprungen. Pausiert jemand von der Siegerseite, werden beide Seiten neu ausgelost.'}</p>}
     {q.mode === 'rolling' && <>
-      <div className="limit-fields">
-        {numberField('window','Vorschau',50)}{numberField('limit','Spiellimit',100000)}{numberField('minutes','Minuten',525600)}
+      <div className="limit-fields" style={q.king ? {gridTemplateColumns:'repeat(2,minmax(0,1fr))'} : undefined}>
+        {limits.filter(limit=>!q.king || limit.field!=='window').map(limit=><label key={limit.field} className="field">{limit.label}
+          <input type="number" inputMode="numeric" min={limit.min} max={limit.max} aria-invalid={!validLimit(q,limit)}
+            value={Number.isNaN(q[limit.field])?'':q[limit.field]} onChange={e=>change({[limit.field]:e.target.valueAsNumber})}/>
+        </label>)}
       </div>
-      <p className="hint small">Die Vorschau hält 1–50 Spiele bereit. Das Spiellimit gilt für das Turnier, die Minuten für die jeweilige Runde ohne Pausen. 0 bedeutet unbegrenzt. Beim Erreichen eines Limits endet die Runde und alle ausstehenden Spiele der Runde werden abgesagt.</p>
+      {invalid && <p className="alert" role="alert">Gib für „{invalid.label}“ eine ganze Zahl von {invalid.min} bis {invalid.max} ein.</p>}
+      <p className="hint small">{!q.king && 'Die Vorschau hält 1–50 Spiele bereit. '}Das Spiellimit gilt für das Turnier, die Minuten für die jeweilige Runde ohne Planungspausen. 0 bedeutet unbegrenzt. Beim Erreichen eines Limits endet die Runde und alle ausstehenden Spiele der Runde werden abgesagt.</p>
+    </>}
     </>}
   </div>
 }
-
-export const validQueue = (q:QueueSettings) => [q.window,q.limit,q.minutes].every(Number.isInteger) && q.window>=1 && q.window<=50 && q.limit>=0 && q.limit<=100000 && q.minutes>=0 && q.minutes<=525600
 
 export function Registration({value,onChange}:{value:boolean,onChange:(on:boolean)=>void}) {
   return <label className="switch-line"><span>Anmeldung öffnen<small>Spieler können sich selbst eintragen.</small></span><input type="checkbox" role="switch" aria-label="Anmeldung öffnen" checked={value} onChange={e=>onChange(e.target.checked)}/></label>
@@ -81,6 +129,7 @@ async function coverImage(blob:Blob) {
 export function Artwork({name,description,setDescription,image,setImage,loading,onLoading}:{
   name:string,description:string,setDescription:(s:string)=>void,image:string,setImage:(s:string)=>void,loading:boolean,onLoading:(v:boolean)=>void
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const [ai,setAi] = useState(false)
   const [key,setKey] = useState('')
   const [configured,setConfigured] = useState<boolean|null>(null)
@@ -118,10 +167,11 @@ export function Artwork({name,description,setDescription,image,setImage,loading,
     <label className="field">Beschreibung (optional)<textarea value={description} placeholder="Ort, Anlass und Besonderheiten" maxLength={600} rows={2} onChange={e=>setDescription(e.target.value)}/></label>
     {image && <div className="art-preview"><img src={image} alt="Turnierbild"/><button type="button" className="icon-btn" aria-label="Bild entfernen" onClick={()=>setImage('')}><X size={17}/></button></div>}
     <div className="art-buttons">
-      <label className="btn outline"><ImagePlus size={16}/>Foto hochladen<input hidden disabled={loading} type="file" aria-label="Turnierbild hochladen" accept="image/*" onChange={e=>{
+      <button type="button" className="btn outline" disabled={loading} onClick={()=>fileInput.current?.click()}><ImagePlus size={16}/>Foto hochladen</button>
+      <input ref={fileInput} hidden disabled={loading} type="file" aria-label="Turnierbild hochladen" accept="image/*" onChange={e=>{
         if(e.target.files?.[0])load(e.target.files[0])
         e.target.value=''
-      }}/></label>
+      }}/>
       <button type="button" className="btn outline" disabled={loading} onClick={()=>{setKey('');setAi(!ai)}}><Sparkles size={16}/>Bild generieren</button>
     </div>
     {ai && <div className="art-prompt">
@@ -136,8 +186,36 @@ export function Artwork({name,description,setDescription,image,setImage,loading,
   </div>
 }
 
+function planningWarning(t:Tournament) {
+  const q = t.queue
+  if (!q || t.finished || (!(q.pause==='skip' && t.paused?.length) && !(q.roundId && (q.minutes || q.limit)))) return ''
+  // Use the server's ordering of timeouts, skips and game limits. Disabling
+  // refills keeps the original clock and prevents new draws during preview.
+  const preview = {...t,queue:{...q,running:false},rounds:structuredClone(t.rounds)}
+  const active = rollingRound(preview)
+  if (!reconcile(preview)) return ''
+  let skipped = 0, cancelled = 0
+  for (const [i,r] of preview.rounds.entries()) {
+    for (const [j,m] of r.matches.entries()) {
+      if (!outstanding(t.rounds[i].matches[j])) continue
+      if (m.cancelled) cancelled++
+      else if (m.skipped) skipped++
+    }
+  }
+  const changes = []
+  if (active?.ended) {
+    const limit = active.ended === 'time' ? 'Zeitlimit' : 'Spiellimit'
+    changes.push('Das neue '+limit+' beendet Runde '+t.rounds.length+' sofort.')
+  }
+  if (skipped) changes.push(skipped === 1 ? '1 verschobenes Spiel wird dauerhaft übersprungen.' : skipped+' verschobene Spiele werden dauerhaft übersprungen.')
+  if (cancelled) changes.push(cancelled === 1 ? '1 offenes Spiel wird abgesagt.' : cancelled+' offene Spiele werden abgesagt.')
+  return changes.join(' ')
+}
+
 export function TournamentEditor({t}:{t:Tournament}) {
-  const {busy,save,data} = useApp()
+  const app = useApp()
+  const {busy,save,data} = app
+  const [warning,setWarning] = useState('')
   const [registration,setRegistration] = useState(isOpen(t))
   const [queue,setQueue] = useState(t.queue || queueDefaults)
   const [classic,setClassic] = useState(t.classic)
@@ -150,22 +228,36 @@ export function TournamentEditor({t}:{t:Tournament}) {
     const manual = queue.mode === 'manual'
     const rounds = !classic && manual ? mergeLegacyRounds(t.rounds, range) : t.rounds
     const settings = manual || t.queue?.mode !== queue.mode ? stoppedQueue(queue) : queue
-    save(replace(data,{...t,classic,queue:classic?undefined:settings,rounds,registration:classic?.groups?false:registration,name:name.trim(),description,image}),'Turnier aktualisiert')
+    const next = {...t,classic,queue:classic?undefined:settings,rounds,registration:classic?.groups?false:registration,name:name.trim(),description,image}
+    const impact = planningWarning(next)
+    if (impact !== warning) return setWarning(impact)
+    save(replace(data,next),'Turnier aktualisiert')
   }
-  return <Dialog title="Turnier verwalten" wide>
+  const form = <div hidden={!!warning}>
     <label className="field">Turniername<input value={name} onChange={e=>setName(e.target.value)} maxLength={120}/></label>
     {!t.finished && !classic?.groups && <>
       {!t.rounds.length && <ClassicChoice value={classic} update={setClassic}/>}
       <Registration value={registration} onChange={setRegistration}/>
-      {!classic && <QueueFields q={queue} update={value=>{setQueue(value);if(value.mode==='rolling')setRange(null)}}/>}
-      {!classic && queue.mode==='manual' && <>
-        {t.queue?.mode==='rolling' && <p className="hint small">Die Automatik stoppt beim Speichern. Jede gestartete Runde bleibt mit ihren Ergebnissen und offenen Spielen erhalten.</p>}
+      {!classic && <QueueFields q={queue} initial={t.queue}
+        locked={!!t.invitation || !!t.queue?.roundId || !!t.queue?.running || t.rounds.some(r=>r.matches.some(outstanding))}
+        update={value=>{setQueue(value);if(value.mode==='rolling'||value.challenge)setRange(null)}}/>}
+      {!classic && queue.mode==='manual' && !queue.challenge && <>
+        {t.queue?.mode==='rolling' && <p className="hint small">Die Automatik stoppt beim Speichern. Die bisherigen Runden und Ergebnisse bleiben erhalten.</p>}
         <LegacyRounds t={t} range={range} onChange={setRange}/>
       </>}
     </>}
     <details className="fold"><summary><ChevronRight size={16}/>Beschreibung & Turnierbild</summary>
       <Artwork {...{name,description,setDescription,image,setImage,loading,onLoading:setLoading}}/>
     </details>
-    <Actions><button className="btn primary" disabled={!name.trim() || (!classic && !validQueue(queue)) || busy || loading} onClick={submit}>Speichern</button></Actions>
-  </Dialog>
+  </div>
+  // Escape, the backdrop and the close button also return to the intact form.
+  return <AppContext.Provider value={warning ? {...app,close:()=>setWarning('')} : app}>
+    <Dialog title={warning ? 'Spielplanung ändern?' : 'Turnier verwalten'} wide={!warning}>
+      {form}
+      {warning ? <>
+        <p className="hint dialog-hint" role="alert">{warning} Bereits eingetragene Ergebnisse bleiben erhalten.</p>
+        <Actions label="Zurück"><button className="btn danger" disabled={busy} onClick={submit}>Trotzdem speichern</button></Actions>
+      </> : <Actions><button className="btn primary" disabled={!name.trim() || (!classic && !validQueue(queue)) || busy || loading} onClick={submit}>Speichern</button></Actions>}
+    </Dialog>
+  </AppContext.Provider>
 }

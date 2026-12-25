@@ -1,0 +1,71 @@
+.score-editor .score-tabs {margin:-5px 0 16px}
+.score-editor .score-tabs button {min-height:39px;padding:0 6px}
+.live-counter .side-a {--team:#88f5bd;--surface:#084c42;--fade:#052f2c}
+.live-counter .side-b {--team:#acdcff;--surface:#1c468f;--fade:#0d2958}
+.live-caption {
+  font:760 15px var(--display);display:flex;align-items:center;justify-content:center;gap:7px;
+  color:var(--green);overflow-wrap:anywhere;line-height:1.4;margin:0 0 12px;text-align:center
+}
+.live-caption i,.pending.in-progress i {width:7px;height:7px;background:var(--green);border-radius:50%;flex:none}
+.counter-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goal-pad {
+  --score-photo-edge:var(--surface);
+  color:white;display:flex;align-items:center;flex-direction:column;justify-content:space-between;
+  padding:18px 13px 13px;border-radius:17px;gap:12px;
+  background:radial-gradient(ellipse at 30% 0%,var(--surface),var(--fade) 90%);
+  min-width:0;position:relative
+}
+.goal-pad:disabled {opacity:1}
+.goal-pad[data-won=true] {box-shadow:0 0 0 3px var(--team) inset}
+.goal-pad:enabled:hover .goal-plus {background:white}
+.goal-pad .goal-letter {position:absolute;top:10px;left:11px;color:var(--team);font-size:12px;font-weight:780}
+.goal-pad .score-side {color:inherit;font-size:15px;max-width:100%;margin-bottom:auto;gap:10px}
+.goal-pad .score-avatars .avatar {outline:1.5px solid #fff9}
+.big-score {font:800 clamp(56px,10dvh,88px)/1 var(--display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.goal-progress {display:flex;gap:5px;width:75%}
+.goal-progress i {height:5px;flex:1;background:#ffffff30;border-radius:8px}
+.goal-progress i[data-hit=true] {background:var(--team)}
+.goal-plus {
+  display:flex;align-items:center;justify-content:center;gap:5px;width:100%;background:var(--team);
+  color:var(--fade);min-height:46px;font-size:17px;font-weight:730;border-radius:10px
+}
+.goal-track {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;padding-block:12px;min-height:54px}
+.goal-track span {font-size:13px;font-weight:540;color:var(--muted);margin-right:5px;line-height:1.4;text-align:center}
+.goal-track b {font-weight:770;font-size:12px;width:23px;height:23px;display:grid;place-items:center;
+  background:var(--surface);color:var(--team);border-radius:50%}
+.goal-tools {display:grid;grid-template-columns:1fr 1.25fr;gap:9px}
+.goal-tools .btn {padding:0 7px;min-height:44px}
+.live-counter .alert {margin-top:12px}
+.live-counter .hint {margin:14px 0 0;padding-bottom:18px;text-align:center}
+.live-counter .score-submit {padding-top:14px}
+.live-digits {white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:790;color:var(--green)}
+.featured .live-digits {align-self:center;color:var(--lime);font:800 clamp(26px,6cqw,39px) var(--display)}
+:root .turn-sides>.live-digits {font:800 21px var(--display);color:var(--deep)}
+:root .open-match .live-digits b {color:var(--deep);background:var(--pale);border-color:var(--line);border-style:solid;font-weight:800}
+@media (max-width:440px) {
+  .goal-pad {padding:15px 9px 10px}
+  .goal-pad .score-side {font-size:14px}
+  .goal-tools .btn {font-size:13px;gap:6px}
+  .goal-track b {width:20px;height:20px;font-size:11px}
+  .goal-pad .goal-letter {top:8px;left:8px}
+}
+@media (max-width:355px),(max-height:690px) {
+  .goal-tools .btn {font-size:12px;gap:4px;padding-inline:5px}
+  .goal-pad .score-avatars .avatar {width:35px!important;height:35px!important}
+  .goal-pad .score-side {font-size:13px;gap:6px}
+  .score-editor .score-tabs {margin:-8px 0 9px}
+  .goal-pad {padding:13px 7px 8px;gap:7px}
+  .goal-plus {min-height:38px;font-size:15px}
+  .goal-track {padding-block:8px;min-height:42px}
+  .goal-track b {width:18px;height:18px}
+  .live-caption {margin-bottom:8px;font-size:14px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .goal-pad:enabled:active {transform:scale(.982)}
+  .goal-pad .big-score {animation:goal-digit .33s ease-out}
+  .goal-pad[data-won=true] .big-score {animation:goal-victory .55s both}
+  .goal-track b {animation:goal-stamp .24s ease-out}
+  @keyframes goal-digit {from{opacity:.15;transform:translateY(12px)}55%{transform:translateY(-3px) scale(1.09)}}
+  @keyframes goal-stamp {from{transform:scale(.45)}}
+  @keyframes goal-victory {40%{transform:scale(1.18)}to{color:var(--team)}}
+}

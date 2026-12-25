@@ -79,6 +79,25 @@ test('A mobile guest and desktop admin share photos and guestbook updates withou
   await guest.getByText(message, { exact: true }).waitFor({ ...sync, state: 'hidden' })
   await admin.getByText(message, { exact: true }).waitFor({ state: 'hidden' })
   assert.equal(await photos.count(), 2)
+
+  // The dialog must follow the photo itself as the live album changes.
+  await photos.first().tap()
+  await button(viewer, 'Nächstes Foto').tap()
+  const image = viewer.locator('.photo-view img')
+  const selected = await image.getAttribute('src')
+  async function removeFirst() {
+    await admin.locator('.gallery-grid .photo-tile').first().click()
+    await button(admin, 'Foto löschen').click()
+    await button(admin.getByRole('dialog'), 'Löschen').click()
+    await admin.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+  await removeFirst()
+  await viewer.getByRole('heading', { name: 'Foto 1 von 1' }).waitFor(sync)
+  assert.equal(await image.getAttribute('src'), selected)
+  assert.ok(await button(viewer, 'Nächstes Foto').isHidden())
+  await removeFirst()
+  await viewer.waitFor({ ...sync, state: 'hidden' })
+  assert.equal(await photos.count(), 0)
   await checkWidth(guest)
   assert.deepEqual(errors, [])
 })

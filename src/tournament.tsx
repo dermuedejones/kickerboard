@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, LockKeyhole, MonitorPlay, Pause, Play, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
 import { ClassicPlan } from './ClassicPlan'
+import { Challenges } from './Challenges'
 import { GroupTables } from './ClassicTables'
 import { classicWinner, stageName } from './classic'
 import { Gallery } from './Gallery.tsx'
@@ -187,7 +188,8 @@ export function Dashboard({t,onScreen,offline}: {t:Tournament,onScreen:boolean,o
     {!onScreen && t.classic && tab==='plan' && <ClassicPlan key={t.id+'-'+t.rounds.length} t={t}/>}
     <div className="dashboard" hidden={onScreen || tab==='all' || tab==='gallery' || (!!t.classic && tab!=='camera')}>
       <div hidden={tab==='camera'}>
-        {!onScreen && !t.classic && (t.queue?.mode === 'rolling' && !t.finished ? <Queue t={t} turn={turn}/> : <RoundList key={t.id} t={t} turn={turn}/>)}
+        {!onScreen && !t.classic && (t.queue?.challenge && !t.finished ? <Challenges t={t} turn={turn}/> :
+          t.queue?.mode === 'rolling' && !t.finished ? <Queue t={t} turn={turn}/> : <RoundList key={t.id} t={t} turn={turn}/>)}
       </div>
       {/* Keep the same publisher mounted when a browser camera is live on this device. */}
       <div hidden={tab!=='camera'}><Camera t={t} active={!onScreen && tab==='camera'}/></div>

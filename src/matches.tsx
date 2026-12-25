@@ -1,8 +1,9 @@
 import { stageName } from './classic'
+import { useLiveMatch } from './goalFeed'
 import { useState } from 'react'
-import { Check, CircleX, Clock, ListOrdered, Pause, Pencil, Play, Shuffle, SkipForward, SlidersHorizontal, Square } from 'lucide-react'
-import { latestResult, needsLateEntry, outstanding, queued, redrawTargets, remainingTime, rollingRound, status } from './schedule'
-import { TournamentEditor, formats, minimum, strategies } from './planning'
+import { Check, CircleX, Clock, Crown, ListOrdered, Pause, Pencil, Play, Shuffle, SkipForward, SlidersHorizontal, Square } from 'lucide-react'
+import { defendingSide, latestResult, needsLateEntry, outstanding, queued, redrawTargets, remainingTime, rollingRound, status } from './schedule'
+import { TournamentEditor, formats, kingStrategies, minimum, strategies } from './planning'
 import { cancellationText, canScore, EndRound, MatchList, ownOpenGame, ScoreEditor } from './rounds'
 import { Actions, Confirm, Dialog, Empty, games, modeName, Person, prettyDate, replace, Select, useApp } from './ui'
 import { displayName } from './policy'
@@ -16,7 +17,9 @@ export function AllGames({t}:{t:Tournament}) {
   const [who,setWho] = useState('')
   const [roundFilter,setRoundFilter] = useState('')
   const selectedRound = t.rounds.findIndex(r=>r.id===roundFilter) + 1
-  const queue = t.queue?.mode === 'rolling' ? queued(t) : []
+  const ready = queued(t)
+  const live = useLiveMatch(ready[0])
+  const queue = t.queue?.mode === 'rolling' ? ready : []
   const groupNames = new Map(t.classic?.groups?.flatMap((g,i)=>g.flat().map(id=>[id,'Gruppe '+String.fromCharCode(65+i)] as const)))
   const phase = (i:number) => t.classic ? stageName(t,i) : 'Runde '+(i+1)
   const positions = new Map(queue.map((m,i)=>[m.id,i+1]))
@@ -49,18 +52,20 @@ export function AllGames({t}:{t:Tournament}) {
         const state = status(t,m)
         const edit = canScore(t,m,session)
         const position = positions.get(m.id)
+        const counting = live?.matchId===m.id
+        const score = counting ? live.score : m.score
         return <tr key={m.id}>
           <td><b>#{n}</b><small>{round===1 && t.classic ? groupNames.get(m.a[0]) : phase(round-1)}{!t.classic && round>1 && ' · Spiel '+local} · {prettyDate(date)}</small>
             <small>{modeName(m)}</small></td>
           <td>{m.a.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td>{edit ? <button className={session.canAdmin && !ownOpenGame(m,session)?'result-button admin-score':'result-button'} title={m.score?'Ergebnis bearbeiten':'Ergebnis eintragen'} onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
-            <Pencil size={14}/>{m.score ? m.score.join(' : ') : 'Eintragen'}
+            <Pencil size={14}/>{score ? score.join(' : ') : 'Eintragen'}
           </button> : session.admin && needsLateEntry(t,m) ?
             <button type="button" className="late-score" title="Ergebnis nachtragen" onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>Nachtragen</button>
-            : <strong>{m.score ? m.score.join(' : ') : '– : –'}</strong>}</td>
+            : <strong>{score ? score.join(' : ') : '– : –'}</strong>}</td>
           <td>{m.b.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td><span className={'game-state ' + state}>{state === 'played' ? <Check size={14}/> : state==='removed' ? <Pencil size={14}/> : state==='postponed' ? <Pause size={13}/> : state==='skipped' ? <SkipForward size={14}/> : state==='cancelled' ? <CircleX size={14}/> : <Clock size={14}/>}
-            {position ? 'Warteschlange ' + position : labels[state]}</span>
+            {counting ? score?.includes(5) ? 'Bestätigung offen' : 'Live' : position ? 'Warteschlange ' + position : labels[state]}</span>
             <Reaction kind="match" id={m.id} label={'Spiel '+n}/>
             {session.admin && !t.classic && !t.finished && ['pending','postponed'].includes(state) && <button className="skip" onClick={()=>skip(m)}>Überspringen</button>}
           </td>
@@ -85,11 +90,12 @@ function RedrawQueue({t}:{t:Tournament}) {
   const submit = () => action('round',{
     tournamentId:t.id,action:'redraw',version:data.version,keepFirst,includePostponed,
   }, count===1 ? 'Ein Spiel neu ausgelost' : count + ' Spiele neu ausgelost')
-  return <Dialog title="Warteschlange neu auslosen" hint={'Runde ' + (t.rounds.indexOf(round)+1) + ' · ' + formats[q.format] + ' · ' + strategies[q.strategy]}>
+  return <Dialog title="Warteschlange neu auslosen" hint={'Runde ' + (t.rounds.indexOf(round)+1) + ' · ' + formats[q.format] + ' · ' + (q.king ? kingStrategies : strategies)[q.strategy]}>
     <div className="redraw-pool">
       <strong>{active.length} aktive Spieler</strong>
       {active.length>0 && <p>{names(active)}</p>}
     </div>
+    {q.king && <p className="hint small">Die Siegerseite der letzten gewerteten Partie bleibt am Tisch, solange alle auf dieser Seite aktiv sind.</p>}
     {first && pending+postponed>1 && <label className="redraw-option">
       <input type="checkbox" checked={keepFirst} onChange={e=>setKeepFirst(e.target.checked)}/>
       <span>Erstes Spiel behalten<small>{names(first.a)} gegen {names(first.b)}</small></span>
@@ -109,7 +115,7 @@ function RedrawQueue({t}:{t:Tournament}) {
 }
 
 export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
-  const {session,show,data,busy,action} = useApp()
+  const {session,show,data,busy,action,players} = useApp()
   const q = t.queue!
   const round = rollingRound(t)
   const number = round ? t.rounds.indexOf(round)+1 : t.rounds.length+1
@@ -122,6 +128,9 @@ export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
   const latest = session.admin && last && latestResult(last.matches)
   const closing = !active && last ? last.matches.filter(outstanding).length : 0
   const open = round?.matches.filter(outstanding).length ?? 0
+  const defender = q.king && defendingSide(round)
+  const defending = defender && matches[0] && defender.ids.every(id=>matches[0][defender.side].includes(id))
+  const waiting = q.king && open>0 && !matches.length
   const earlier = all.filter(outstanding).length - open - closing
   const capped = q.limit>0 && total>=q.limit
   const reserved = q.limit>0 && all.filter(m=>!m.skipped).length-closing>=q.limit
@@ -137,9 +146,11 @@ export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
       text={'Mit dem Start endet Runde ' + (number-1) + '. ' + cancellationText(closing)}
       label="Runde starten" action={()=>controls('start')}/>)
   }
-  const emptyTitle = capped ? state : !active ? 'Bereit für Runde ' + number :
+  const emptyTitle = waiting ? 'Partie verschoben' : capped ? state : !active ? 'Bereit für Runde ' + number :
     time===0 ? state : !q.running ? 'Spielplanung pausiert' : 'Keine offenen Spiele'
-  const emptyHint = capped ? 'Neue Spiele sind nach einer Erhöhung des Turnierlimits möglich.' :
+  const emptyHint = waiting ? 'Die Partie wartet, bis alle Beteiligten wieder aktiv sind. Du findest sie unter „Alle Spiele“.' :
+    capped ? 'Neue Spiele sind nach einer Erhöhung des Turnierlimits möglich.' :
+    !active && q.king && ready ? 'Zu Beginn jeder Runde wird neu ausgelost. Danach bleibt nur die Siegerseite der zuletzt gewerteten Partie am Tisch.' :
     reserved ? 'Alle verbleibenden Plätze sind für offene oder verschobene Spiele reserviert. Du findest sie unter „Alle Spiele“.' :
     !active ? (!ready ? 'Für diese Spielform fehlen aktive Spieler.' : session.admin ?
       'Starte die Runde, um die Warteschlange automatisch zu füllen.' : 'Die Turnierleitung startet die nächste Runde.') :
@@ -149,7 +160,7 @@ export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
   return <section className="rounds">
     <div className="section-head rolling-head">
       <div className="rolling-title">
-        <h2>{active ? 'Runde ' + number : 'Warteschlange'}</h2>
+        <h2>{active ? 'Runde ' + number : q.king ? 'König des Tisches' : 'Warteschlange'}</h2>
         {active && <span className={'round-status' + (q.running ? ' on' : '')}>{state}</span>}
       </div>
       {session.admin && !t.finished && <div className="rolling-actions">
@@ -166,8 +177,12 @@ export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
       </div>}
     </div>
     <div className="queue-summary">
-      <div className="queue-note"><ListOrdered size={16}/><span>
-        {active ? played + ' gespielt · ' + matches.length + ' von ' + q.window + ' in der Warteschlange' : 'Vorschau · ' + q.window + (q.window===1 ? ' Spiel' : ' Spiele')}
+      <div className="queue-note">{q.king ? <Crown size={17}/> : <ListOrdered size={16}/>}<span>
+        {q.king ? <>
+          {active && <strong>König des Tisches · </strong>}{formats[q.format]}
+          {active && ' · ' + played + ' gespielt'}
+          {defending && <> · <span style={{overflowWrap:'anywhere'}}>{defender.ids.map(id=>displayName(players.get(id)!)).join(' & ')} {defender.ids.length===1 ? 'bleibt' : 'bleiben'} am Tisch</span></>}
+        </> : active ? played + ' gespielt · ' + matches.length + ' von ' + q.window + ' in der Warteschlange' : 'Vorschau · ' + q.window + (q.window===1 ? ' Spiel' : ' Spiele')}
         {q.limit>0 && ' · Turnier ' + total + '/' + q.limit}
         {end && q.running && ' · bis ' + end.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
         {round && !q.running && time!==null && time>0 && ' · noch ' + Math.ceil(time/60000) + ' Min.'}

@@ -2,6 +2,8 @@ import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { createRoot } from 'react-dom/client'
 import { ChartNoAxesColumn, CheckCircle2, Plus, Settings, ShieldCheck, ShieldOff, Trophy, Users, WifiOff } from 'lucide-react'
 import { AppearanceProvider } from './appearance'
+import { LayoutProvider } from './LayoutPicker'
+import { GoalFeed } from './goalFeed'
 import { HeaderOptions } from './HeaderOptions'
 import { AccountButton, AdminMode } from './account'
 import { TournamentWelcome } from './TournamentWelcome'
@@ -14,14 +16,16 @@ import { Dashboard, Tournaments } from './tournament'
 import { TurnCalls } from './notifications'
 import { Dismissible } from './Dismissible'
 import { ScoreEditor } from './ScoreEditor'
+import { DrawEditor } from './rounds'
 import { ReactionProvider } from './ReactionsPanel'
 import { realTournaments } from './seed'
-import type { Branding, State, ScoreChange, Session } from './types'
+import type { Branding, State, ScoreChange, Session, Tournament } from './types'
 import './style.css'
 import './update.css'
 import './delegation.css'
 import './appearance.css'
 import './matchday.css'
+import './layouts.css'
 
 async function getSession():Promise<{session:Session,version:number,appVersion?:string,branding:Branding}> {
   const result = await fetch('/api/session',{signal:AbortSignal.timeout(10000)})
@@ -192,7 +196,20 @@ function App() {
       const result = await fetch('/api/'+resource,{method:resource === 'score' ? 'PATCH' : resource === 'state' ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
         signal:AbortSignal.timeout(resource === 'score' ? 15000 : 60000)})
       if (result.status === 409 && ['state','score','round','tournament/delete'].includes(resource)) {
-        setData(await getData())
+        const latest = await getData()
+        setData(latest)
+        // The global version also changes when another tournament receives a result.
+        // These editors rebuild their payload from the current context on each submit.
+        // Keep the draft only if its roster and source tournament are unchanged.
+        if (resource==='state' && isValidElement<{t?:Tournament}>(modal) &&
+          (modal.type===Enrollment || modal.type===DrawEditor) &&
+          JSON.stringify(latest.players)===JSON.stringify(data.players)) {
+          const target = modal.props.t
+          if (!target || JSON.stringify(latest.tournaments.find(cup=>cup.id===target.id))===JSON.stringify(target)) {
+            setError('Andere Daten wurden zwischenzeitlich geändert. Dein Entwurf ist erhalten. Bitte prüfe ihn und speichere erneut.')
+            return false
+          }
+        }
         close()
         if (resource === 'score') setToast((await result.json()).error || 'Ergebnis nicht gespeichert. Prüfe den aktuellen Spielplan.')
         else if (resource === 'tournament/delete') setToast((await result.json()).error || 'Bitte prüfe die aktuelle Turnierliste.')
@@ -263,6 +280,7 @@ function App() {
         <HeaderOptions key={hash}/>
       </div>
     </div></header>
+    <GoalFeed t={t}>
     <ReactionProvider scope={onScreen || page==='ranglisten' || page==='spieler' ? null : t ? t.id : ''}>
     <main className={onScreen ? 'tv-main' : session.admin && session.playerId ? 'wrap admin-active' : 'wrap'}>
       {!t && session.playerId && !offline && <TurnCalls playerId={session.playerId}/>}
@@ -275,6 +293,7 @@ function App() {
     </main>
     {modal}
     </ReactionProvider>
+    </GoalFeed>
     {elo && !onScreen && !modal && (!notice || notice==='Ergebnis gespeichert') && !elo.dismissed
       ? <EloToast key={elo.version} elo={elo} saved={!!notice} onDismiss={()=>{elo.dismiss(); setToast('')}}/>
       : notice && <Dismissible key={notice} className="toast" role="status" label="Benachrichtigung schließen" onDismiss={()=>setToast('')}>
@@ -287,4 +306,4 @@ function App() {
   </AppContext.Provider>
 }
 
-createRoot(document.getElementById('root')!).render(<AppearanceProvider><App/></AppearanceProvider>)
+createRoot(document.getElementById('root')!).render(<AppearanceProvider><LayoutProvider><App/></LayoutProvider></AppearanceProvider>)

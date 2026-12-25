@@ -15,6 +15,7 @@ export type Match = {
   playedAt?: number
 }
 export type ScoreChange = {
+  liveRevision?: number
   tournamentId: string
   match: Match
   score: Match['score']
@@ -58,6 +59,8 @@ export type Session = {
   requests: {id:string,playerId:string,note:string}[]
 }
 export type QueueSettings = {
+  king?: boolean
+  challenge?: boolean
   mode: 'manual' | 'rolling'
   strategy: 'throughput' | 'balanced'
   format: DrawMode
@@ -72,6 +75,8 @@ export type QueueSettings = {
   limit: number
 }
 export type Round = {
+  king?: boolean
+  challenge?: boolean
   id: string
   date: string
   ended?: 'admin' | 'time' | 'limit' | 'next' | 'tournament'
@@ -89,6 +94,7 @@ export type Classic = {
   groups?: string[][][]
 }
 export type Tournament = {
+  invitation?: {id:string, from:string, to:string}
   id: string
   name: string
   date: string

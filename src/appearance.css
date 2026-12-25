@@ -142,6 +142,7 @@
 :root:not([data-palette=classic]) .turn-call {color:var(--screen)}
 :root:not([data-palette=classic]) .turn-call:hover {background:color-mix(in srgb,var(--lime) 76%,white)}
 .header-options {position:relative;flex:none}
+.header-options .option-name {display:none}
 .top .header-options .icon-btn {width:40px;height:40px;color:var(--muted)}
 .top .header-options .icon-btn svg {width:22px;stroke-width:2.5}
 .top .header-options .icon-btn:is(:hover,[aria-expanded=true]) {background:var(--subtle);color:var(--ink)}

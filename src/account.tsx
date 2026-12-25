@@ -4,6 +4,7 @@ import { AccessUrl, AddressPicker, shareAddresses } from './AccessUrl'
 import type { Player, Tournament } from './types'
 import { Actions, Avatar, Confirm, Dialog, Person, Select, useApp } from './ui'
 import { displayName, isOpen } from './policy'
+import { demoId } from './seed'
 import { PlayerEditor } from './players'
 
 export function AccountButton({tournament}:{tournament?:Tournament}) {
@@ -58,18 +59,23 @@ export function Access({t,player}:{t?:Tournament,player?:Player}) {
   const {data,players,action,show,session,busy} = useApp()
   const [id,setId] = useState(player?.id || '')
   const [note,setNote] = useState('')
-  const [selected,setSelected] = useState(t?.id || data.tournaments.find(isOpen)?.id || '')
-  const tournament = data.tournaments.find(item=>item.id===selected)
+  const [selected,setSelected] = useState('')
+  const current = t && isOpen(t) ? t : undefined
+  const available = data.tournaments.filter(isOpen).sort((a,b)=>Number(a.id===demoId)-Number(b.id===demoId))
+  const tournament = current ?? available.find(item=>item.id===selected) ?? available[0]
   if (session.pending) return <Dialog title="Anfrage gesendet" hint={'Die Turnierleitung prüft deine Anfrage für „' + (players.get(session.pending)?.name || 'Spieler') + '“. Nach der Freigabe wirst du in diesem Browser automatisch angemeldet.'}>
     <Actions label="Schließen"><button className="btn outline" disabled={busy} onClick={() => action('auth/cancel',{},'Anfrage zurückgezogen')}>Anfrage zurückziehen</button></Actions>
   </Dialog>
   return <Dialog title={player ? 'Profil beanspruchen' : 'Mein Profil'}>
     {!player && <>
       <h3>Neu mitspielen</h3>
-      {!t && data.tournaments.some(isOpen) && <Select label="Turnier auswählen" value={selected} onChange={setSelected}>
-        {data.tournaments.filter(isOpen).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select>}
-      {tournament && isOpen(tournament) ? <>
+      {!current && tournament && <>
+        {t && <p className="hint">Für „{t.name}“ ist die Anmeldung geschlossen. Wähle ein anderes Turnier.</p>}
+        <Select label="Turnier auswählen" value={tournament.id} onChange={setSelected}>
+          {available.map(item=><option key={item.id} value={item.id}>{item.name}{item.id===demoId && ' (Beispiel)'}</option>)}
+        </Select>
+      </>}
+      {tournament ? <>
         <p className="hint">Lege dein Profil an und nimm an „{tournament.name}“ teil.</p>
         <button className="btn primary" onClick={() => show(<PlayerEditor register={tournament}/>)}>Registrieren</button>
       </> : <p className="hint">Die Anmeldung ist geschlossen. Die Turnierleitung kann dich hinzufügen.</p>}

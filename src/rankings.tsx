@@ -120,7 +120,7 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
           <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamt-Elo'}
         </button>}
       </div>
-      {rows.length ? <RankingTable rows={rows} expanded method={method} tournamentId={selected?.id} changes={motion?.changes}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
+      {rows.length ? <RankingTable rows={rows} expanded method={method} tournamentId={selected?.id} changes={motion?.changes} filter={{mode,year,until}}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}
       <div className="rank-foot"><Info size={16}/>Sp. = Spiele · S = Siege · N = Niederlagen · Diff. = Tordifferenz</div>
     </div>
     <div className="ranking-note">

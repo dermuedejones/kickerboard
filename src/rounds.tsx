@@ -8,21 +8,17 @@ import type { DrawMode, Match, Player, Tournament, Round } from './types'
 
 import { outstanding, roundsBeforeStart, scheduleRound, status } from './schedule'
 import { formats, minimum, strategies } from './planning'
-import type { Session } from './types'
+import { canScore, ownOpenGame } from './scoreAccess'
 import { ScoreEditor, ScoreSide } from './ScoreEditor'
 import { TurnCall } from './notifications'
+import { useLayout } from './LayoutPicker'
+import { FixtureList } from './FixtureList'
+import { useLiveMatch } from './goalFeed'
 import './drawEditor.css'
 
 export { ScoreEditor }
 
-export function ownOpenGame(m:Match,s:Session) {
-  return outstanding(m) && !!s.playerId && (m.a.includes(s.playerId) || m.b.includes(s.playerId))
-}
-export function canScore(t:Tournament,m:Match,s:Session) {
-  if (s.admin) return !!m.score || !!m.scoreRemoved || (!t.finished && status(t,m)==='pending')
-  if(t.classic && t.rounds.length>1 && !t.rounds.at(-1)?.matches.some(x=>x.id===m.id)) return false
-  return !t.finished && status(t,m)==='pending' && ownOpenGame(m,s)
-}
+export { canScore, ownOpenGame }
 function Team({ids, compact = false}: {ids:string[], compact?:boolean}) {
   return <span className="team">{ids.map(id => <Person key={id} id={id} compact={compact} size={ids.length === 2 ? 35 : 40}/>)}</span>
 }
@@ -32,6 +28,7 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
 }) {
   const {show,session} = useApp()
   const editable = canScore(t,m,session)
+  const live = useLiveMatch(m)
   const state = status(t,m)
   const icon = m.a.length !== m.b.length ? <UserRoundPlus/> : m.a.length === 1 ? <User/> : <Users/>
   const type = m.a.length !== m.b.length ? 'mixed' : m.a.length === 1 ? 'single' : 'double'
@@ -43,19 +40,19 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
     {turn ? null : m.score ? <span className="scored">{playedIcon}{editable ? 'Bearbeiten' : 'Gespielt'}</span> :
       state==='removed' ? <span className="game-state removed">Ergebnis entfernt</span> :
       state==='cancelled' ? <span className="game-state cancelled"><CircleX size={14}/>Abgesagt</span> :
-      <span className="pending"><i/>{state === 'postponed' ? 'Verschoben' : state === 'skipped' ? 'Übersprungen' : 'Offen'}</span>}
+      <span className={'pending'+(live?' in-progress':'')}><i/>{live ? 'Live' : state === 'postponed' ? 'Verschoben' : state === 'skipped' ? 'Übersprungen' : 'Offen'}</span>}
     {reaction}
   </div>
   const body = turn ? <div className="turn-sides">
     <ScoreSide ids={m.a} opponents={m.b}/>
-    <span>VS</span>
+    <span className={live?'live-digits':''}>{live?live.score.join(' : '):'VS'}</span>
     <ScoreSide ids={m.b} opponents={m.a}/>
   </div> : <div className="match-sides">
     <Team ids={m.a} compact/>
-    <span className="score">
-      <b className={m.score?.[0] === 5 ? 'won' : ''}>{m.score?.[0] ?? '–'}</b>
+    <span className={'score'+(live?' live-digits':'')}>
+      <b className={m.score?.[0] === 5 ? 'won' : ''}>{live?.score[0] ?? m.score?.[0] ?? '–'}</b>
       <span>:</span>
-      <b className={m.score?.[1] === 5 ? 'won' : ''}>{m.score?.[1] ?? '–'}</b>
+      <b className={m.score?.[1] === 5 ? 'won' : ''}>{live?.score[1] ?? m.score?.[1] ?? '–'}</b>
     </span>
     <Team ids={m.b} compact/>
   </div>
@@ -68,7 +65,7 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
     </div>}
     {tag}{body}{compact && reaction}
     {editable && <button className="score-access" aria-label={'Spiel ' + (index + 1) + (m.score ? ' – Ergebnis bearbeiten' : ' – Ergebnis eintragen')} onClick={edit}>
-      {!m.score && <span className="enter-score"><Pencil size={16}/> Ergebnis eintragen</span>}
+      {!m.score && <span className="enter-score"><Pencil size={16}/> {live?'Live zählen':'Ergebnis eintragen'}</span>}
     </button>}
   </article>
 }
@@ -80,6 +77,8 @@ export function MatchList({t,round,matches,turn}:{
 }) {
   const {session} = useApp()
   const [collapsed,setCollapsed] = useState(false)
+  const layout = useLayout()
+  if (layout!=='standard') return <FixtureList {...{t,round,matches,turn,layout}}/>
   const personal = !t.finished && !!session.playerId && t.players.includes(session.playerId)
   const numbers = new Map(round.matches.map((m,i)=>[m.id,i]))
   const card = (m:Match) => <MatchCard key={m.id} t={t} match={m} index={numbers.get(m.id)!}
