@@ -84,11 +84,14 @@ test('Header options fit small screens and support touch, keyboard and focus ret
   await closed()
   for (const width of [320, 360, 390, 590, 768, 821, 1024, 1440]) {
     await page.setViewportSize({width, height:800})
+    // The media query switches between two React layouts after a resize.
+    // Compare closed and open menu heights within the same layout.
+    await page.locator(width <= 820 ? 'header .tournament-nav' : 'main > .cup-head').waitFor()
     const height = (await page.locator('header').boundingBox()).height
     await trigger.tap()
     await options.waitFor()
     assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
-    assert.equal((await page.locator('header').boundingBox()).height, height)
+    assert.equal((await page.locator('header').boundingBox()).height, height, 'Opening the menu changed header height at ' + width)
     assert.ok(height <= 116, 'Header wrapped at ' + width)
     assert.ok(await options.evaluate(group => {
       const box = group.getBoundingClientRect()
