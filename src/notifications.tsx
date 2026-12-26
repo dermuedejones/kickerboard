@@ -4,6 +4,7 @@ import { shortName, useApp } from './ui'
 import { Dismissible } from './Dismissible'
 import type { Match, Tournament } from './types'
 import { ScoreEditor } from './ScoreEditor'
+import { EncounterHint } from './EncounterHint'
 import { queued } from './schedule'
 import { displayName } from './policy'
 import './notifications.css'
@@ -162,7 +163,7 @@ export function TurnCall({playerId,t,match,inline=false}:{playerId:string,t:Tour
   return <Dismissible className="turn-call" label={'Spielaufruf schließen · '+t.name} onDismiss={dismiss}>
     <button className="turn-open" type="button" onClick={()=>show(<ScoreEditor t={t} match={match}/>)}>
       <BellRing size={inline?17:21}/><span><strong>Du bist dran!</strong>{!inline && <small>
-        <span>{t.name}</span> · <span>{team(match.a)} gegen {team(match.b)}</span>
+        <span>{t.name}</span> · <span>{team(match.a)} gegen {team(match.b)}</span> · <EncounterHint match={match}/>
       </small>}</span>
       <span className="turn-link">Zum Ergebnis<ChevronRight size={17}/></span>
     </button>

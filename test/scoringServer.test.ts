@@ -3,6 +3,8 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import test, { type TestContext } from 'node:test'
 import { createServer } from '../server.ts'
+import { scoringFor } from '../src/elo.ts'
+import { encounterDefaults } from '../src/encounters.ts'
 import type { State, TournamentScoring } from '../src/types.ts'
 
 const original = { k: 15, single: 90, mixed: 120, double: 60, iterations: 500 }
@@ -95,6 +97,63 @@ test('imports keep explicit tournament scoring and reject invalid modes or Elo p
       .map(change => ({ mode: 'points', elo: { ...original, ...change } })),
   ]) {
     const tournaments = [{ ...state.tournaments[0], scoring }, state.tournaments[1]]
+    await put({ ...state, tournaments }, 400)
+  }
+  assert.deepEqual(await get(), state)
+})
+
+test('encounter settings default independently, persist across edits and stay out of legacy Elo', async t => {
+  const { get, put, request } = await setup(t)
+  let state = fixture(await get())
+  state.settings = { ...original, rankingMethod: 'encounters' }
+  state = await put(state)
+  assert.equal(scoringFor(state.settings).method, 'encounters')
+  assert.deepEqual(scoringFor(state.settings).encounters, encounterDefaults)
+  assert.equal(scoringFor(state.settings, state.tournaments[0]).method, 'elo')
+  assert.deepEqual(state.tournaments[1].scoring, own)
+
+  const global = { ...encounterDefaults, iterations: 10000, start: 130.5, bonus: 0, single: [100, 8.5, 6, 2, 0] }
+  state.settings = { ...state.settings, encounters: global }
+  state.tournaments[1].scoring = { ...own, mode: 'encounters' }
+  state = await put(state)
+  assert.deepEqual(state.tournaments[0].scoring, { mode: 'elo', elo: original })
+  assert.deepEqual(scoringFor(state.settings, state.tournaments[1]).encounters, encounterDefaults)
+
+  const local = { ...encounterDefaults, iterations: 1, start: 0, bonus: 5.25, double: [12, 9.5, 6, 4, 1] }
+  const scoring: TournamentScoring = { ...own, mode: 'encounters', encounters: local }
+  state.tournaments[1].scoring = scoring
+  await put(state)
+  state = await get()
+  assert.deepEqual(state.settings, { ...original, rankingMethod: 'encounters', encounters: global })
+  assert.deepEqual(state.tournaments[1].scoring, scoring)
+
+  // An unrelated save from a client that omits tournament scoring must not drop the local rates.
+  delete state.tournaments[1].scoring
+  state.settings.rankingMethod = 'elo'
+  await put(state)
+  const match = state.tournaments[0].rounds[0].matches[0]
+  await request('score', 'PATCH', { tournamentId: 'legacy', match, score: [3, 5] })
+  const saved = await get()
+  assert.deepEqual(saved.settings, { ...original, rankingMethod: 'elo', encounters: global })
+  assert.deepEqual(saved.tournaments[1].scoring, scoring)
+})
+
+test('malformed encounter settings cannot overwrite global or tournament data, even in inactive modes', async t => {
+  const { get, put } = await setup(t)
+  const state = await put(fixture(await get()))
+  for (const rankingMethod of ['points', 'unknown', null]) {
+    await put({ ...state, settings: { ...original, rankingMethod } }, 400)
+  }
+  for (const encounters of [
+    null, {}, ...[
+      { iterations: 0 }, { iterations: 10001 }, { iterations: 5.5 },
+      { start: -1 }, { bonus: 1000001 }, { bonus: '10' },
+      { single: [10, 9, 8, 4] }, { single: [10, 9, 8, 4, -1] },
+      { double: [101, 9, 8, 4, 2] }, { double: [10, 9, 8, null, 2] },
+    ].map(fields => ({ ...encounterDefaults, ...fields })),
+  ]) {
+    await put({ ...state, settings: { ...original, encounters } }, 400)
+    const tournaments = [state.tournaments[0], { ...state.tournaments[1], scoring: { ...own, encounters } }]
     await put({ ...state, tournaments }, 400)
   }
   assert.deepEqual(await get(), state)

@@ -10,6 +10,7 @@ import { outstanding, roundsBeforeStart, scheduleRound, status } from './schedul
 import { formats, minimum, strategies } from './planning'
 import { canScore, ownOpenGame } from './scoreAccess'
 import { ScoreEditor, ScoreSide } from './ScoreEditor'
+import { EncounterHint, EncounterStack } from './EncounterHint'
 import { TurnCall } from './notifications'
 import { useLayout } from './LayoutPicker'
 import { FixtureList } from './FixtureList'
@@ -45,15 +46,19 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
   </div>
   const body = turn ? <div className="turn-sides">
     <ScoreSide ids={m.a} opponents={m.b}/>
-    <span className={live?'live-digits':''}>{live?live.score.join(' : '):'VS'}</span>
+    <EncounterStack match={m}>
+      <span className={live?'live-digits':''}>{live?live.score.join(' : '):'VS'}</span>
+    </EncounterStack>
     <ScoreSide ids={m.b} opponents={m.a}/>
   </div> : <div className="match-sides">
     <Team ids={m.a} compact/>
-    <span className={'score'+(live?' live-digits':'')}>
-      <b className={m.score?.[0] === 5 ? 'won' : ''}>{live?.score[0] ?? m.score?.[0] ?? '–'}</b>
-      <span>:</span>
-      <b className={m.score?.[1] === 5 ? 'won' : ''}>{live?.score[1] ?? m.score?.[1] ?? '–'}</b>
-    </span>
+    <EncounterStack match={m}>
+      <span className={'score'+(live?' live-digits':'')}>
+        <b className={m.score?.[0] === 5 ? 'won' : ''}>{live?.score[0] ?? m.score?.[0] ?? '–'}</b>
+        <span>:</span>
+        <b className={m.score?.[1] === 5 ? 'won' : ''}>{live?.score[1] ?? m.score?.[1] ?? '–'}</b>
+      </span>
+    </EncounterStack>
     <Team ids={m.b} compact/>
   </div>
   const classes = ['panel match-card',outstanding(m) ? 'open-match' : m.skipped ? 'closed-match' : 'played-match']
@@ -311,6 +316,7 @@ export function DrawEditor({t, current, newPlayers = [], back, onDone}: DrawProp
       <div className="draw-list">
         {matches.map((m,i) => <div className="pair" key={m.id}>
           <div className="pair-head">Spiel {i+1} · {modeName(m)}
+            {status(t,m)==='pending' && <EncounterHint match={m} tournamentId={t.id}/>}
             {status(t,m) !== 'pending' ? <strong>{m.score ? m.score.join(' : ') + ' · Gespielt' : m.scoreRemoved ? 'Ergebnis entfernt' : m.cancelled ? 'Abgesagt' : m.skipped ? 'Übersprungen' : 'Verschoben'}</strong> :
               <button type="button" className="icon-btn" aria-label={'Spiel ' + (i+1) + ' entfernen'} onClick={() => adjust(matches.filter(x => x !== m))}><Trash2 size={15}/></button>}
           </div>

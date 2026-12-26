@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Camera, ChartNoAxesColumn, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, Trophy, UserPlus } from 'lucide-react'
 import { Actions, Avatar, Confirm, Dialog, Empty, games, linkTo, replace, Selector, uid, useApp } from './ui'
 import { demoId, realTournaments, today } from './seed'
-import { rankings, scoringName } from './elo'
-import { ScoringFields, validElo } from './Scoring'
+import { rankings, scoringFor, scoringName, scoringText } from './elo'
+import { ScoringFields, eloOnly, validScoring } from './Scoring'
 import { ClassicChoice } from './ClassicSetup'
 import type { Classic, Player, Tournament, TournamentScoring } from './types'
 import { displayName, nameTaken, normalized } from './policy'
@@ -123,7 +123,14 @@ export function Players() {
   const {data, show, session} = useApp()
   const [query, setQuery] = useState('')
   const grants = new Map(session.adminAccess?.map(access=>[access.playerId,access]))
-  const rows = useMemo(() => new Map(rankings(realTournaments(data.tournaments).flatMap(games), data.settings).map(row => [row.id, row])),[data])
+  const {method, encounters} = scoringFor(data.settings)
+  const rows = useMemo(() => new Map(rankings(realTournaments(data.tournaments).flatMap(games), data.settings,'all',[],method,data.players,encounters).map(row => [row.id, row])),[data,method,encounters])
+  const record = (id:string) => {
+    const row = rows.get(id)
+    if (method === 'encounters') return (row?.played ?? 0) + (row?.played === 1 ? ' Begegnung' : ' Begegnungen') +
+      ' · ' + (row ? scoringText(row,method) : encounters.start.toLocaleString('de-DE')) + ' Pkt.'
+    return (row?.played ?? 0)+' Spiele · '+(row?.rating ?? 1000)+' Elo'
+  }
   const list = [...data.players].sort((a,b) => a.name.localeCompare(b.name, 'de')).filter(p => (p.name + ' ' + displayName(p)).toLowerCase().includes(query.trim().toLowerCase()))
   return <>
     <div className="page-title"><h1>Spieler</h1>{session.admin && <button className="btn primary" onClick={() => show(<PlayerEditor/>)}><UserPlus size={18}/>Spieler anlegen</button>}</div>
@@ -133,7 +140,7 @@ export function Players() {
       {list.map(p => <div key={p.id} className="panel player-card">
         <button className="player-tile" disabled={!session.admin && !!session.playerId && session.playerId !== p.id} onClick={() => show(session.admin || session.playerId === p.id ? <PlayerEditor player={p}/> : <Access player={p}/>)}>
           <span className="profile"><Avatar player={p} size={52}/>{!p.image && <Camera size={17}/>}</span>
-          <span><strong id={'player-name-' + p.id}>{displayName(p)}</strong>{p.nickname && <small>{p.name}</small>}<small>{rows.get(p.id)?.played || 0} Spiele · {rows.get(p.id)?.rating ?? 1000} Elo</small>
+          <span><strong id={'player-name-' + p.id}>{displayName(p)}</strong>{p.nickname && <small>{p.name}</small>}<small>{record(p.id)}</small>
             {grants.has(p.id) && <small className="admin-badge"><ShieldCheck size={13}/>{grants.get(p.id)?.active?'Admin':'Admin-Link offen'}</small>}
           </span>{(session.admin || session.playerId === p.id) && <Pencil size={16}/>}
         </button>
@@ -156,7 +163,7 @@ export function Enrollment({t}: {t?:Tournament}) {
   const [loading,setLoading] = useState(false)
   const [registration,setRegistration] = useState(false)
   const [queue,setQueue] = useState(queueDefaults)
-  const [scoring,setScoring] = useState<TournamentScoring>(()=>({ mode:'elo', elo:{...data.settings} }))
+  const [scoring,setScoring] = useState<TournamentScoring>(()=>({ mode:'elo', elo:eloOnly(data.settings) }))
   const [classic,setClassic] = useState<Classic>()
   const [kind, setKind] = useState<Tournament['kind']>('day')
   const [query, setQuery] = useState('')
@@ -201,8 +208,8 @@ export function Enrollment({t}: {t?:Tournament}) {
       {!classic && <details className="fold"><summary><ChevronRight size={16}/>Spielplanung · {queue.king ? 'König des Tisches' : queue.challenge ? 'Herausforderungen' : queue.mode==='rolling' ? 'Warteschlange' : 'Manuelle Runden'}</summary>
         <QueueFields q={queue} update={setQueue}/>
       </details>}
-      <details className="fold"><summary><ChevronRight size={16}/>Turnierwertung · {scoringName(scoring.mode)}{!validElo(scoring.elo) && ' · Eingabe prüfen'}</summary>
-        <p className="hint small">Gilt nur für dieses Turnier. Die Elo-Parameter werden einmalig aus den aktuellen Einstellungen übernommen. Die ewige Rangliste nutzt immer Gesamt-Elo.</p>
+      <details className="fold"><summary><ChevronRight size={16}/>Turnierwertung · {scoringName(scoring.mode)}{!validScoring(scoring) && ' · Eingabe prüfen'}</summary>
+        <p className="hint small">Gilt nur für dieses Turnier. Die ewige Rangliste hat eine eigene Wertung.</p>
         <ScoringFields value={scoring} update={setScoring} classic={!!classic} initialElo={data.settings}/>
       </details>
       <details className="fold"><summary><ChevronRight size={16}/>Beschreibung & Turnierbild</summary>
@@ -230,7 +237,7 @@ export function Enrollment({t}: {t?:Tournament}) {
       </label>)}
       {!entered && !visible.length && <p className="hint">Gib einen Namen ein und klicke auf „Neu“.</p>}
     </div>
-    <Actions><button className="btn primary" disabled={busy || loading || (!classic && !validQueue(queue)) || (t ? !selected.length : !validElo(scoring.elo) || (!registration && selected.length < 2) || !name.trim() || !date || date.length !== 10)} onClick={next}>
+    <Actions><button className="btn primary" disabled={busy || loading || (!classic && !validQueue(queue)) || (t ? !selected.length : !validScoring(scoring) || (!registration && selected.length < 2) || !name.trim() || !date || date.length !== 10)} onClick={next}>
       {t ? 'Hinzufügen' : wait ? 'Turnier erstellen' : 'Zur Auslosung'}<ChevronRight size={17}/>
     </button></Actions>
   </Dialog>

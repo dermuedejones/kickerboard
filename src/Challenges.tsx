@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Swords, X } from 'lucide-react'
 import { displayName } from './policy'
+import { EncounterHint } from './EncounterHint'
 import { EndRound, MatchList } from './rounds'
 import { outstanding } from './schedule'
 import { Person, Select, useApp } from './ui'
@@ -35,7 +36,14 @@ export function Challenges({t,turn}:{t:Tournament,turn?:Match}) {
       <div className="duel-cap"><Swords size={19}/>Einzel · 5 Tore</div>
       {offer ? <>
         <h3>{invited?'Du wurdest herausgefordert!':player===offer.from?'Einladung gesendet':'Zusage ausstehend'}</h3>
-        <div className="duel-pair"><Person id={offer.from}/><b>VS</b><Person id={offer.to}/></div>
+        <div className="duel-pair">
+          <Person id={offer.from}/>
+          <span className="encounter-stack">
+            <b>VS</b>
+            <EncounterHint tournamentId={t.id} match={{id:offer.id,a:[offer.from],b:[offer.to],score:null}}/>
+          </span>
+          <Person id={offer.to}/>
+        </div>
         {invited && <p>Mit deiner Zusage startet eine gewertete Partie. Nur das bestätigte Ergebnis zählt für die Tabelle.</p>}
         {(player===offer.from || invited || session.admin) && <div className="duel-actions">
           <button type="button" className="btn outline" disabled={busy} onClick={()=>send('cancel')}>

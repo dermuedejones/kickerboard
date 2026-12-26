@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Radio, ShieldCheck, Trash2, Trophy } from 'lucide-react'
 import { useGoalControl } from './goalFeed'
 import { LiveCounter } from './LiveCounter'
+import { EncounterStack } from './EncounterHint'
 import { stageName } from './classic'
 import { displayName, normalized } from './policy'
 import { needsLateEntry, status } from './schedule'
@@ -91,7 +92,9 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
       {t.finished && <p className="hint small">Das Turnier ist beendet. Eine Korrektur aktualisiert die Abschlusswertung.</p>}
       <div className="score-preview">
         <ScoreSide ids={match.a} opponents={match.b}/>
-        <output aria-live="polite" aria-atomic="true" aria-label="Ergebnis"><Scoreline score={score}/></output>
+        <EncounterStack match={match}>
+          <output aria-live="polite" aria-atomic="true" aria-label="Ergebnis"><Scoreline score={score}/></output>
+        </EncounterStack>
         <ScoreSide ids={match.b} opponents={match.a}/>
       </div>
       {sides.map((ids,i) => <fieldset key={i} disabled={busy}>

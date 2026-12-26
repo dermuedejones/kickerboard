@@ -83,13 +83,17 @@ export function PlayerStats({ player:{id}, tournamentId, filter=noFilter }: {
   const teammate = partner && players.get(partner.id)
   const won = recent.at(-1)?.won
   const formats = [['Einzel', stats.single], ['Doppel', stats.double]] as const
+  // The profile always shows actual games beneath the ranking summary.
+  const total = (key:keyof typeof stats.single) => stats.single[key]+stats.double[key]
+  const played = total('played')
+  const wins = total('wins')
   return <Dialog title="Spielerstatistik">
     <div className="player-stats">
       <div className="ps-player">
         <Avatar player={player} size={52}/>
         <div>
           <strong>{displayName(player)}</strong>
-          {row.played > 0 && <span>Platz {row.rank}</span>}
+          {row.played > 0 && <span>Platz {row.rank}{method==='encounters' && ' · '+row.played+(row.played===1?' Begegnung':' Begegnungen')}</span>}
         </div>
         <div className="ps-elo"><b>{scoringText(row,method)}</b> {scoringLabel(method)}</div>
       </div>
@@ -111,14 +115,14 @@ export function PlayerStats({ player:{id}, tournamentId, filter=noFilter }: {
         {compare && <ComparisonPanel stats={stats} player={player}/>}
         <div hidden={compare}>
         <dl className="ps-totals">
-          <div><dt>Spiele</dt><dd>{row.played}</dd></div>
-          <div><dt>Siege</dt><dd>{row.wins}</dd></div>
-          <div><dt>Niederlagen</dt><dd>{row.losses}</dd></div>
-          <div><dt>Teamtore</dt><dd>{row.goalsFor}:{row.goalsAgainst}</dd></div>
+          <div><dt>Spiele</dt><dd>{played}</dd></div>
+          <div><dt>Siege</dt><dd>{wins}</dd></div>
+          <div><dt>Niederlagen</dt><dd>{played-wins}</dd></div>
+          <div><dt>Teamtore</dt><dd>{total('goalsFor')}:{total('goalsAgainst')}</dd></div>
         </dl>
         <div className="ps-rate">
-          <div className="ps-heading">Siegquote<strong>{scoringText(row, 'winRate')}</strong></div>
-          <div aria-hidden="true"><span style={{width:row.wins / row.played * 100 + '%'}}/></div>
+          <div className="ps-heading">Siegquote<strong>{rate(wins,played)}</strong></div>
+          <div aria-hidden="true"><span style={{width:wins / played * 100 + '%'}}/></div>
         </div>
         {stats.timeline && <EloChart timeline={stats.timeline}/>}
         <div className="ps-heading">

@@ -232,5 +232,6 @@ test('A guest dashboard follows the queue, standings, new results and public cam
   assert.equal(await featured.count(),0)
   await button('Dashboard schließen').click()
   await board.waitFor({ state: 'hidden' })
+  await button('Turnierdetails').click()
   await button('Dashboard').waitFor()
 })

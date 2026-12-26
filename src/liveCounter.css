@@ -40,7 +40,7 @@
 .live-counter .score-submit {padding-top:14px}
 .live-digits {white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:790;color:var(--green)}
 .featured .live-digits {align-self:center;color:var(--lime);font:800 clamp(26px,6cqw,39px) var(--display)}
-:root .turn-sides>.live-digits {font:800 21px var(--display);color:var(--deep)}
+:root .turn-sides .live-digits {font:800 21px var(--display);color:var(--deep)}
 :root .open-match .live-digits b {color:var(--deep);background:var(--pale);border-color:var(--line);border-style:solid;font-weight:800}
 @media (max-width:440px) {
   .goal-pad {padding:15px 9px 10px}

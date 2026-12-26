@@ -52,6 +52,7 @@ test('Tournament standings follow the local method except for classic group poin
     ['points', 'Pkt.', '6'],
     ['goalDifference', 'Diff.', '+6'],
     ['winRate', 'Quote', '66,7 %'],
+    ['encounters', 'Pkt.', '133,2'],
   ]
   state.tournaments = methods.map(([mode]) => tournament(mode, mode))
   state.tournaments.push(tournament('groups', 'winRate', 1), tournament('playoffs', 'points', 2))

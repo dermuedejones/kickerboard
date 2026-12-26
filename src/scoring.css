@@ -11,10 +11,31 @@
 .scoring-methods button:hover {border-color:var(--green)}
 .scoring-methods button[aria-pressed=true] {border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--pale);color:var(--green)}
 .scoring-methods button[aria-pressed=true] small {color:var(--ink)}
+.scoring-methods button:last-child:nth-child(odd) {
+  position:relative;display:grid;grid-column:1/-1;grid-template-columns:24px minmax(0,1fr);
+  align-items:center;gap:2px 8px;padding-right:34px
+}
+.scoring-methods button:last-child:nth-child(odd) span {grid-row:1/3}
+.scoring-methods button:last-child:nth-child(odd) span svg+svg {position:absolute;right:12px}
+.segmented.global-scoring button {min-height:40px;padding-inline:8px;flex:auto;font-size:14px}
 .elo-fields h3 {margin-top:18px;font-size:15px}
 .elo-fields .settings-line {margin:9px 0}
 .elo-fields .hint {margin-bottom:2px}
 .elo-example b {white-space:nowrap;color:var(--ink)}
+.encounter-fields .settings-line {margin:8px 0}
+.encounter-fields .settings-line input[type=number] {height:42px;width:108px;padding-inline:8px}
+.encounter-fields h3 {font-size:16px;margin-top:18px}
+.encounter-fields h3+.hint {margin:5px 0 8px}
+.encounter-rates {width:100%;table-layout:fixed;border-spacing:0;border:1px solid var(--line);border-radius:11px;font-size:14px;font-variant-numeric:tabular-nums}
+.encounter-rates thead th {font-size:13px;font-weight:600;color:var(--muted);padding:9px 0;background:var(--soft)}
+.encounter-rates thead th:first-child {border-top-left-radius:10px;width:26%}
+.encounter-rates thead th:last-child {border-top-right-radius:10px}
+.encounter-rates tbody :is(th,td) {border-top:1px solid var(--line);padding:4px 5px}
+.encounter-rates label {display:flex;align-items:center;justify-content:center;gap:5px;color:var(--muted);font-size:13px}
+.encounter-rates input[type=number] {max-width:84px;padding:0 6px;height:40px;text-align:right;color:var(--ink);font-weight:550;border-radius:8px}
+.encounter-fields input:invalid {border-color:var(--admin-solid)}
+.encounter-example {background:var(--soft);border-radius:10px;padding:10px 12px;margin:12px 0 0}
+.encounter-example b {color:var(--ink)}
 .rank-scope {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 22px 18px;font-size:14px}
 .rank-scope>div {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .rank-scope>div svg {color:var(--green)}

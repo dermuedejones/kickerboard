@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Check, GitFork, Maximize, Minimize, Minus, Pencil, Plus, Scan, Trophy } from 'lucide-react'
 import { classicWinner, playoffRounds } from './classic'
 import { Side } from './ClassicTables'
+import { EncounterHint } from './EncounterHint'
 import { canScore, ownOpenGame, ScoreEditor } from './rounds'
 import { Select, useApp } from './ui'
 import { useBracketView } from './bracketView'
@@ -27,10 +28,11 @@ function Pair({t, slots, stage, index, previous, readOnly}:{
       {ids && !bye && <b>{goals ?? '–'}</b>}
     </span>
   })
-  if (readOnly || !match || !canScore(t, match, session)) return <div className="ko-pair">{sides}</div>
+  const hint = id && match && !match.score && <EncounterHint match={match} flip={match.b.includes(id)}/>
+  if (readOnly || !match || !canScore(t, match, session)) return <div className="ko-pair">{sides}{hint}</div>
   return <button type="button" className={'ko-pair'+(session.canAdmin && !ownOpenGame(match,session) ? ' admin-score' : '')} title={match.score ? 'Ergebnis bearbeiten' : 'Ergebnis eintragen'}
     onClick={() => show(<ScoreEditor match={match} t={t}/>)}>
-    {sides}<Pencil size={17} aria-hidden/>
+    {sides}{hint}<Pencil size={17} aria-hidden/>
   </button>
 }
 

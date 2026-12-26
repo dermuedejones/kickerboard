@@ -1,4 +1,4 @@
-import { rankings } from './elo.ts'
+import { rankings, scoringFor } from './elo.ts'
 import { realTournaments } from './seed.ts'
 import type { Match, RankingMode, State } from './types.ts'
 
@@ -90,10 +90,9 @@ export function playerStats(data:State, id:string, tournamentId = '', filter = n
 
   // Include other players' results in every Elo calculation, including mixed
   // opposition. Personal filters affect only the player's own side in a game.
-  const method = selected?.scoring?.mode ?? 'elo'
-  const settings = selected?.scoring?.elo ?? data.settings
+  const {method,settings,encounters} = scoringFor(data.settings,selected)
   const matches = games.map(g=>g.match)
-  const row = rankings(matches, settings, mode, [id], method).find(r=>r.id===id)!
+  const row = rankings(matches, settings, mode, [id], method, data.players, encounters).find(r=>r.id===id)!
   const timeline = method==='elo' && row.played ? {matches,settings,mode,id,checkpoints,current:row.rating} : null
   return {row,method,single,double,partner,streak,recent:history.slice(-5),comparisons,best,toughest,timeline}
 }

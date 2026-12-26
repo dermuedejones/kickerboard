@@ -3,13 +3,14 @@ import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, Chevr
 import { useArena } from './Arena'
 import { DashboardPhoto } from './DashboardPhoto'
 import { Dismissible } from './Dismissible'
+import { EncounterStack } from './EncounterHint'
 import { EloNumber, signed } from './EloMotion'
 import { useMatchBoard } from './goalFeed'
 import { useFeed } from './Camera.tsx'
 import { AppearanceButton } from './appearance'
 import { PlayoffBracket } from './PlayoffBracket'
 import { classicWinner, groupTable, stageName } from './classic'
-import { rankings, scoringLabel, scoringName, scoringText, scoringValue } from './elo'
+import { rankings, scoringFor, scoringLabel, scoringName, scoringText, scoringValue } from './elo'
 import { displayName } from './policy'
 import { latestResult, queued } from './schedule'
 import type { Match, Tournament } from './types'
@@ -218,9 +219,11 @@ function Matchup({match,number,live,paused}:{match:Match,number:number,live:bool
         <span>Spiel {number}<span> · {modeName(match)}</span></span>
       </div>
       <div className="tv-duel">{side(match.a)}
-        {hasGoals ? <strong className="tv-running" aria-live="polite">
-          <b key={'a'+board.score[0]}>{board.score[0]}</b> : <b key={'b'+board.score[1]}>{board.score[1]}</b>
-        </strong> : <b>VS</b>}
+        <EncounterStack match={match}>
+          {hasGoals ? <strong className="tv-running" aria-live="polite">
+            <b key={'a'+board.score[0]}>{board.score[0]}</b> : <b key={'b'+board.score[1]}>{board.score[1]}</b>
+          </strong> : <b>VS</b>}
+        </EncounterStack>
         {side(match.b)}
       </div>
     </div>
@@ -322,7 +325,9 @@ function Upcoming({t,queue,featured,paused}: {t:Tournament,queue:Match[],feature
       <li key={match.id} data-match={match.id} data-value={JSON.stringify([match.a,match.b])}>
         <span className="tv-position">{String(i+1).padStart(2,'0')}</span>
         <div className="tv-versus">
-          <Team ids={match.a} compact={false}/><em>vs</em><Team ids={match.b} compact={false}/>
+          <Team ids={match.a} compact={false}/>
+          <EncounterStack match={match}><em>vs</em></EncounterStack>
+          <Team ids={match.b} compact={false}/>
         </div>
       </li>)}</ol> :
       <p className="tv-empty">{t.finished ? 'Turnier beendet' : paused ? 'Die Spielplanung ist pausiert.' : featured ? 'Keine weiteren Spiele geplant' : 'Keine offenen Spiele'}</p>}
@@ -358,14 +363,13 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
   const {players,data,elo} = useApp()
   const groups = t.rounds.length === 1 ? t.classic?.groups : undefined
   const teams = !!groups && t.classic?.format !== 'single'
-  const method = t.scoring?.mode ?? 'elo'
-  const settings = t.scoring?.elo ?? data.settings
+  const {method,settings,encounters} = scoringFor(data.settings,t)
   const tables = useMemo(()=>groups
     ? groups.map((_,i)=>groupTable(t,i).map((row,j)=>({...row,rank:j+1,value:row.points,text:String(row.points)})))
-    : [rankings(matches,settings,'all',t.players,method).map(row=>({
+    : [rankings(matches,settings,'all',t.players,method,data.players,encounters).map(row=>({
         ...row,ids:[row.id],value:scoringValue(row,method),text:scoringText(row,method),
       }))],
-    [groups,t,matches,settings,method])
+    [groups,t,matches,settings,method,data.players,encounters])
   const changes = useRankChanges(tables)
   const [capacity,setCapacity] = useState(10)
   const [page,setPage] = useState(0)
@@ -410,7 +414,7 @@ function Standings({t,matches}: {t:Tournament,matches:Match[]}) {
     </div>
     <div className={'tv-table'+(groups?' tv-group-table':'')} data-method={groups ? undefined : method}>
       {hasRows ? <table>
-        <thead><tr><th>#</th><th>{teams?'Team':'Spieler'}</th><th title="Spiele">Sp.</th>
+        <thead><tr><th>#</th><th>{teams?'Team':'Spieler'}</th>{!groups && method==='encounters' ? <th title="Begegnungen">Beg.</th> : <th title="Spiele">Sp.</th>}
           {groups ? <><th>Tore</th><th title="Tordifferenz">Diff.</th><th>Pkt.</th></> :
             <><th title="Siege">S</th><th title="Niederlagen">N</th><th title={scoringName(method)}>{scoringLabel(method)}</th></>}
         </tr></thead>

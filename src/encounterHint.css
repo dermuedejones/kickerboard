@@ -1,0 +1,20 @@
+.encounter-stack {
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  align-self:center;gap:3px
+}
+.encounter-hint {
+  font:570 11px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;
+  letter-spacing:normal;color:var(--muted);white-space:nowrap;text-align:center
+}
+.featured .encounter-hint,.tv-duel .encounter-hint {color:inherit;opacity:.86}
+.turn-call .encounter-hint {color:inherit}
+.score-preview .encounter-stack output {min-height:48px}
+.ko-pair .encounter-hint {
+  position:absolute;top:50%;right:34px;transform:translateY(-50%);
+  padding:0 5px;background:var(--panel)
+}
+.tv-duel .encounter-hint {font-size:clamp(10px,1.9cqw,26px)}
+.tv-queue .encounter-hint {color:var(--tv-quiet);font-size:clamp(10px,1.6cqw,24px)}
+@container (max-width:520px) {
+  .fixture-teams .encounter-hint,.tv-queue .encounter-hint {font-size:10px}
+}

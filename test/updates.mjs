@@ -128,7 +128,7 @@ test('only the owner can check, download or install updates and track the restar
   }
   await deputy.goto(url)
   await button(deputy, 'Einstellungen').click()
-  await deputy.getByRole('heading', { name: 'Elo-Berechnung' }).waitFor()
+  await deputy.getByRole('heading', { name: 'Gesamtwertung' }).waitFor()
   assert.ok(await button(deputy, 'Nach Updates suchen').isHidden())
   assert.ok(await deputy.getByRole('region', { name: 'Kickerboard-Updates' }).isHidden())
   assert.equal(requests.filter(path => path === 'GET /api/updates').length, 5)

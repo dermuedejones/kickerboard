@@ -2,6 +2,19 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.6.0 · 26.12.2026 · Begegnungspunkte
+
+### Neue Wertung
+
+- Für ein Turnier und für die ewigen Ranglisten lassen sich Begegnungspunkte getrennt auswählen. Bisherige Einstellungen bleiben erhalten.
+- Alle Spiele derselben Paarung ergeben zusammen eine Begegnung, auch bei Seitenwechsel und vertauschten Doppelpartnern. Jeder Spieler startet mit dem Grundwert und allen Begegnungsboni. Anschließend wechseln je nach Ergebnis Punkte von den Verlierern zu den Siegern.
+- Startpunkte, Bonus, Durchläufe und die fünf Prozentsätze für Einzel und Doppel lassen sich anpassen. Eine Vorschau zeigt die Auswirkung der Einstellungen.
+
+### Begegnungen und Spielvorschau
+
+- Unter Ranglisten zeigt der neue Tab Begegnungen den Stand, die Torsumme und die einzelnen Ergebnisse. Du kannst nach Spielern suchen und nach Turnier, Zeitraum und Spielform filtern.
+- Offene Spiele zeigen die bisherige Bilanz der beiden Seiten über alle Turniere hinweg. Nach einer Korrektur oder Löschung aktualisieren sich Bilanz und Tabellen automatisch.
+
 ## v1.5.2 · 25.12.2026 · Zurück zum aktiven Turnier
 
 ### Navigation

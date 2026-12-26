@@ -1,4 +1,5 @@
-import type { Match, RankingMode, RankingRow, ScoringMode, Settings } from './types.ts'
+import { encounterDefaults, encounterRankings } from './encounters.ts'
+import type { Match, Player, RankingMode, RankingRow, ScoringMode, Settings, Tournament } from './types.ts'
 
 type Game = { a: number[], b: number[], outcome: number, k: number }
 const initialRating = 1000
@@ -7,7 +8,16 @@ const methods = {
   points: { label: 'Pkt.', name: 'Klassische Punkte' },
   winRate: { label: 'Quote', name: 'Siegquote' },
   goalDifference: { label: 'Diff.', name: 'Tordifferenz' },
+  encounters: { label: 'Pkt.', name: 'Begegnungspunkte' },
 } as const
+
+// A legacy tournament stays on Elo even if the global method later changes.
+export function scoringFor(settings: Settings, tournament?: Tournament) {
+  const local = tournament?.scoring
+  const method = tournament ? local?.mode ?? 'elo' : settings.rankingMethod ?? 'elo'
+  const encounters = (tournament ? local?.encounters : settings.encounters) ?? encounterDefaults
+  return {method, settings:local?.elo ?? settings, encounters}
+}
 
 export function scoringLabel(method: ScoringMode) {
   return methods[method].label
@@ -23,6 +33,7 @@ function difference(row: RankingRow) {
 
 export function scoringValue(row: RankingRow, method: ScoringMode): number {
   switch (method) {
+    case 'encounters':
     case 'elo': return row.rating
     case 'points': return 3 * row.wins
     case 'winRate': return row.played ? Math.round(row.wins * 1000 / row.played) / 10 : 0
@@ -31,6 +42,7 @@ export function scoringValue(row: RankingRow, method: ScoringMode): number {
 }
 
 export function scoringText(row: RankingRow, method: ScoringMode): string {
+  if (method === 'encounters') return row.rating.toLocaleString('de-DE',{maximumFractionDigits:2})
   if (!row.played && method !== 'elo') return '–'
   const value = scoringValue(row, method)
   if (method === 'winRate') return value.toLocaleString('de-DE') + ' %'
@@ -43,6 +55,7 @@ function compareRank(a: RankingRow, b: RankingRow, method: ScoringMode) {
   const wins = b.wins - a.wins
   const diff = difference(b) - difference(a)
   switch (method) {
+    case 'encounters':
     case 'elo': return b.rating - a.rating
     case 'points': return wins || diff || b.goalsFor - a.goalsFor
     // Compare the exact fractions before rounding for display.
@@ -97,7 +110,10 @@ export function rankings(
   mode: RankingMode = 'all',
   include: string[] = [],
   method: ScoringMode = 'elo',
+  roster: Player[] = [],
+  encounters = settings.encounters ?? encounterDefaults,
 ): RankingRow[] {
+  if (method === 'encounters') return encounterRankings(matches,encounters,roster,mode,include)
   const rows: RankingRow[] = []
   const players = new Map<string, number>()
   // Against a mixed team the other role has its own Elo for predictions.

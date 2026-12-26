@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.5.2** · [Direkt zurück zum aktiven Turnier](#ablauf-und-planung) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.6.0** · [Begegnungspunkte und bisherige Bilanz](#begegnungspunkte) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -89,7 +89,7 @@ Halte genug Platz für das Paket, eine vollständige Sicherung und eine möglich
 
 Der Ordner `data` enthält die Datenbank mit Spielständen, Profilen, Galerie, Gästebuch, Reaktionen und Push-Anmeldungen sowie die Datei `admin.key` für den geheimen Admin-Link. Bei automatischem HTTPS liegen die Zertifikate und privaten Schlüssel unter `data/https`. Die Cloud-Vorschau und die lokale App haben eigene Datenbanken.
 
-**Einstellungen → Datensicherung** exportiert eine kleinere JSON-Datei für Profile, Profil- und Turnierbilder, Turniere, Ergebnisse, Spielpläne, Turnierwertungen und globale Elo-Einstellungen. Galerie, Gästebuch, Reaktionen, Push-Anmeldungen, Zugangslinks, Sitzungen und Schlüssel sind davon ausgenommen. Das Einlesen ersetzt nach Bestätigung alle Spieler- und Turnierdaten. Galerie und Gästebuch bleiben bei gleicher Turnier-ID erhalten. Fehlt ein bisheriges Turnier in der eingelesenen Datei, werden seine Fotos, Einträge und Reaktionen gelöscht.
+**Einstellungen → Datensicherung** exportiert eine kleinere JSON-Datei für Profile, Profil- und Turnierbilder, Turniere, Ergebnisse, Spielpläne, Turnierwertungen und die Einstellungen der Gesamtwertung. Galerie, Gästebuch, Reaktionen, Push-Anmeldungen, Zugangslinks, Sitzungen und Schlüssel sind davon ausgenommen. Das Einlesen ersetzt nach Bestätigung alle Spieler- und Turnierdaten. Galerie und Gästebuch bleiben bei gleicher Turnier-ID erhalten. Fehlt ein bisheriges Turnier in der eingelesenen Datei, werden seine Fotos, Einträge und Reaktionen gelöscht.
 
 ## Administration und Profile
 
@@ -200,7 +200,7 @@ Unter **Weitere Optionen → Layout** wählst du die Ansicht für diesen Browser
 
 **Beispiel mit acht Spielern.** Bei zwei Vierergruppen und zwei Qualifikationsplätzen pro Gruppe gibt es zwölf Gruppenspiele. Im Halbfinale spielt der Erste aus A gegen den Zweiten aus B und der Erste aus B gegen den Zweiten aus A. Mit dem Finale sind es 15 Spiele.
 
-**Wertung und Freilose.** Ein Sieg bringt drei Punkte, eine Niederlage null. Bei Punktgleichheit zählen nacheinander Tordifferenz, erzielte Tore und die ursprüngliche Reihenfolge der Auslosung in der Gruppe. Für die Setzliste kommen erst alle Gruppenersten, dann alle Zweiten usw., jeweils in Gruppenreihenfolge. Der Baum vermeidet frühe Wiederholungen von Gruppenduellen, soweit es die Setzliste zulässt. Bei ungerader oder unvollständiger Feldgröße erhalten die höchstgesetzten Teilnehmer Freilose. Ein Freilos erzeugt kein Spiel und keine Punkte. Alle tatsächlich gespielten Partien zählen zusätzlich für die persönliche Turnierwertung und die turnierübergreifenden Elo-Ranglisten. Den Titel entscheidet das Finale.
+**Wertung und Freilose.** Ein Sieg bringt drei Punkte, eine Niederlage null. Bei Punktgleichheit zählen nacheinander Tordifferenz, erzielte Tore und die ursprüngliche Reihenfolge der Auslosung in der Gruppe. Für die Setzliste kommen erst alle Gruppenersten, dann alle Zweiten usw., jeweils in Gruppenreihenfolge. Der Baum vermeidet frühe Wiederholungen von Gruppenduellen, soweit es die Setzliste zulässt. Bei ungerader oder unvollständiger Feldgröße erhalten die höchstgesetzten Teilnehmer Freilose. Ein Freilos erzeugt kein Spiel und keine Punkte. Alle tatsächlich gespielten Partien zählen zusätzlich für die persönliche Turnierwertung und die turnierübergreifenden Ranglisten. Den Titel entscheidet das Finale.
 
 **Korrekturen.** Die Turnierleitung kann auch nach Turnierende Ergebnisse ändern. Bei früheren Phasen prüft Kickerboard, ob alle späteren Paarungen unverändert bleiben. Eine Änderung, die etwa andere Teams für das Halbfinale qualifizieren würde, wird abgelehnt. Entfernen kannst du Ergebnisse nur in der letzten gestarteten Phase. Solange eine neue Phase noch kein Ergebnis hat, kannst du sie unter **… → [Phase] zurücknehmen** entfernen. Entfernst du das Finalergebnis eines abgeschlossenen Turniers, wird das Turnier nach Bestätigung wieder geöffnet. Nach dem erneuten Eintragen kannst du es wieder beenden.
 
@@ -515,19 +515,41 @@ Prüfe bei einer API-Fehlermeldung die Projektberechtigungen für Bilder, den Mo
 | Turnierwertung | Maßstab | Bei Gleichstand |
 | --- | --- | --- |
 | Elo (Standard) | Spielstärke der Gegner und Gewichtung der Spielform | Gleicher gerundeter Wert ergibt denselben Rang |
+| Begegnungspunkte | Jede Paarung zählt einmal, der Spielstand bestimmt den Punkteübertrag | Gleiche Punkte auf zwei Nachkommastellen ergeben denselben Rang |
 | Klassische Punkte | 3 Punkte pro Sieg, 0 bei Niederlage | Tordifferenz, dann erzielte Tore |
 | Siegquote | Siege geteilt durch Spiele, vor dem Runden verglichen | Siege, dann Tordifferenz |
 | Tordifferenz | Erzielte Tore abzüglich Gegentore | Siege, dann erzielte Tore |
 
 Bleibt es nach diesen Kriterien beim Gleichstand, teilen sich die Spieler den Rang. Wer noch kein Ergebnis hat, steht am Ende der Turniertabelle.
 
-**Gesamt-Elo** gilt für die ewige Rangliste, die turnierübergreifenden Jahres-, Einzel- und Doppelwertungen sowie die Spielerprofile. Du findest es unter **Ranglisten → Alle Turniere → Gesamt-Elo** und über das Zahnrad in den **Einstellungen**. Jedes Ergebnis aus einem eigenen Turnier zählt sofort, auch wenn dort beispielsweise klassische Punkte gelten. Korrekturen und Löschungen fließen automatisch ein. Andere geöffnete Geräte prüfen den Spielstand alle zwei Sekunden. Der Beispielcup bleibt ausgenommen.
+**Gesamtwertung** gilt für die ewige Rangliste, die turnierübergreifenden Jahres-, Einzel- und Doppelwertungen sowie die Spielerprofile. Wähle als Admin unter **Ranglisten → Tabelle → Alle Turniere → Gesamtwertung** oder in den **Einstellungen** zwischen Elo und Begegnungspunkten. Jedes Ergebnis aus einem eigenen Turnier zählt sofort, auch wenn dort beispielsweise klassische Punkte gelten. Korrekturen und Löschungen fließen automatisch ein. Andere geöffnete Geräte prüfen den Spielstand alle zwei Sekunden. Der Beispielcup bleibt ausgenommen.
 
 Neue Turniere übernehmen bei der Erstellung eine Kopie der aktuellen Elo-Parameter. Jede Turnierwertung bleibt danach unabhängig. Beim Update behalten ältere Turniere ihre bisherigen Werte. Auch beim Einlesen einer älteren Sicherung gelten für die darin enthaltenen Turniere die Elo-Parameter dieser Sicherung.
 
+### Begegnungspunkte
+
+Unter **Ranglisten → Begegnungen** siehst du für jede Paarung den Stand, die Summe der Tore und die Zahl der Spiele. Tippe auf die Zeile, um die einzelnen Ergebnisse mit Datum und Turnier aufzurufen. Suche nach Namen oder Spitznamen. Die Filter für Turnier, Zeitraum und Spielform gelten auch hier. Die Übersicht steht bei jeder Wertungsart zur Verfügung.
+
+Für die Live-Tabelle zählen die Spiele des jeweiligen Turniers. Für die ewige Tabelle fasst Kickerboard die Spiele derselben Paarung über alle eigenen Turniere hinweg zusammen. Bei offenen Spielen steht diese bisherige Gesamtbilanz in der angezeigten Seitenreihenfolge. „Erstduell“ bedeutet, dass es bisher kein gewertetes Spiel dieser Paarung gibt.
+
+1. **Paarungen bilden.** A gegen B und B gegen A ergeben dieselbe Begegnung. Auch A + B gegen C + D und D + C gegen B + A gehören zusammen. Andere Partner ergeben eine neue Begegnung. Offene und abgesagte Spiele zählen erst, wenn tatsächlich ein Ergebnis vorliegt.
+2. **Tore zusammenzählen.** Die stärkere Seite erhält 5 Tore. Die andere erhält `5 × kleinere Torsumme / größere Torsumme`, abgerundet. So ergeben 5:3, 5:2 und 4:5 zusammen 14:10 und damit 5:3. Aus 27:28 wird 4:5. Bei Gleichstand gewinnt die Seite mit dem alphabetisch ersten hinterlegten Spielernamen 5:4. Spitznamen bleiben dabei unberücksichtigt.
+3. **Alle Boni vorab gutschreiben.** Jeder startet pro Durchlauf mit dem Grundwert plus dem Bonus für jede eigene Begegnung. Bei den Standardwerten ergeben drei verschiedene Paarungen 100 + 3 × 10 = 130 Punkte. Wiederholungen derselben Paarung ändern nur das Torverhältnis.
+4. **Punkte übertragen.** Jede Begegnung zählt pro Durchlauf genau einmal. Jeder Verlierer gibt den zum Ergebnis passenden Anteil seines aktuellen Punktestands ab. Die Gewinner teilen sich die Summe gleichmäßig. Bei Einzel gegen Doppel gelten die Doppelwerte. Alle Spieler behalten ihr eigenes Punktekonto. Bei nur einer Begegnung mit 5:3 im Einzel starten beide mit 110 Punkten. 4 % davon sind 4,40 Punkte. Das Ergebnis sind 114,40 und 105,60 Punkte.
+5. **Durchläufe mitteln.** Die Reihenfolge wird für jeden Durchlauf neu gemischt. Der Zufallsgenerator startet bei jeder vollständigen Neuberechnung mit demselben Startwert, damit alle Geräte dieselbe Tabelle zeigen. Erst die Anzeige rundet den Mittelwert auf bis zu zwei Nachkommastellen.
+
+Die folgenden Standardwerte lassen sich für Einzel und Doppel getrennt von 0 bis 100 % einstellen.
+
+| Ergebnis | 5:0 | 5:1 | 5:2 | 5:3 | 5:4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Einzel | 10 % | 9 % | 8 % | 4 % | 2 % |
+| Doppel und Einzel gegen Doppel | 10 % | 9 % | 8 % | 4 % | 2 % |
+
+Die Voreinstellung sind 1.000 Durchläufe, 100 Startpunkte und 10 Punkte je Begegnung. Möglich sind 1 bis 10.000 Durchläufe sowie jeweils 0 bis 1.000.000 Start- und Bonuspunkte. Bei dieser Wertung beziehen sich die Tabellenspalten für Siege, Niederlagen und Tore auf die zusammengefassten Begegnungen. Die Spielerstatistik zeigt darunter weiterhin alle einzelnen Spiele.
+
 ### Elo-Änderungen nach dem Spiel
 
-Nach einem neuen Ergebnis siehst du kurz die aktualisierten Elo-Werte der Beteiligten und ihre Veränderung mit Vorzeichen. In der Turnieransicht und im Dashboard gilt dafür das **Turnier-Elo**. Bei einer anderen Turnierwertung zeigt die Ergebnismeldung stattdessen das **Gesamt-Elo**. Die Turniertabelle behält ihre eigene Wertung. Im Beispielturnier gibt es keine Änderung am Gesamt-Elo.
+Nach einem neuen Ergebnis siehst du kurz die aktualisierten Elo-Werte der Beteiligten und ihre Veränderung mit Vorzeichen. In der Turnieransicht und im Dashboard gilt dafür das **Turnier-Elo**. Bei einer anderen Turnierwertung zeigt die Ergebnismeldung das **Gesamt-Elo**, sofern Elo für die Gesamtwertung ausgewählt ist. Die Turniertabelle behält ihre eigene Wertung. Im Beispielturnier gibt es keine Änderung am Gesamt-Elo.
 
 Die Differenz ergibt sich aus den gerundeten Werten vor und nach der Neuberechnung. Treffen mehrere Ergebnisse zwischen zwei Aktualisierungen ein, zeigt die Tabelle die gemeinsame Änderung. Beim Öffnen der Seite, beim Wechsel des Filters oder bei Korrekturen erscheint keine neue Spielmeldung. Bei reduzierter Bewegung im Betriebssystem siehst du die Werte direkt.
 
@@ -535,7 +557,7 @@ Die Differenz ergibt sich aus den gerundeten Werten vor und nach der Neuberechnu
 
 Öffne **Spieler → Statistik**, tippe in der Rangliste auf einen Namen oder wähle **Mein Profil → Meine Statistik**. Die Statistik ist für alle sichtbar. Das Profil selbst kann weiterhin nur die berechtigte Person bearbeiten.
 
-- Wähle die Gesamtbilanz oder ein einzelnes Turnier. Die Platzierung und der Wert oben richten sich nach der gewählten Wertung. Die Gesamtbilanz verwendet immer Elo und lässt das Beispielturnier aus.
+- Wähle die Gesamtbilanz oder ein einzelnes Turnier. Die Platzierung und der Wert oben richten sich nach der gewählten Wertung. Die Gesamtbilanz verwendet die gewählte Gesamtwertung und lässt das Beispielturnier aus.
 - Du siehst Spiele, Siege, Niederlagen, Teamtore, Siegquote und die aktuelle Serie. Die letzten fünf Ergebnisse stehen aus deiner Sicht von links nach rechts, das neueste rechts. Fehlt bei älteren Ergebnissen die Spielzeit, gilt die Reihenfolge nach Rundendatum und Spielplan.
 - Die Aufteilung in Einzel und Doppel richtet sich nach deiner eigenen Seite. Im Doppel zählen die Teamtore. **Häufigstes Doppel** zeigt den Partner mit den meisten gemeinsamen Spielen und eure Siege.
 - **Elo-Verlauf** zeigt bei Elo-Wertungen den Startwert und bis zu zwölf Zeitpunkte. Über die Pfeile kannst du einzelne Werte prüfen. Jeder Punkt berücksichtigt die bis dahin gewerteten Spiele mit den aktuellen Einstellungen. Korrekturen und gelöschte Spiele verändern deshalb auch den Verlauf.
@@ -574,7 +596,7 @@ npm test
 node --test test/*.mjs
 ```
 
-Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node --test test/classic.mjs test/playoffBoard.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node --test test/celebrations.mjs test/dashboardPhotos.mjs` prüfst du die Töne, die Vollbild-Effekte und die Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
+Mit `node --test test/livePlay.mjs test/king.mjs test/playerStats.mjs test/layouts.mjs` prüfst du die Live-Zählung, beide neuen Spielmodi, die Statistik und die Layouts. Mit `node test/encounterViews.mjs` prüfst du die Begegnungsübersicht, die Tabellen und die Neuberechnung auf einem zweiten Gerät. Mit `node test/tournamentScoring.mjs` und `node test/standingsBoard.mjs` prüfst du die Trennung von Turnierwertung und Gesamt-Elo auf mehreren Geräten und im Dashboard. Mit `node --test test/classic.mjs test/playoffBoard.mjs` prüfst du die Auslosung, Live-Tabellen, Freilose und den Turniersieg auf verschiedenen Bildschirmgrößen. Mit `node --test test/celebrations.mjs test/dashboardPhotos.mjs` prüfst du die Töne, die Vollbild-Effekte und die Fotohinweise im Dashboard. Die Browser-Tests verwenden separate Testdatenbanken, simulierte Kameras und simulierte OpenAI-Bildantworten. Sie prüfen Fotos, Gästebuch und Reaktionen zwischen zwei Sitzungen und die Registrierung des Service Workers mit simuliertem Push-Versand. Ist FFmpeg installiert, prüft ein zusätzlicher Test die Bildumwandlung mit einem synthetischen Testvideo. Die Tests erwarten Chromium unter `/usr/bin/chromium` oder einen Pfad in der Umgebungsvariable `CHROMIUM`. Für den zusätzlichen Test `node test/lan.mjs` brauchst du unter Linux eine aktive private IPv4-Adresse, Chromium und das NSS-Werkzeug `certutil`. Er nutzt einen temporären Zertifikatsspeicher, echtes HTTPS über die IP und einen simulierten Push-Dienst. Mit `node scripts/package.mjs` erstellst du nach dem Build ein neues Paket mit Startskripten und den Bibliotheken für Web Push und lokales HTTPS. Dafür muss das Programm `zip` verfügbar sein. Der Datenordner, lokale Schlüssel und die `.env` bleiben außerhalb des Pakets.
 
 ### Lizenz und Projektlinks
 

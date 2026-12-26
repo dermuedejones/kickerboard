@@ -4,6 +4,7 @@ import { createGallery } from './src/gallery.ts'
 import { createLiveGoals, LiveGoalError } from './src/liveGoals.ts'
 import { createReactions } from './src/reactions.ts'
 import { createTournamentStats } from './src/tournamentStats.ts'
+import { validEncounterSettings } from './src/encounters.ts'
 import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
 import { createCamera, localSource } from './src/camera.ts'
@@ -262,7 +263,10 @@ function preserveScoring(previous: State, next: State) {
   for (const t of missing) {
     const old = previousById.get(t.id)
     if (old?.scoring) t.scoring = old.scoring
-    else if (old && changed) t.scoring = { mode: 'elo', elo: { ...previous.settings } }
+    else if (old && changed) {
+      const {k,iterations,single,mixed,double} = previous.settings
+      t.scoring = { mode: 'elo', elo: {k,iterations,single,mixed,double} }
+    }
   }
 }
 
@@ -271,6 +275,10 @@ function validateState(state: State) {
   const { players, tournaments, settings } = state
   check(Array.isArray(players) && Array.isArray(tournaments))
   validateElo(settings)
+  check(settings.rankingMethod === undefined || settings.rankingMethod === 'elo' || settings.rankingMethod === 'encounters',
+    'Ungültige Gesamtwertung.')
+  check(settings.encounters === undefined || validEncounterSettings(settings.encounters),
+    'Ungültige Einstellungen für die globalen Begegnungspunkte.')
 
   const playerIds = new Set<string>()
   const tournamentIds = new Set<string>()
@@ -289,8 +297,10 @@ function validateState(state: State) {
   for (const t of tournaments) {
     addId(tournamentIds, t?.id)
     if (t.scoring !== undefined) {
-      check(t.scoring && ['elo','points','winRate','goalDifference'].includes(t.scoring.mode), 'Ungültige Turnierwertung.')
+      check(t.scoring && ['elo','points','winRate','goalDifference','encounters'].includes(t.scoring.mode), 'Ungültige Turnierwertung.')
       validateElo(t.scoring.elo)
+      check(t.scoring.encounters === undefined || validEncounterSettings(t.scoring.encounters),
+        'Ungültige Einstellungen für die Begegnungspunkte im Turnier.')
     }
     check(typeof t.name === 'string' && t.name.trim() && t.name.length <= 120
       && validDate(t.date) && ['day', 'league'].includes(t.kind)

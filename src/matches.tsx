@@ -1,4 +1,5 @@
 import { stageName } from './classic'
+import { EncounterStack } from './EncounterHint'
 import { useLiveMatch } from './goalFeed'
 import { useState } from 'react'
 import { Check, CircleX, Clock, Crown, ListOrdered, Pause, Pencil, Play, Shuffle, SkipForward, SlidersHorizontal, Square } from 'lucide-react'
@@ -58,11 +59,11 @@ export function AllGames({t}:{t:Tournament}) {
           <td><b>#{n}</b><small>{round===1 && t.classic ? groupNames.get(m.a[0]) : phase(round-1)}{!t.classic && round>1 && ' · Spiel '+local} · {prettyDate(date)}</small>
             <small>{modeName(m)}</small></td>
           <td>{m.a.map(id=><Person key={id} id={id} size={27}/>)}</td>
-          <td>{edit ? <button className={session.canAdmin && !ownOpenGame(m,session)?'result-button admin-score':'result-button'} title={m.score?'Ergebnis bearbeiten':'Ergebnis eintragen'} onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
+          <td><EncounterStack match={m}>{edit ? <button className={session.canAdmin && !ownOpenGame(m,session)?'result-button admin-score':'result-button'} title={m.score?'Ergebnis bearbeiten':'Ergebnis eintragen'} onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
             <Pencil size={14}/>{score ? score.join(' : ') : 'Eintragen'}
           </button> : session.admin && needsLateEntry(t,m) ?
             <button type="button" className="late-score" title="Ergebnis nachtragen" onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>Nachtragen</button>
-            : <strong>{score ? score.join(' : ') : '– : –'}</strong>}</td>
+            : <strong>{score ? score.join(' : ') : '– : –'}</strong>}</EncounterStack></td>
           <td>{m.b.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td><span className={'game-state ' + state}>{state === 'played' ? <Check size={14}/> : state==='removed' ? <Pencil size={14}/> : state==='postponed' ? <Pause size={13}/> : state==='skipped' ? <SkipForward size={14}/> : state==='cancelled' ? <CircleX size={14}/> : <Clock size={14}/>}
             {counting ? score?.includes(5) ? 'Bestätigung offen' : 'Live' : position ? 'Warteschlange ' + position : labels[state]}</span>

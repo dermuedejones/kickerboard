@@ -1,7 +1,7 @@
 export type DrawMode = 'auto' | 'single' | 'mixed' | 'double'
 export type RankingMode = 'all' | 'single' | 'double'
 export type Branding = { title:string, icon:string, revision:number }
-export type ScoringMode = 'elo' | 'points' | 'winRate' | 'goalDifference'
+export type ScoringMode = 'elo' | 'points' | 'winRate' | 'goalDifference' | 'encounters'
 export type Match = {
   id: string
   a: string[]
@@ -23,16 +23,27 @@ export type ScoreChange = {
   tournamentFinished?: boolean
   lateEntry?: boolean
 }
+export type EncounterSettings = {
+  iterations: number
+  start: number
+  bonus: number
+  // Percent of each loser's balance for 5:0, 5:1, 5:2, 5:3 and 5:4.
+  single: number[]
+  double: number[]
+}
 export type Settings = {
   k: number
   iterations: number
   single: number
   mixed: number
   double: number
+  rankingMethod?: 'elo' | 'encounters'
+  encounters?: EncounterSettings
 }
 export type TournamentScoring = {
   mode: ScoringMode
   elo: Settings
+  encounters?: EncounterSettings
 }
 export type RankingRow = {
   id: string

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, Pencil, Radio, UserRound } from 'lucide-react'
 import { Reaction } from './ReactionsPanel'
 import { ScoreEditor, ScoreSide } from './ScoreEditor'
+import { EncounterStack } from './EncounterHint'
 import { canScore, ownOpenGame } from './scoreAccess'
 import { TurnCall } from './notifications'
 import { queued, status } from './schedule'
@@ -48,7 +49,9 @@ function Fixture({t,m,n,now,featured,call}:{
       {sides[0]}
       {m.score ? <span className="fixture-result">
         <b data-win={m.score[0]===5}>{m.score[0]}</b> : <b data-win={m.score[1]===5}>{m.score[1]}</b>
-      </span> : live ? <span className="live-digits">{live.score.join(':')}</span> : <span className="fixture-vs">VS</span>}
+      </span> : <EncounterStack match={m}>
+        {live ? <span className="live-digits">{live.score.join(':')}</span> : <span className="fixture-vs">VS</span>}
+      </EncounterStack>}
       {sides[1]}
     </div>
     {editable && <button className="fixture-edit" type="button" aria-label={label+' – '+edit} title={edit}

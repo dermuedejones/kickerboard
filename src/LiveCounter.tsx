@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeftRight, Check, Plus, Trophy, Undo2 } from 'lucide-react'
 import { displayName } from './policy'
+import { EncounterHint } from './EncounterHint'
 import { useApp } from './ui'
 import type { ScoreChange } from './types'
 import type { Side, useGoalControl } from './goalFeed'
@@ -23,7 +24,8 @@ export function LiveCounter({feed,change,team}:{
   const label=done?'Sieg für '+names(score[0]===5?'a':'b'):score.includes(4)?(score[0]===score[1]?'Entscheidungstor':'Matchball'):'Zuerst 5 Tore'
   return <div className="live-counter">
     <div className="live-caption" role="status">
-      {done?<Trophy size={17}/>:<i/>}{offline?'Verbindung unterbrochen':label}
+      {done?<Trophy size={17}/>:<i/>}<span>{offline?'Verbindung unterbrochen':label}</span>
+      <EncounterHint match={change.match} flip={flip}/>
     </div>
     <div className="counter-pair">
       {sides.map(side=>{

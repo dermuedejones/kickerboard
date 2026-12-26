@@ -1,3 +1,4 @@
+import { eloOnly } from './Scoring'
 import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { Actions, Dialog, useApp } from './ui'
@@ -37,7 +38,7 @@ export function BackupEditor() {
       // Old backups used their own global settings for every tournament.
       // Restore those even when a tournament already exists on this server.
       const restored = tournaments.map(t => t.scoring === undefined
-        ? { ...t, scoring: { mode: 'elo' as const, elo: settings } } : t)
+        ? { ...t, scoring: { mode: 'elo' as const, elo: eloOnly(settings) } } : t)
       setName(input.name)
       setBackup({players,tournaments:restored,settings})
     } catch {
@@ -45,7 +46,7 @@ export function BackupEditor() {
     } finally { setReading(false) }
   }
   return <Dialog title="Datensicherung">
-    <p className="hint">Die JSON-Datei sichert Spieler, Profil- und Turnierbilder, Turniere, Ergebnisse, Turnierwertungen und globale Elo-Einstellungen. Für eine vollständige Sicherung mit Galerie, Gästebuch, Reaktionen und lokalen Schlüsseln stoppe den Server und kopiere den ganzen Ordner „data“. Bewahre ihn vertraulich auf.</p>
+    <p className="hint">Die JSON-Datei sichert Spieler, Profil- und Turnierbilder, Turniere, Ergebnisse, Turnierwertungen und die Einstellungen der Gesamtwertung. Für eine vollständige Sicherung mit Galerie, Gästebuch, Reaktionen und lokalen Schlüsseln stoppe den Server und kopiere den ganzen Ordner „data“. Bewahre ihn vertraulich auf.</p>
     <button className="btn primary" onClick={download}><Download size={17}/>Sicherung herunterladen</button>
     <h3>Sicherung einlesen</h3>
     <p className="hint">Damit kannst du deine Daten auf einen anderen Rechner übertragen oder einen früheren Stand wiederherstellen.</p>

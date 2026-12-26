@@ -32,7 +32,7 @@ export function useTournamentElo(data:State|null,t?:Tournament) {
   const [dismissed,setDismissed] = useState<number>()
   const local = !t?.scoring || t.scoring.mode==='elo'
   const view = useMemo(()=>{
-    if (!data || !t || (!local && t.id===demoId)) return
+    if (!data || !t || (!local && (t.id===demoId || data.settings.rankingMethod==='encounters'))) return
     const settings = local && t.scoring ? t.scoring.elo : data.settings
     const tournamentMatches = games(t)
     return {

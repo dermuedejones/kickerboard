@@ -91,7 +91,7 @@
 .tv-game-label strong {color:var(--lime);font-size:clamp(11px,min(2.1cqw,5.3cqh),36px);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
 .tv-game-label>span {font-size:clamp(12px,min(2.15cqw,5.5cqh),38px);font-weight:540;letter-spacing:-.02em}
 .tv-duel {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1.4cqw}
-.tv-duel>b {color:var(--lime);font-size:clamp(15px,min(3.2cqw,10cqh),58px);font-weight:820}
+.tv-duel .encounter-stack>b {color:var(--lime);font-size:clamp(15px,min(3.2cqw,10cqh),58px);font-weight:820}
 .tv-side {display:grid;grid-template-columns:minmax(0,1fr);gap:min(1.5cqw,4cqh)}
 .tv-portraits {display:flex;justify-content:center;--size:min(14cqw,31cqh,225px)}
 .tv-portraits .avatar {
@@ -113,7 +113,7 @@
 .tv-overlay .tv-game-label strong {font-size:.77em;white-space:nowrap}
 .tv-overlay .tv-duel,.tv-recent .tv-versus {display:flex;gap:2.3cqw;min-width:0}
 .tv-overlay .tv-duel .tv-side-name {font-size:1.05em;letter-spacing:-.02em}
-.tv-overlay .tv-duel>b {font-size:.85em}
+.tv-overlay .tv-duel .encounter-stack>b {font-size:.85em}
 .tv-overlay .tv-side {min-width:0}
 .tv-camera .tv-recent {min-height:clamp(33px,8.5cqh,122px);border-top:1px solid #ffffff26;padding-block:clamp(8px,min(2.5cqw,5cqh),32px)}
 .tv-recent .tv-scorelabel {
@@ -212,8 +212,8 @@
 
 .tv-standings {grid-area:standings;container-type:inline-size}
 .tv-table {container-type:size;flex:1;min-height:0;overflow:hidden}
-.tv-table[data-method=winRate] {--tv-score:max(65px,21%)}
-.tv-table[data-method=winRate] :is(th,td):last-child {padding-right:3cqw;white-space:nowrap}
+.tv-table:is([data-method=winRate],[data-method=encounters]) {--tv-score:max(65px,21%)}
+.tv-table:is([data-method=winRate],[data-method=encounters]) :is(th,td):last-child {padding-right:3cqw;white-space:nowrap}
 .tv-table table {display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;width:100%;border-spacing:0}
 /* Keep animated players inside the body. The headings and all rows share the same columns. */
 .tv-table thead {display:block;z-index:1;background:var(--tv-soft)}

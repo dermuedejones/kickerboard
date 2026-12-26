@@ -11,7 +11,7 @@ import type { Branding, Session, State, Tournament, Player, Match, RankingRow, S
 export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
 export const prettyDate = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
 export const kindName = (t: Tournament) => (t.classic ? 'Gruppen & Playoffs · ' : '') + (t.kind === 'day' ? 'Tagesturnier' : 'Mehrtägiges Turnier')
-export const modeName = (m: Match) => m.a.length !== m.b.length ? 'Einzel gegen Doppel' : m.a.length === 2 ? 'Doppel' : 'Einzel'
+export const modeName = (m: Pick<Match,'a'|'b'>) => m.a.length !== m.b.length ? 'Einzel gegen Doppel' : m.a.length === 2 ? 'Doppel' : 'Einzel'
 export const games = (t: Tournament) => t.rounds.flatMap(r => r.matches)
 export const number = (value: number) => value.toLocaleString('de-DE')
 export const linkTo = (t: Tournament) => '#turnier/' + t.id
@@ -109,7 +109,7 @@ export function RankingTable({rows, expanded = false, method = 'elo',tournamentI
   return <div className="table-scroll">
     <table className={expanded ? 'rankings detailed' : 'rankings'}>
       <thead><tr>
-        <th aria-label="Platz">#</th><th>Spieler</th><th title="Spiele">Sp.</th><th title="Siege">S</th><th title="Niederlagen">N</th>
+        <th aria-label="Platz">#</th><th>Spieler</th>{method==='encounters' ? <th title="Begegnungen">Beg.</th> : <th title="Spiele">Sp.</th>}<th title="Siege">S</th><th title="Niederlagen">N</th>
         {expanded && <th>Tore</th>}
         {showDiff && <th title="Tordifferenz">Diff.</th>}
         {showRate && <th title="Siegquote">Siege %</th>}

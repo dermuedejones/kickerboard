@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, Bell, CalendarDays, ChartNoAxesColumn, ChevronDown, Clock3, Coffee, Images, Pencil, Swords, Trophy, Users } from 'lucide-react'
 import { ScoreSide } from './ScoreEditor'
+import { EncounterHint } from './EncounterHint'
 import { displayName, isOpen } from './policy'
 import { demoId } from './seed'
 import { PlayerEditor } from './players'
@@ -35,7 +36,7 @@ function NextGame({t, playerId}: {t: Tournament, playerId: string}) {
     </div>
     <div className="welcome-opponents">
       <ScoreSide ids={ours} opponents={theirs}/>
-      <span>gegen</span>
+      <span className="encounter-stack">gegen<EncounterHint match={match} flip={ours===match.b}/></span>
       <ScoreSide ids={theirs} opponents={ours}/>
     </div>
   </section>
