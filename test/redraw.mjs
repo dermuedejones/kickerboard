@@ -47,7 +47,7 @@ test('Only admins can redraw the queue for a late arrival, keeping the score and
   await admin.goto(url + '/#admin/' + adminKey)
   await button(admin, 'Neues Turnier').tap()
   await field(dialog, 'Turniername').fill('Spätstarter-Cup')
-  await dialog.locator('.switch-line').tap()
+  await dialog.getByRole('switch', { name: 'Anmeldung öffnen', exact: true }).tap()
   await dialog.locator('summary').filter({ hasText: 'Spielplanung' }).tap()
   await field(dialog, 'Spielplanung').selectOption('rolling')
   await field(dialog, 'Strategie').selectOption('throughput')

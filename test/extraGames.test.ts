@@ -63,7 +63,7 @@ async function setup(t: TestContext, options: Partial<Tournament> = {}) {
   return { admin, guest: device(), member, get, put, insert, score, round, state: await put(initial) }
 }
 
-test('only admins can insert valid active teams into an open tournament with a current version', async t => {
+test('by default only admins can insert valid active teams into an open tournament with a current version', async t => {
   const { admin, guest, member, get, put, insert, state } = await setup(t, { paused: ['d'] })
   const payload = { tournamentId, version: state.version, a: ['a'], b: ['b'] }
   await guest('extra-game', 'POST', payload, 403)
@@ -80,6 +80,57 @@ test('only admins can insert valid active teams into an open tournament with a c
   }] })
   await insert(ended, 'a', 'b', 409)
   assert.deepEqual(await get(), ended)
+})
+
+test('player insertion is opt-in per tournament and can be revoked without deleting games', async t => {
+  const { admin, guest, member, get, put, insert, state } = await setup(t)
+  const player = await member('a')
+  const outsider = await member('e')
+  const request = { tournamentId, a:['a'], b:['b','c'] }
+  const cup = state.tournaments[0]
+  for (const playerExtraGames of ['true', 1, null]) {
+    await admin('state','PUT',{ ...state, tournaments:[{ ...cup, playerExtraGames }] },400)
+  }
+  assert.deepEqual(await get(),state)
+  const enabled = await put({ ...state, tournaments:[
+    { ...cup, playerExtraGames:true },
+    { ...cup, id:'other', rounds:[], classic:{format:'single',groupCount:1,qualifiers:2} },
+  ] })
+  const payload = { ...request, version:enabled.version }
+  await guest('extra-game','POST',payload,403)
+  await outsider('extra-game','POST',{ ...payload, playerId:'a' },403)
+  await player('extra-game','POST',{ ...payload, tournamentId:'other', playerExtraGames:true },403)
+  await player('extra-game','POST',{ ...payload, version:state.version },409)
+  assert.deepEqual(await get(),enabled)
+  const saved: State = await player('extra-game','POST',payload)
+  assert.deepEqual(order(saved),[saved.tournaments[0].extraGames![0].id,'first','second'])
+  assert.deepEqual(saved.tournaments[0].rounds,cup.rounds)
+  saved.tournaments[0].playerExtraGames = false
+  const disabled = await put(saved)
+  await player('extra-game','POST',{ ...request, version:disabled.version },403)
+  assert.deepEqual(await get(),disabled)
+  const adminGame = await insert(disabled,'b','c')
+  assert.deepEqual(order(adminGame).slice(1),order(saved))
+})
+
+test('a participant on break can schedule active players without receiving score or round permissions', async t => {
+  const { member, state, round } = await setup(t, { playerExtraGames:true, paused:['d'], rounds:[],
+    queue:{ ...queueDefaults, mode:'rolling', format:'single', window:2, limit:2 } })
+  const started = await round(state,'start')
+  const player = await member('d')
+  const payload = { tournamentId, version:started.version, a:['a','b'], b:['c'] }
+  await player('extra-game','POST',{ ...payload, b:['d'] },400)
+  const saved: State = await player('extra-game','POST',payload)
+  const [match] = queued(saved.tournaments[0])
+  assert.deepEqual([match.a,match.b],[payload.a,payload.b])
+  assert.deepEqual(order(saved),[match.id,...order(started)])
+  assert.deepEqual(saved.tournaments[0].queue,started.tournaments[0].queue)
+  await player('round','POST',{ tournamentId, version:saved.version, action:'end' },403)
+  const result = { tournamentId, match, score:[5,2] }
+  await player('score','PATCH',result,403)
+  const played: State = await (await member('c'))('score','PATCH',result)
+  assert.deepEqual(played.tournaments[0].rounds,started.tournaments[0].rounds)
+  assert.deepEqual(order(played),order(started))
 })
 
 test('all formats can be stacked ahead of a round without changing its IDs, teams or results', async t => {
@@ -169,6 +220,67 @@ test('postponement, resumption and closing the round apply to manual games as we
   const played: State = await admin('score','PATCH',late)
   assert.deepEqual(played.tournaments[0].extraGames![0].score, [1,5])
   assert.deepEqual(order(played), [])
+})
+
+test('admins can resume another player and restore only the games no longer postponed', async t => {
+  const { admin, guest, member, get, insert, state } = await setup(t, {playerExtraGames:true})
+  const a = await member('a'), b = await member('b')
+  const saved = await insert(state,'ab','c')
+  const pause = { tournamentId, pause:true }
+  await b('player/pause','POST',pause)
+  const paused: State = await a('player/pause','POST',pause)
+  assert.deepEqual(order(paused),['second'])
+  const resumeB = { tournamentId, playerId:'b' }
+  await guest('player/resume','POST',resumeB,403)
+  await a('player/resume','POST',resumeB,403)
+  await admin('player/resume','POST',{tournamentId, playerId:'e'},400)
+  assert.deepEqual(await get(),paused)
+  const link = await admin('auth/admin-link','POST',{playerId:'a'})
+  await a('auth/redeem-admin','POST',link)
+  await a('auth/admin-mode','POST',{enabled:false})
+  await a('player/resume','POST',resumeB,403)
+  await a('auth/admin-mode','POST',{enabled:true})
+  const partial: State = await a('player/resume','POST',resumeB)
+  assert.deepEqual(partial.tournaments[0].paused,['a'])
+  assert.deepEqual(order(partial),['second'])
+  const restored: State = await admin('player/resume','POST',{ ...resumeB, playerId:'a' })
+  assert.deepEqual(restored.tournaments[0].paused,[])
+  assert.deepEqual(order(restored),order(saved))
+})
+
+test('admin reactivation never displaces a live replacement from a one-game rolling window', async t => {
+  const { admin, state, member, round, score } = await setup(t,{rounds:[],
+    queue:{...queueDefaults, mode:'rolling', format:'single', window:1, pause:'postpone'}})
+  const started = await round(state,'start')
+  const [first] = queued(started.tournaments[0])
+  const playerId = first.a[0]
+  const player = await member(playerId)
+  const paused:State = await player('player/pause','POST',{tournamentId,pause:true})
+  const [replacement] = queued(paused.tournaments[0])
+  assert.notEqual(replacement.id,first.id)
+  let live = await admin('live/cup')
+  const goal = () => admin('live/cup','POST',{ matchId:replacement.id, revision:live.revision, action:'b' })
+  live = await goal()
+  const saved:State = await admin('player/resume','POST',{tournamentId,playerId})
+  assert.deepEqual(saved.tournaments[0].paused,[])
+  assert.deepEqual(saved.tournaments[0].rounds,paused.tournaments[0].rounds)
+  assert.deepEqual(order(saved),[replacement.id])
+  assert.deepEqual(await admin('live/cup'),live)
+  for (let i=0;i<4;i++) live = await goal()
+  const next = await score(replacement,[0,5],live.revision)
+  assert.deepEqual(order(next),[first.id])
+  assert.equal(next.tournaments[0].resumeAfter,undefined)
+})
+
+test('an admin ending a break cannot silently restore permanently skipped games', async t => {
+  const { admin, member, insert, state } = await setup(t,{queue:{ ...queueDefaults, pause:'skip' }})
+  await insert(state,'ab','c')
+  await (await member('a'))('player/pause','POST',{ tournamentId, pause:true })
+  const resumed: State = await admin('player/resume','POST',{ tournamentId, playerId:'a' })
+  assert.deepEqual(resumed.tournaments[0].paused,[])
+  assert.deepEqual(order(resumed),['second'])
+  assert.equal(resumed.tournaments[0].rounds[0].matches[0].skipped,true)
+  assert.equal(resumed.tournaments[0].extraGames![0].skipped,true)
 })
 
 test('backup import rejects malformed or duplicate extra games without overwriting the schedule', async t => {

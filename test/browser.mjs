@@ -267,7 +267,7 @@ test('Manual and rolling tournaments shared between a phone and a desktop', asyn
   await button(desktop, 'Neues Turnier').click()
   await field(desktop, 'Turniername').fill('Offene Runde')
   const setup = desktop.getByRole('dialog')
-  await setup.locator('.switch-line').click()
+  await setup.getByRole('switch', { name: 'Anmeldung öffnen', exact: true }).click()
   await setup.locator('summary').filter({ hasText: 'Spielplanung' }).click()
   await field(setup, 'Spielplanung').selectOption('rolling')
   assert.equal(await field(setup, 'Vorschau').inputValue(), '5')

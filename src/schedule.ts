@@ -99,14 +99,23 @@ export function rollingRound(t: Tournament) {
   return id ? t.rounds.find(r => r.id === id) : undefined
 }
 
+// Only reorder the filtered view, never the stored fixtures or their numbers.
+function firstInLine(matches:Match[], id?:string) {
+  if (id) {
+    const index = matches.findIndex(m=>m.id===id)
+    if (index>0) matches.unshift(...matches.splice(index,1))
+  }
+  return matches
+}
+
 // A manual insertion never consumes a draw slot, a title match or a playoff spot.
 export function scheduled(t: Tournament): Match[] {
   const q = t.queue
-  const pending = (m: Match) => status(t, m) === 'pending'
-  if (t.classic) return t.rounds.at(-1)?.matches.filter(pending) ?? []
-  if (q?.mode !== 'rolling') return t.rounds.flatMap(r => r.matches).filter(pending)
+  const pending = (matches:Match[]) => firstInLine(matches.filter(m=>status(t,m)==='pending'),t.resumeAfter)
+  if (t.classic) return pending(t.rounds.at(-1)?.matches ?? [])
+  if (q?.mode !== 'rolling') return pending(t.rounds.flatMap(r => r.matches))
   // A rolling round owns only its own window, including on legacy imports.
-  return (rollingRound(t)?.matches ?? []).filter(pending).slice(0, q.window)
+  return pending(rollingRound(t)?.matches ?? []).slice(0, q.window)
 }
 
 // Keep extras in creation order in storage. The newest playable one goes
@@ -115,13 +124,7 @@ export function queued(t:Tournament): Match[] {
   const regular = scheduled(t)
   const extra = t.extraGames?.filter(m=>status(t,m)==='pending').reverse()
   if (!extra?.length) return regular
-  const pending = [...extra,...regular]
-  const after = extra[0].after
-  if (after) {
-    const index = pending.findIndex(m=>m.id===after)
-    if (index>0) pending.unshift(...pending.splice(index,1))
-  }
-  return pending
+  return firstInLine([...extra,...regular],t.resumeAfter ?? extra[0].after)
 }
 
 // Score consumers include the separately dated games, unlike the draw and
@@ -365,7 +368,11 @@ export function roundDate(t: Tournament, now: number) {
 // The window is local to the current round. The existing tournament-wide game
 // limit still includes reserved places in earlier rounds and postponed games.
 export function reconcile(t: Tournament, now = Date.now()): boolean {
-  const changed = reconcileSchedule(t,now)
+  let changed = reconcileSchedule(t,now)
+  if (t.resumeAfter && (t.finished || queued(t)[0]?.id!==t.resumeAfter)) {
+    delete t.resumeAfter
+    changed = true
+  }
   return reconcileExtras(t) || changed
 }
 

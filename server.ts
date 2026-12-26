@@ -8,12 +8,12 @@ import { validEncounterSettings } from './src/encounters.ts'
 import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
 import { createCamera, localSource } from './src/camera.ts'
-import { controlRound, needsLateEntry, reconcile, remainingTime, roundDate } from './src/schedule.ts'
+import { controlRound, needsLateEntry, queued, reconcile, remainingTime, roundDate } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
 import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
-import { isOpen, nameTaken } from './src/policy.ts'
+import { canInsertGame, isOpen, nameTaken } from './src/policy.ts'
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import http, { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -128,6 +128,14 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
 function applyPlayerAction(path: string, state: State, session: Session, body: Record<string,unknown>) {
   check(body && typeof body === 'object')
   const t = state.tournaments.find(t => t.id === body.tournamentId)
+  if (path === '/api/player/resume') {
+    if (!session.admin) throw new RequestError(403, 'Nur die Turnierleitung kann andere Spieler aktivieren.')
+    if (!t || t.finished) throw new RequestError(403, 'Turnier nicht aktiv.')
+    const id = body.playerId
+    check(typeof id === 'string' && t.players.includes(id), 'Bitte einen Teilnehmer dieses Turniers wählen.')
+    t.paused = (t.paused ?? []).filter(p=>p!==id)
+    return null
+  }
   if (path === '/api/player/challenge') {
     if (!t || !t.queue?.challenge || t.finished) throw new RequestError(409,'Herausforderungen sind hier nicht mehr aktiv.')
     const from = session.playerId
@@ -314,6 +322,9 @@ function validateState(state: State) {
     'Ein Turnier braucht mindestens zwei verschiedene Spieler aus der Spielerliste.')
     check(t.description === undefined || (typeof t.description === 'string' && t.description.length <= 600))
     check(t.registration === undefined || typeof t.registration === 'boolean')
+    check(t.playerExtraGames === undefined || typeof t.playerExtraGames === 'boolean',
+      'Ungültige Freigabe für Zusatzspiele.')
+    check(t.resumeAfter === undefined || (typeof t.resumeAfter === 'string' && /^[\w-]{1,100}$/.test(t.resumeAfter)))
     if (t.classic !== undefined) check(t.rounds.length <= 7, 'Zu viele Turnierphasen.')
     check(t.image === undefined || (typeof t.image === 'string' && t.image.length <= 900000 && (t.image === '' || /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(t.image))), 'Ungültiges Turnierbild.')
     check(t.paused === undefined || (Array.isArray(t.paused) && t.paused.every(id => t.players.includes(id))))
@@ -746,9 +757,11 @@ export function createServer({
         // prunes associated media and reactions.
         state.tournaments.splice(index, 1)
       } else if (pathname === '/api/extra-game' && request.method === 'POST') {
-        if (!session.admin) throw new RequestError(403,'Nur die Turnierleitung kann Spiele einschieben.')
         check(typeof body?.tournamentId==='string' && Number.isSafeInteger(body.version))
         const t = state.tournaments.find(t=>t.id===body.tournamentId)
+        if (!session.admin && (!t || !canInsertGame(t,session))) {
+          throw new RequestError(403,'Du darfst in diesem Turnier keine Spiele einschieben.')
+        }
         if (!t || t.finished || body.version!==state.version) {
           throw new RequestError(409,'Das Turnier hat sich geändert. Prüfe die Auswahl und den aktuellen Spielplan.')
         }
@@ -759,6 +772,7 @@ export function createServer({
         if (error) throw new RequestError(400,error)
         check(![...a,...b].some(id=>t.paused?.includes(id)), 'Pausierte Spieler können nicht eingeplant werden.')
         const live = liveGoals.read(t.id)
+        if (!live.goals.length) delete t.resumeAfter
         const last = t.rounds.at(-1)
         const extras = t.extraGames ??= []
         extras.push({...game,
@@ -787,6 +801,16 @@ export function createServer({
       } else throw new RequestError(404, 'Unbekannte API.')
       validateState(state)
       if (stateRoute) preserveScoring(latest, state)
+      // Reinstating a postponed fixture from the admin shortcut or roster
+      // must not discard a live counter, even in a one-game rolling window.
+      if (session.admin && (stateRoute || pathname==='/api/player/resume')) {
+        const previous = new Map(snapshot().tournaments.map(t=>[t.id,t.paused]))
+        for (const t of state.tournaments) {
+          if (!previous.get(t.id)?.some(id=>!t.paused?.includes(id))) continue
+          const live = liveGoals.read(t.id)
+          if (live.goals.length && live.matchId && queued(t)[0]?.id!==live.matchId) t.resumeAfter=live.matchId
+        }
+      }
       if (refresh(state)) validateState(state)
       const payload = commit(state,pathname==='/api/score' ? body as ScoreChange : undefined)
       if (bind) auth.bind(request,response,bind)

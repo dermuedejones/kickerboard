@@ -234,6 +234,12 @@ function App() {
     try {
       const result = await fetch('/api/'+resource,{method:resource === 'score' ? 'PATCH' : resource === 'state' ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
         signal:AbortSignal.timeout(resource === 'score' ? 15000 : 60000)})
+      if (resource==='extra-game' && result.status===403) {
+        setData(await getData())
+        close()
+        setToast((await result.json()).error)
+        return false
+      }
       if (result.status === 409 && ['state','score','round','extra-game','tournament/delete'].includes(resource)) {
         const latest = await getData()
         setData(latest)

@@ -54,7 +54,7 @@ test('Registration, photo upload and local compression of a detailed image after
   await page.goto(url+'/#admin/'+adminKey)
   await click('Neues Turnier')
   await field('Turniername').fill('Nacht-Cup')
-  await page.getByRole('switch').click()
+  await page.getByRole('switch',{name:'Anmeldung öffnen',exact:true}).click()
   await page.getByText('Beschreibung & Turnierbild',{exact:true}).click()
   await field('Beschreibung (optional)').fill('Mit Flutlicht')
   await field('Turnierbild hochladen').setInputFiles('public/images/anna.jpg')

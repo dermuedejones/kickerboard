@@ -1,6 +1,10 @@
-import type { Tournament, Player } from './types.ts'
+import type { Tournament, Player, Session } from './types.ts'
 import { demoId } from './seed.ts'
 export const isOpen = (t:Tournament) => !t.finished && !t.classic?.groups && (t.registration ?? t.id === demoId)
+export function canInsertGame(t:Tournament, session:Session) {
+  return !t.finished && (session.admin ||
+    (t.playerExtraGames === true && !!session.playerId && t.players.includes(session.playerId)))
+}
 export const displayName = (p:Player) => p.nickname?.trim() || p.name
 export const normalized = (name:string) => name.trim().normalize('NFKC').toLocaleLowerCase('de')
 export function nameTaken(players:Player[], p:Player) {

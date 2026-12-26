@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronRight, ImagePlus, Sparkles, X } from 'lucide-react'
 import type { QueueSettings, Tournament } from './types'
 import { outstanding, queueDefaults, reconcile, rollingRound, stoppedQueue } from './schedule'
@@ -99,8 +99,24 @@ export function QueueFields({q,update,initial=queueDefaults,locked=false}: {
   </div>
 }
 
-export function Registration({value,onChange}:{value:boolean,onChange:(on:boolean)=>void}) {
-  return <label className="switch-line"><span>Anmeldung öffnen<small>Spieler können sich selbst eintragen.</small></span><input type="checkbox" role="switch" aria-label="Anmeldung öffnen" checked={value} onChange={e=>onChange(e.target.checked)}/></label>
+type SwitchProps = {value:boolean,onChange:(on:boolean)=>void}
+
+function TournamentSwitch({label,hint,value,onChange}:SwitchProps & {label:string,hint:string}) {
+  const hintId = useId()
+  return <label className="switch-line">
+    <span>{label}<small id={hintId}>{hint}</small></span>
+    <input type="checkbox" role="switch" aria-label={label} aria-describedby={hintId}
+      checked={value} onChange={e=>onChange(e.target.checked)}/>
+  </label>
+}
+
+export function Registration(props:SwitchProps) {
+  return <TournamentSwitch {...props} label="Anmeldung öffnen" hint="Spieler können sich selbst eintragen."/>
+}
+
+export function PlayerExtraGames(props:SwitchProps) {
+  return <TournamentSwitch {...props} label="Spieler dürfen Spiele einschieben"
+    hint="Die Freigabe gilt für alle Teilnehmer. Die Turnierleitung darf immer Spiele einschieben."/>
 }
 
 async function coverImage(blob:Blob) {
@@ -222,6 +238,7 @@ export function TournamentEditor({t}:{t:Tournament}) {
   const {busy,save,data} = app
   const [warning,setWarning] = useState('')
   const [registration,setRegistration] = useState(isOpen(t))
+  const [playerExtraGames,setPlayerExtraGames] = useState(t.playerExtraGames ?? false)
   const [queue,setQueue] = useState(t.queue || queueDefaults)
   const [classic,setClassic] = useState(t.classic)
   const [range,setRange] = useState<LegacyRange|null>(null)
@@ -233,16 +250,18 @@ export function TournamentEditor({t}:{t:Tournament}) {
     const manual = queue.mode === 'manual'
     const rounds = !classic && manual ? mergeLegacyRounds(t.rounds, range) : t.rounds
     const settings = manual || t.queue?.mode !== queue.mode ? stoppedQueue(queue) : queue
-    const next = {...t,classic,queue:classic?undefined:settings,rounds,registration:classic?.groups?false:registration,name:name.trim(),description,image}
+    const next = {...t,classic,queue:classic?undefined:settings,rounds,registration:classic?.groups?false:registration,
+      playerExtraGames:playerExtraGames || undefined,name:name.trim(),description,image}
     const impact = planningWarning(next)
     if (impact !== warning) return setWarning(impact)
     save(replace(data,next),'Turnier aktualisiert')
   }
   const form = <div hidden={!!warning}>
     <label className="field">Turniername<input value={name} onChange={e=>setName(e.target.value)} maxLength={120}/></label>
-    {!t.finished && !classic?.groups && <>
+    {!t.finished && <>
       {!t.rounds.length && <ClassicChoice value={classic} update={setClassic}/>}
-      <Registration value={registration} onChange={setRegistration}/>
+      {!classic?.groups && <Registration value={registration} onChange={setRegistration}/>}
+      <PlayerExtraGames value={playerExtraGames} onChange={setPlayerExtraGames}/>
       {!classic && <QueueFields q={queue} initial={t.queue}
         locked={!!t.invitation || !!t.queue?.roundId || !!t.queue?.running || t.rounds.some(r=>r.matches.some(outstanding))}
         update={value=>{setQueue(value);if(value.mode==='rolling'||value.challenge)setRange(null)}}/>}

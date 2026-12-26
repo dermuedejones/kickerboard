@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.6.2 · 26.12.2026 · Pausen und Zusatzspiele
+
+### Spielplan
+
+- Die Turnierleitung kann pausierende Spieler direkt oben im Spielplan wieder aktivieren. Verschobene Spiele kehren zurück, sobald alle Beteiligten aktiv sind.
+- Über „Spieler dürfen Spiele einschieben“ kann die Turnierleitung die Funktion für alle Teilnehmer eines Turniers freigeben. Die Option ist beim Erstellen und in der Spielplanung verfügbar und standardmäßig aus.
+- „Spiel einschieben“ steht für alle Berechtigten auf Handy und PC am Anfang des Spielplans. Gäste erhalten keinen Zugriff. Die Rechte für die Ergebniseingabe bleiben unverändert.
+
 ## v1.6.1 · 26.12.2026 · Spiele spontan einschieben
 
 ### Spielplan

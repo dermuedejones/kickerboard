@@ -114,6 +114,8 @@ export type Classic = {
 }
 export type Tournament = {
   extraGames?: ExtraGame[]
+  playerExtraGames?: boolean
+  resumeAfter?: string
   invitation?: {id:string, from:string, to:string}
   id: string
   name: string

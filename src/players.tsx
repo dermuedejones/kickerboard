@@ -12,7 +12,7 @@ import { PlayerLink } from './PlayerLink'
 import { PlayerStats } from './PlayerStats.tsx'
 import { TournamentWelcome } from './TournamentWelcome'
 import { queueDefaults } from './schedule'
-import { Artwork, QueueFields, Registration, validQueue, minimum } from './planning'
+import { Artwork, PlayerExtraGames, QueueFields, Registration, validQueue, minimum } from './planning'
 import { DrawEditor } from './rounds'
 import { PushPreference } from './notifications'
 
@@ -162,6 +162,7 @@ export function Enrollment({t}: {t?:Tournament}) {
   const [image,setImage] = useState('')
   const [loading,setLoading] = useState(false)
   const [registration,setRegistration] = useState(false)
+  const [playerExtraGames,setPlayerExtraGames] = useState(false)
   const [queue,setQueue] = useState(queueDefaults)
   const [scoring,setScoring] = useState<TournamentScoring>(()=>({ mode:'elo', elo:eloOnly(data.settings) }))
   const [classic,setClassic] = useState<Classic>()
@@ -188,7 +189,8 @@ export function Enrollment({t}: {t?:Tournament}) {
     if (t) {
       save({...replace(data,{...t,players:[...t.players,...selected]}), players:[...data.players,...fresh]}, 'Spielerliste erweitert')
     } else {
-      const cup:Tournament = {id:uid(), name:name.trim(), date, kind, players:selected, rounds:[], finished:false,description,image,registration,scoring,...(classic?{classic}:{queue})}
+      const cup:Tournament = {id:uid(), name:name.trim(), date, kind, players:selected, rounds:[], finished:false,description,image,registration,
+        playerExtraGames:playerExtraGames || undefined,scoring,...(classic?{classic}:{queue})}
       if (wait) save({players:[...data.players,...fresh],tournaments:[cup,...data.tournaments]},'Turnier erstellt',linkTo(cup))
       else setDraw(cup)
     }
@@ -205,6 +207,7 @@ export function Enrollment({t}: {t?:Tournament}) {
       </div>
       <ClassicChoice value={classic} update={setClassic}/>
       <Registration value={registration} onChange={setRegistration}/>
+      <PlayerExtraGames value={playerExtraGames} onChange={setPlayerExtraGames}/>
       {!classic && <details className="fold"><summary><ChevronRight size={16}/>Spielplanung · {queue.king ? 'König des Tisches' : queue.challenge ? 'Herausforderungen' : queue.mode==='rolling' ? 'Warteschlange' : 'Manuelle Runden'}</summary>
         <QueueFields q={queue} update={setQueue}/>
       </details>}

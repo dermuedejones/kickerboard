@@ -5,11 +5,23 @@
 .extra-list .match-list {grid-template-columns: minmax(0,1fr)}
 .extra-list h3 {margin:4px 0 0;font-size:14px;color:var(--muted)}
 .extra-list:has(+.classic-plan) {max-width:740px}
-.board-actions .insert-match {white-space:nowrap;flex-shrink:0}
-@media (max-width:1150px) {
-  .board-actions .insert-match span {display:none}
-  .board-actions .insert-match {padding-inline:10px}
-  .board-actions .insert-match svg {display:block}
+.plan-actions {display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 14px;margin-bottom:16px}
+.plan-actions .insert-match {min-height:44px;font-size:15px}
+.resume-list,.resume-list>span,.resume-player {display:flex;align-items:center;gap:7px}
+.resume-list,.resume-group {min-width:0;max-width:100%;font-size:13px;font-weight:600;color:var(--admin-ink)}
+.resume-list {flex-wrap:wrap}
+.resume-group summary {line-height:44px;cursor:pointer}
+.resume-player {background:var(--admin-panel);border:1px solid var(--admin-line);border-radius:11px;padding:5px 11px 5px 7px;min-height:44px;max-width:100%}
+.resume-player:hover {border-color:currentColor}
+.resume-player .person {font-size:13px;gap:6px;max-width:190px}
+.resume-player svg {margin-left:4px}
+@media (max-width:600px) {
+  .plan-actions {margin-bottom:12px}
+  .plan-actions .insert-match,.resume-list,.resume-group {width:100%}
+  .resume-list {justify-content:space-between}
+  .resume-player {flex:1}
+  .resume-player .person {margin-right:auto;max-width:none}
+  .resume-list:has(.resume-player+.resume-player) .resume-player {flex-basis:100%}
 }
 @media (max-width:490px) {
   .extra-list h2 {font-size:15px;margin-bottom:8px}

@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.6.1** · [Spiele spontan einschieben](#spiele-spontan-einschieben) · [Begegnungspunkte und bisherige Bilanz](#begegnungspunkte) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.6.2** · [Zusatzspiele für Spieler freigeben](#spiele-spontan-einschieben) · [Pausen beenden](#spieler-wieder-aktivieren) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -190,11 +190,17 @@ Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für 
 
 Unter **Weitere Optionen → Layout** wählst du die Ansicht für diesen Browser. **Standard** zeigt eine Karte pro Spiel. **Fokus** hebt die aktuelle Partie im freien Spiel hervor. **Kompakt** zeigt mehr Spiele auf einmal und verschiebt die Navigation auf breiten Bildschirmen nach links. Die Wahl hat keinen Einfluss auf die anderen Geräte, die Reihenfolge oder die Wertung.
 
+### Spieler wieder aktivieren
+
+Im Admin-Modus siehst du oben im **Spielplan**, wer pausiert. Tippe beim gewünschten Namen auf **Aktivieren**. Wenn mehr als zwei Spieler pausieren, öffne zuerst die Liste. Die Änderung gilt sofort für dieses Turnier, auch wenn du als Turnierleitung kein eigenes Spielerprofil hast.
+
+Verschobene Partien sind wieder spielbar, sobald alle Beteiligten aktiv sind. Wenn du als Turnierleitung einen Spieler reaktivierst, bleibt ein Spiel mit laufendem Torzähler am Tisch. Dauerhaft übersprungene Spiele bleiben im Verlauf. Unter **Turnieroptionen → Teilnahme verwalten** kannst du weiterhin mehrere Pausen auf einmal ändern und mit **Speichern** bestätigen.
+
 ### Spiele spontan einschieben
 
-Als Turnierleitung kannst du bei jeder Turnierart eine Partie selbst zusammenstellen, auch vor der ersten Auslosung.
+Die Turnierleitung kann in jeder Turnierart Spiele einschieben, auch vor der ersten Auslosung. Um diese Funktion für alle Teilnehmer mit Spielerprofil freizugeben, aktiviere **Spieler dürfen Spiele einschieben** beim Erstellen oder unter **Turnieroptionen → Turnier & Spielplanung**. Die Freigabe ist pro Turnier standardmäßig aus. Wenn du sie zurücknimmst, bleiben bereits eingeschobene Spiele erhalten.
 
-1. Öffne im Admin-Modus **Turnieroptionen → Spiel einschieben**. Am PC findest du die Schaltfläche auch direkt oben im Turnier.
+1. Tippe oben im **Spielplan** auf **Spiel einschieben**. Du kannst auch eine Partie für andere Spieler organisieren. Für die Ergebniseingabe gelten weiterhin die bisherigen Rechte.
 2. Wähle **1 gegen 1**, **1 gegen 2** oder **2 gegen 2** und besetze beide Teams mit aktiven Teilnehmern. Jeder Spieler kann nur einen Platz belegen. Über **Seiten tauschen** kannst du auch das Doppel links aufstellen.
 3. Tippe auf **Als Nächstes einplanen**. Die neue Partie steht vorne. Werden für die laufende Partie schon Tore gezählt, spielt ihr diese zuerst zu Ende. Die bisherigen Paarungen behalten ihre Reihenfolge und ihre Nummern.
 

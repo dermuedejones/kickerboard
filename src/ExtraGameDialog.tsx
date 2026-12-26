@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDownUp, UserRound } from 'lucide-react'
 import { EncounterHint } from './EncounterHint'
 import { useLiveMatch } from './goalFeed'
-import { displayName } from './policy'
+import { canInsertGame, displayName } from './policy'
 import { queued } from './schedule'
 import { Actions, Avatar, Dialog, Select, useApp } from './ui'
 import type { Tournament } from './types'
@@ -19,7 +19,7 @@ export function ExtraGameDialog({t}:{t:Tournament}) {
   const cup = data.tournaments.find(c=>c.id===t.id)
   const live = useLiveMatch(cup && queued(cup)[0])
   const [sides,setSides] = useState({a:[''], b:['']})
-  if (!cup || cup.finished || !session.admin) return <Dialog title="Spiel einschieben">
+  if (!cup || !canInsertGame(cup,session)) return <Dialog title="Spiel einschieben">
     <p className="hint">Der Spielplan kann nicht mehr geändert werden.</p>
     <Actions label="Schließen">{null}</Actions>
   </Dialog>
