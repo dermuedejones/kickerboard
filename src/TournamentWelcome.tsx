@@ -10,6 +10,8 @@ import type { Tournament } from './types'
 import { Avatar, Dialog, linkTo, prettyDate, useApp } from './ui'
 import './tournamentWelcome.css'
 
+const started = (t:Tournament) => !!(t.rounds.length || t.extraGames?.length)
+
 function NextGame({t, playerId}: {t: Tournament, playerId: string}) {
   const queue = queued(t)
   const position = queue.findIndex(m => m.a.includes(playerId) || m.b.includes(playerId))
@@ -19,7 +21,7 @@ function NextGame({t, playerId}: {t: Tournament, playerId: string}) {
   if (!match) {
     const text = paused ? 'Mit „Wieder mitspielen“ kannst du deine Pause im Turnier beenden.'
       : onHold ? 'Die aktuelle Runde ist pausiert.'
-      : !t.rounds.length ? (t.classic ? 'Die Gruppen werden noch ausgelost.' : 'Die erste Runde steht noch aus.')
+      : !started(t) ? (t.classic ? 'Die Gruppen werden noch ausgelost.' : 'Die erste Runde steht noch aus.')
       : 'Für dich steht gerade kein Spiel an.'
     return <div className="welcome-wait">
       {paused ? <Coffee/> : <Clock3/>}
@@ -47,7 +49,7 @@ function OpenTournament({cup}:{cup:Tournament}) {
   return <li className="welcome-join" data-id={cup.id}>
     <img alt="" src={cup.image || '/kicker.webp'}/>
     <div>
-      <small>{cup.id===demoId ? 'Beispiel' : cup.rounds.length ? 'Läuft gerade' : 'Geplant'} · {cup.players.length} Spieler</small>
+      <small>{cup.id===demoId ? 'Beispiel' : started(cup) ? 'Läuft gerade' : 'Geplant'} · {cup.players.length} Spieler</small>
       <strong>{cup.name}</strong>
       <time dateTime={cup.date}>{prettyDate(cup.date)}</time>
     </div>
@@ -81,7 +83,7 @@ export function TournamentWelcome({tournamentId}: {tournamentId?: string}) {
   const active = data.tournaments.filter(t => !t.finished && t.players.includes(player.id))
   const t = active.find(t => t.id===selected) ?? active.find(t=>t.id!==demoId) ?? active[0]
   const available = data.tournaments.filter(cup=>isOpen(cup) && !cup.players.includes(player.id))
-    .sort((a,b)=>Number(a.id===demoId)-Number(b.id===demoId) || Number(!!b.rounds.length)-Number(!!a.rounds.length))
+    .sort((a,b)=>Number(a.id===demoId)-Number(b.id===demoId) || Number(started(b))-Number(started(a)))
   const edit = ()=>show(<PlayerEditor player={player} backToWelcome={()=>show(<TournamentWelcome tournamentId={t?.id}/>)}/>)
   return <Dialog title={'Willkommen bei '+branding.title+'!'}>
     <div className="tournament-welcome">

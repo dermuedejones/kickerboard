@@ -70,12 +70,15 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
   if (!tournament || tournament.finished !== (tournamentFinished ?? false)) {
     throw new RequestError(409, 'Der Turnierstatus hat sich geändert. Bitte prüfe den aktuellen Spielplan.')
   }
-  const round = tournament.rounds.find(r => r.matches.some(m => m.id === match.id))
-  if (tournament.classic && round !== tournament.rounds.at(-1) && (!session.admin || !score)) {
+  const extra = tournament.extraGames?.find(m => m.id===match.id)
+  const round = extra ? tournament.rounds.find(r=>r.id===extra.roundId)
+    : tournament.rounds.find(r => r.matches.some(m => m.id === match.id))
+  const priorPhase = tournament.classic && round && round !== tournament.rounds.at(-1)
+  if (!extra && priorPhase && (!session.admin || !score)) {
     throw new RequestError(409, 'Eine spätere Phase benötigt dieses Ergebnis. Es kann nur korrigiert werden.')
   }
-  const actual = round?.matches.find(m => m.id === match.id)
-  if (!round || !actual || !isDeepStrictEqual(actual.a, match.a) || !isDeepStrictEqual(actual.b, match.b)
+  const actual = extra ?? round?.matches.find(m => m.id === match.id)
+  if (!actual || !isDeepStrictEqual(actual.a, match.a) || !isDeepStrictEqual(actual.b, match.b)
       || !!actual.skipped !== !!match.skipped || actual.cancelled !== match.cancelled || actual.scoreRemoved !== match.scoreRemoved
       || !isDeepStrictEqual(actual.score, match.score)) {
     throw new RequestError(409, 'Die Partie wurde inzwischen geändert. Bitte prüfe den aktuellen Stand.')
@@ -87,7 +90,7 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
   // Old versions saved cleared results as cancellations. Only a fresh,
   // explicit admin action may score a game that was already inactive.
   if (lateEntry) {
-    if (!score || !needsLateEntry(tournament,actual) || roundEnded !== !!round.ended)
+    if (!score || !needsLateEntry(tournament,actual) || roundEnded !== !!round?.ended)
       throw new RequestError(409, 'Der Spielstatus hat sich geändert. Bitte öffne die Partie erneut.')
   } else if (actual.cancelled) {
     throw new RequestError(409, 'Die Runde ist beendet. Die Partie wurde abgesagt.')
@@ -96,21 +99,22 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
   }
   if (!score) {
     check(actual.score, 'Die Partie hat kein Ergebnis.')
-    if ((roundEnded ?? false) !== !!round.ended) {
-      throw new RequestError(409, round.ended
+    if ((roundEnded ?? false) !== !!round?.ended) {
+      throw new RequestError(409, round?.ended
         ? 'Die Runde ist jetzt beendet. Das Ergebnis bleibt erhalten. Öffne die Partie erneut, um das Entfernen zu bestätigen.'
         : 'Die Runde ist wieder offen. Das Ergebnis bleibt erhalten. Öffne die Partie erneut, um das Entfernen zu bestätigen.')
     }
     // Keep historical games out of draws, player calls and pause handling.
     // A classic tournament needs a winner to stay finished.
     const paused = [...actual.a,...actual.b].some(id => tournament.paused?.includes(id))
-    if (!tournament.classic && (round.ended || tournament.finished || paused ||
-        tournament.queue?.king || tournament.queue?.challenge || round.king || round.challenge)) {
+    const historical = round?.ended || tournament.finished || paused
+    if (extra ? historical || priorPhase : !tournament.classic && (historical ||
+        tournament.queue?.king || tournament.queue?.challenge || round?.king || round?.challenge)) {
       actual.skipped = true
       actual.scoreRemoved = true
     } else {
       delete actual.playedAt
-      if (tournament.classic) tournament.finished = false
+      if (tournament.classic && !extra) tournament.finished = false
     }
   } else if (!actual.score) {
     if (!actual.scoreRemoved && !actual.skipped) actual.playedAt = Date.now()
@@ -347,7 +351,27 @@ function validateState(state: State) {
       check(q.pausedAt === undefined || (q.roundId && !q.running && integer(q.pausedAt,0,8.64e15)))
       check(q.pausedMs === undefined || (q.roundId && integer(q.pausedMs,0,8.64e15)))
     }
-    check(!t.finished || t.rounds.length, 'Das Turnier hat noch keine Runde.')
+    check(t.extraGames === undefined || Array.isArray(t.extraGames), 'Ungültige Zusatzspiele.')
+    check(!t.finished || t.rounds.length || t.extraGames?.length, 'Das Turnier hat noch keine Runde.')
+    function validateMatch(match:Match) {
+      addId(matchIds, match?.id)
+      const { a, b, score } = match
+      check(Array.isArray(a) && Array.isArray(b))
+      validateScore(score)
+      check(match.skipped === undefined || (typeof match.skipped === 'boolean' && !(match.skipped && score)))
+      check(match.cancelled === undefined || (match.cancelled === true && match.skipped === true))
+      check(match.scoreRemoved === undefined || (match.scoreRemoved === true && match.skipped === true && !match.cancelled))
+      check(match.playedAt === undefined || integer(match.playedAt,0,8.64e15))
+    }
+    if (t.extraGames?.length) {
+      for (const m of t.extraGames) {
+        validateMatch(m)
+        check(m.extra===true && validDate(m.date), 'Ungültiges Zusatzspiel.')
+        for (const ref of [m.roundId,m.after]) check(ref===undefined || typeof ref==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(ref))
+      }
+      const error = validateRound(t.extraGames,t.players,true)
+      if (error) throw new RequestError(400,error)
+    }
     for (const round of t.rounds) {
       addId(roundIds, round?.id)
       check(validDate(round.date) && Array.isArray(round.matches) && round.matches.length)
@@ -367,16 +391,10 @@ function validateState(state: State) {
       if (t.classic) check(round.matches.length <= 4096, 'Zu viele Partien in dieser Turnierphase.')
       else check(round.rolling || !round.sequential || round.matches.length <= 100, 'Höchstens 100 Spiele pro Auslosung.')
       for (const match of round.matches) {
-        addId(matchIds, match?.id)
-        const { a, b, score } = match
-        check(Array.isArray(a) && Array.isArray(b))
-        validateScore(score)
-        check(match.skipped === undefined || (typeof match.skipped === 'boolean' && !(match.skipped && score)))
-        check(match.cancelled === undefined || (match.cancelled === true && match.skipped === true))
-        check(match.scoreRemoved === undefined || (match.scoreRemoved === true && match.skipped === true && !match.cancelled))
-        check(!round.ended || score || match.skipped, 'Eine beendete Runde darf keine offenen Spiele enthalten.')
-        check(match.playedAt === undefined || integer(match.playedAt,0,8.64e15))
-        check(!t.finished || match.skipped || score !== null, 'Vor dem Turnierende müssen alle Ergebnisse eingetragen sein.')
+        validateMatch(match)
+        check(match.extra===undefined, 'Zusatzspiele gehören nicht zur Auslosung.')
+        check(!round.ended || match.score || match.skipped, 'Eine beendete Runde darf keine offenen Spiele enthalten.')
+        check(!t.finished || match.skipped || match.score !== null, 'Vor dem Turnierende müssen alle Ergebnisse eingetragen sein.')
       }
       const error = validateRound(round.matches, t.players, round.sequential)
       if (error) throw new RequestError(400, error)
@@ -607,7 +625,7 @@ export function createServer({
       const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000
         : pathname === '/api/player/profile' ? 510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
       const body = !read && !noBody && (!cam || cameraAction) ? await readJson<Record<string,unknown>>(request,limit) : {}
-      if (live || (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round'))) applyDeadlines()
+      if (live || (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round' || pathname === '/api/extra-game'))) applyDeadlines()
       const latest = cam || read || album || reacting || notifications || brandRoute || live ? snapshot() : load()
       const session = auth.identify(request,response,latest)
       if (live) {
@@ -724,9 +742,29 @@ export function createServer({
         if (body.version !== state.version) {
           throw new RequestError(409, 'Die Daten haben sich geändert. Prüfe das Turnier vor dem Löschen erneut.')
         }
-        // All matches belong to rounds in this tournament. Removing the parent
-        // also drops its queue. commit() prunes associated media and reactions.
+        // Removing the tournament drops its queue and extra games. commit()
+        // prunes associated media and reactions.
         state.tournaments.splice(index, 1)
+      } else if (pathname === '/api/extra-game' && request.method === 'POST') {
+        if (!session.admin) throw new RequestError(403,'Nur die Turnierleitung kann Spiele einschieben.')
+        check(typeof body?.tournamentId==='string' && Number.isSafeInteger(body.version))
+        const t = state.tournaments.find(t=>t.id===body.tournamentId)
+        if (!t || t.finished || body.version!==state.version) {
+          throw new RequestError(409,'Das Turnier hat sich geändert. Prüfe die Auswahl und den aktuellen Spielplan.')
+        }
+        const {a,b} = body
+        check(Array.isArray(a) && Array.isArray(b),'Bitte beide Seiten besetzen.')
+        const game = {id:randomUUID(),a,b,score:null,extra:true as const,date:roundDate(t,Date.now())}
+        const error = validateRound([game],t.players,true)
+        if (error) throw new RequestError(400,error)
+        check(![...a,...b].some(id=>t.paused?.includes(id)), 'Pausierte Spieler können nicht eingeplant werden.')
+        const live = liveGoals.read(t.id)
+        const last = t.rounds.at(-1)
+        const extras = t.extraGames ??= []
+        extras.push({...game,
+          ...(last && !last.ended ? {roundId:last.id} : {}),
+          ...(live.goals.length && live.matchId ? {after:live.matchId} : {}),
+        })
       } else if (pathname === '/api/round' && request.method === 'POST') {
         if (!session.admin) throw new RequestError(403, 'Nur die Turnierleitung kann die Runde steuern.')
         const command = body?.action

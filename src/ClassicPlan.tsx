@@ -5,8 +5,8 @@ import { scoringLabel, scoringName } from './elo'
 import { classicFormats, GroupDraw, startClassicPhase } from './ClassicSetup'
 import { GroupTables } from './ClassicTables'
 import { PlayoffBracket } from './PlayoffBracket'
-import { MatchCard } from './rounds'
-import { status } from './schedule'
+import { cancellationText, MatchCard } from './rounds'
+import { outstanding, status } from './schedule'
 import type { Tournament } from './types'
 import { Confirm, Person, replace, Select, useApp } from './ui'
 
@@ -88,7 +88,9 @@ export function ClassicPlan({t}:{t:Tournament}) {
       action={()=>save(replace(data,advanced),next+' gestartet')}/>)
   }
   function finish() {
-    show(<Confirm title="Turnier beenden?" label="Beenden" text="Der Turniersieg und alle Ergebnisse bleiben sichtbar. Du kannst das Turnier bei Bedarf wieder öffnen."
+    const pending = t.extraGames?.filter(outstanding).length ?? 0
+    show(<Confirm title="Turnier beenden?" label="Beenden" danger={pending>0}
+      text={(pending ? cancellationText(pending)+' ' : '') + 'Der Turniersieg und alle Ergebnisse bleiben sichtbar. Du kannst das Turnier bei Bedarf wieder öffnen.'}
       action={()=>save(replace(data,{...t,finished:true}),'Turnier beendet')}/>)
   }
   return <div className="classic-plan">

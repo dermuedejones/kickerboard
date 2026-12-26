@@ -4,6 +4,7 @@ export type Branding = { title:string, icon:string, revision:number }
 export type ScoringMode = 'elo' | 'points' | 'winRate' | 'goalDifference' | 'encounters'
 export type Match = {
   id: string
+  extra?: true
   a: string[]
   b: string[]
   score: [number, number] | null
@@ -13,6 +14,13 @@ export type Match = {
   cancelled?: true
   scoreRemoved?: true
   playedAt?: number
+}
+// An extra game belongs to a tournament, never to its bracket or draw.
+export type ExtraGame = Match & {
+  extra: true
+  date: string
+  roundId?: string
+  after?: string
 }
 export type ScoreChange = {
   liveRevision?: number
@@ -105,6 +113,7 @@ export type Classic = {
   groups?: string[][][]
 }
 export type Tournament = {
+  extraGames?: ExtraGame[]
   invitation?: {id:string, from:string, to:string}
   id: string
   name: string

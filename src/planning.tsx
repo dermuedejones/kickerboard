@@ -191,7 +191,7 @@ function planningWarning(t:Tournament) {
   if (!q || t.finished || (!(q.pause==='skip' && t.paused?.length) && !(q.roundId && (q.minutes || q.limit)))) return ''
   // Use the server's ordering of timeouts, skips and game limits. Disabling
   // refills keeps the original clock and prevents new draws during preview.
-  const preview = {...t,queue:{...q,running:false},rounds:structuredClone(t.rounds)}
+  const preview = {...structuredClone(t),queue:{...q,running:false}}
   const active = rollingRound(preview)
   if (!reconcile(preview)) return ''
   let skipped = 0, cancelled = 0
@@ -202,6 +202,11 @@ function planningWarning(t:Tournament) {
       else if (m.skipped) skipped++
     }
   }
+  preview.extraGames?.forEach((m,i)=>{
+    if (!outstanding(t.extraGames![i])) return
+    if (m.cancelled) cancelled++
+    else if (m.skipped) skipped++
+  })
   const changes = []
   if (active?.ended) {
     const limit = active.ended === 'time' ? 'Zeitlimit' : 'Spiellimit'

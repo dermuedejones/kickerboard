@@ -99,13 +99,75 @@ export function rollingRound(t: Tournament) {
   return id ? t.rounds.find(r => r.id === id) : undefined
 }
 
-export function queued(t: Tournament): Match[] {
+// A manual insertion never consumes a draw slot, a title match or a playoff spot.
+export function scheduled(t: Tournament): Match[] {
   const q = t.queue
   const pending = (m: Match) => status(t, m) === 'pending'
   if (t.classic) return t.rounds.at(-1)?.matches.filter(pending) ?? []
   if (q?.mode !== 'rolling') return t.rounds.flatMap(r => r.matches).filter(pending)
   // A rolling round owns only its own window, including on legacy imports.
   return (rollingRound(t)?.matches ?? []).filter(pending).slice(0, q.window)
+}
+
+// Keep extras in creation order in storage. The newest playable one goes
+// first, unless a live score was already being recorded at insertion time.
+export function queued(t:Tournament): Match[] {
+  const regular = scheduled(t)
+  const extra = t.extraGames?.filter(m=>status(t,m)==='pending').reverse()
+  if (!extra?.length) return regular
+  const pending = [...extra,...regular]
+  const after = extra[0].after
+  if (after) {
+    const index = pending.findIndex(m=>m.id===after)
+    if (index>0) pending.unshift(...pending.splice(index,1))
+  }
+  return pending
+}
+
+// Score consumers include the separately dated games, unlike the draw and
+// playoff routines that must see only the original rounds.
+export function gameRounds(t:Tournament): Round[] {
+  if (!t.extraGames?.length) return t.rounds
+  return [...t.rounds, ...t.extraGames.map(m=>({id:m.id,date:m.date,matches:[m]}))]
+}
+
+export function extraGameCount(t:Tournament, round:Round) {
+  return t.extraGames?.filter(m=>m.roundId===round.id && outstanding(m)).length ?? 0
+}
+
+// Called after schedule changes, including deadlines and explicit round ends.
+export function reconcileExtras(t:Tournament) {
+  if (!t.extraGames?.length) return false
+  const ended = new Map(t.rounds.filter(r=>r.ended).map(r=>[r.id,r]))
+  let changed = false
+  for (const m of t.extraGames) {
+    if (!outstanding(m)) continue
+    const round = m.roundId ? ended.get(m.roundId) : undefined
+    // Scoring the last live fixture can stop the generator. An extra
+    // explicitly queued after that fixture still has to get its turn.
+    if (!t.finished && round?.ended==='limit' && m.after && round.matches.some(g=>g.id===m.after && g.score)) {
+      delete m.roundId
+      changed = true
+    } else if (t.finished || round) {
+      cancelGame(m)
+      changed = true
+    } else if (status(t,m)==='skipped') {
+      m.skipped = true
+      changed = true
+    }
+  }
+  // An old dependency must not come back when a score is removed or a
+  // postponed player returns. Only an uninterrupted live game is protected.
+  if (t.extraGames.some(m=>m.after)) {
+    const current = queued(t)[0]?.id
+    for (const m of t.extraGames) {
+      if (m.after && (m.after!==current || !outstanding(m))) {
+        delete m.after
+        changed = true
+      }
+    }
+  }
+  return changed
 }
 
 export function stoppedQueue(q: QueueSettings): QueueSettings {
@@ -127,7 +189,7 @@ type RoundOptions = RedrawOptions & { roundId?:string }
 // from a break. Both the confirmation dialog and the server use this selection.
 export function redrawTargets(t: Tournament, options: RedrawOptions = {}) {
   const targets = new Set<Match>()
-  const first = options.keepFirst ? queued(t)[0] : undefined
+  const first = options.keepFirst ? scheduled(t)[0] : undefined
   for (const match of rollingRound(t)?.matches ?? []) {
     const state = status(t, match)
     if (match !== first && (state === 'pending' || (options.includePostponed && state === 'postponed'))) {
@@ -303,6 +365,11 @@ export function roundDate(t: Tournament, now: number) {
 // The window is local to the current round. The existing tournament-wide game
 // limit still includes reserved places in earlier rounds and postponed games.
 export function reconcile(t: Tournament, now = Date.now()): boolean {
+  const changed = reconcileSchedule(t,now)
+  return reconcileExtras(t) || changed
+}
+
+function reconcileSchedule(t: Tournament, now: number): boolean {
   const q = t.queue
   if (!q) return false
   let changed = false

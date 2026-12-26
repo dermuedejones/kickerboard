@@ -45,7 +45,7 @@ jobs:
       - name: Check live ratings, player profiles, QR welcome, themes, settings and updates
         run: |
           CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 \
-            test/updates.mjs test/encounterViews.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
+            test/updates.mjs test/encounterViews.mjs test/extraGameViews.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
             test/eloMotion.mjs test/playerStats.mjs test/qrWelcome.mjs test/themes.mjs
       - name: Create and verify the standalone package
         run: |

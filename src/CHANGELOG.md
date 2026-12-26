@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.6.1 · 26.12.2026 · Spiele spontan einschieben
+
+### Spielplan
+
+- Die Turnierleitung kann in jeder Turnierart über „Spiel einschieben“ ein Einzel, ein Einzel gegen ein Doppel oder zwei Doppel frei zusammenstellen.
+- Das Zusatzspiel kommt als Nächstes an die Reihe. Läuft bereits der Torzähler, bleibt die aktuelle Partie zuerst am Tisch. Alle geplanten Begegnungen behalten ihre Reihenfolge.
+- Unter „Alle Spiele“ lassen sich Zusatzspiele separat anzeigen. Ihre Ergebnisse zählen für die persönlichen Ranglisten und Statistiken. Gruppentabellen, Playoffs, Titelverteidigung und das automatische Spiellimit bleiben unverändert.
+
 ## v1.6.0 · 26.12.2026 · Begegnungspunkte
 
 ### Neue Wertung

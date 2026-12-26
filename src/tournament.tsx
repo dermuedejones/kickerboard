@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, LockKeyhole, MonitorPlay, Pause, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, ListPlus, LockKeyhole, MonitorPlay, Pause, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
 import { ClassicPlan } from './ClassicPlan'
 import { Challenges } from './Challenges'
 import { GroupTables } from './ClassicTables'
@@ -9,7 +9,8 @@ import { Reaction } from './ReactionsPanel'
 import { Enrollment, RemoveDemo } from './players'
 import { EnlargedTable, LiveTable } from './rankings'
 import { currentTurn, TurnCalls } from './notifications'
-import { cancellationText, RoundList } from './rounds'
+import { cancellationText, MatchCard, RoundList } from './rounds'
+import { ExtraGameDialog } from './ExtraGameDialog'
 import { Actions, Confirm, Dialog, Empty, Person, games, kindName, linkTo, prettyDate, replace, useApp } from './ui'
 import { demoId } from './seed'
 import { isOpen } from './policy'
@@ -17,11 +18,12 @@ import { TournamentScoringEditor } from './Scoring'
 import { TournamentEditor } from './planning'
 import { StatsUnavailable, TournamentDetails, TournamentSummary, useTournamentStats } from './TournamentSummary'
 import { AllGames, Queue } from './matches'
-import { closedRound, outstanding, stoppedQueue } from './schedule'
+import { closedRound, outstanding, queued, status, stoppedQueue } from './schedule'
 import { Access, PauseButton } from './account'
 import { Camera } from './Camera.tsx'
 import { SpectatorBoard } from './SpectatorBoard'
-import type { Tournament } from './types'
+import type { Match, Tournament } from './types'
+import './extraList.css'
 
 function Roster({t}:{t:Tournament}) {
   const {data,save,show,busy} = useApp()
@@ -80,6 +82,7 @@ function TournamentOptions({t}: {t:Tournament}) {
     <div className="options">
       <button onClick={() => show(<TournamentEditor t={t}/>)}><SlidersHorizontal/>Turnier & Spielplanung</button>
       <button onClick={() => show(<TournamentScoringEditor t={t}/>)}><ChartNoAxesColumn/>Turnierwertung</button>
+      {!t.finished && <button onClick={()=>show(<ExtraGameDialog t={t}/>)}><ListPlus/>Spiel einschieben</button>}
       {!t.finished && !t.classic?.groups && <>
         <button onClick={() => save(replace(data,{...t, registration:!isOpen(t)}),isOpen(t)?'Anmeldung geschlossen':'Anmeldung geöffnet')}><Users/>{isOpen(t) ? 'Anmeldung schließen' : 'Anmeldung öffnen'}</button>
         <button onClick={() => show(<Enrollment t={t}/>)}><UserPlus/>Spieler hinzufügen</button>
@@ -87,7 +90,7 @@ function TournamentOptions({t}: {t:Tournament}) {
       {!t.finished && <button onClick={() => show(<Roster t={t}/>)}><Pause/>Teilnahme verwalten</button>}
       {t.classic?.groups && !t.finished && t.rounds.at(-1)?.matches.every(m=>!m.score) &&
         <button onClick={undoPhase}><RotateCcw/>{stageName(t,t.rounds.length-1)} zurücknehmen</button>}
-      <button disabled={!t.rounds.length || !!t.classic && !classicWinner(t)} onClick={changeStatus}>{t.finished ? <RotateCcw/> : <Flag/>}{t.finished ? 'Turnier fortsetzen' : 'Turnier beenden'}</button>
+      <button disabled={!matches.length || !!t.classic && !classicWinner(t)} onClick={changeStatus}>{t.finished ? <RotateCcw/> : <Flag/>}{t.finished ? 'Turnier fortsetzen' : 'Turnier beenden'}</button>
       {t.id === demoId ? <button className="delete" onClick={() => show(<RemoveDemo/>)}><Trash2/>Beispieldaten entfernen</button> :
         <button className="delete" onClick={removeTournament}><Trash2/>Turnier löschen</button>}
     </div>
@@ -124,7 +127,7 @@ function MobileDetails({t}:{t:Tournament}) {
 export function TournamentBar({t,compact=false}: {t:Tournament,compact?:boolean}) {
   const {show} = useApp()
   const count = games(t).filter(m => m.score).length
-  const state = <span className={'cup-state' + (t.finished ? ' finished' : '')}>{t.finished?'Beendet':t.rounds.length?'Live':'Geplant'}</span>
+  const state = <span className={'cup-state' + (t.finished ? ' finished' : '')}>{t.finished?'Beendet':t.rounds.length || t.extraGames?.length?'Live':'Geplant'}</span>
   return <section className="cup-head">
     <h1 aria-label={t.name}><button onClick={()=>show(compact ? <MobileDetails t={t}/> : <TournamentPicker selected={t}/>)}
       title={compact ? 'Turnierdetails' : 'Turnier wechseln'} aria-label={compact ? 'Turnierdetails' : undefined} aria-haspopup="dialog">
@@ -161,10 +164,34 @@ export function TournamentControls({t,compact=false}:{t:Tournament,compact?:bool
         !compact && !session.admin && <span className="reg-state" title="Anmeldung geschlossen"><LockKeyhole size={14}/>Anmeldung<span> geschlossen</span></span>)}
     {session.admin && <>
       {!compact && !t.finished && !session.playerId && <span className="reg-state">{isOpen(t)?'Anmeldung offen':'Anmeldung geschlossen'}</span>}
+      {!compact && !t.finished && <button className="btn outline insert-match" title="Spiel einschieben" aria-label="Spiel einschieben" aria-haspopup="dialog" disabled={busy} onClick={()=>show(<ExtraGameDialog t={t}/>)}><ListPlus size={17}/><span>Spiel einschieben</span></button>}
       {!compact && !t.finished && !t.classic?.groups && <button className="btn outline add-member" onClick={()=>show(<Enrollment t={t}/>)}><UserPlus size={16}/>Spieler hinzufügen</button>}
       <TournamentOptionsButton t={t} compact={compact}/>
     </>}
   </div>
+}
+
+function ExtraGames({t,turn}:{t:Tournament,turn?:Match}) {
+  const extras = t.extraGames
+  if (t.finished || !extras?.some(outstanding)) return null
+  const queue = queued(t)
+  const pending = queue.filter(m=>m.extra)
+  const postponed = extras.filter(m=>status(t,m)==='postponed')
+  if (!pending.length && !postponed.length) return null
+  const numbers = new Map(extras.map((m,i)=>[m.id,i]))
+  const now = !!queue[0]?.extra
+  const title = !pending.length ? 'Verschoben' : now ? 'Jetzt am Tisch' : 'Nach dem laufenden Spiel'
+  const card = (m:Match)=><MatchCard key={m.id} t={t} match={m} index={numbers.get(m.id)!} turn={m===turn}/>
+  return <section className="extra-list" aria-label="Zusatzspiele">
+    <h2><ListPlus size={20}/>{title}</h2>
+    <div className="match-list">
+      {now && card(pending[0])}
+      {now && pending.length>1 && <h3>Danach</h3>}
+      {pending.slice(now?1:0).map(card)}
+      {!!pending.length && !!postponed.length && <h3>Verschoben</h3>}
+      {postponed.map(card)}
+    </div>
+  </section>
 }
 
 export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:boolean,offline:boolean,compact:boolean}) {
@@ -178,9 +205,11 @@ export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:b
   const caller = !onScreen && !offline && session.playerId
   // Put the current call directly on the free-play match. Keep other
   // tournament calls above the bar, including while viewing the gallery.
-  const turn = caller && !t.classic && tab==='plan' ? currentTurn(t,caller) : undefined
+  const next = caller && tab==='plan' ? currentTurn(t,caller) : undefined
+  const turn = t.classic || next?.extra ? undefined : next
+  const extras = !onScreen && tab==='plan' && <ExtraGames t={t} turn={next}/>
   return <>
-    {caller && <TurnCalls playerId={caller} except={turn && t.id}/>}
+    {caller && <TurnCalls playerId={caller} except={turn || next?.extra ? t.id : undefined}/>}
     {onScreen ? <SpectatorBoard t={t} offline={offline}/> : !compact && <TournamentBar t={t}/>}
     <div className="board-tools" hidden={onScreen}>
       <div className="board-tabs" role="group" aria-label="Turnieransichten">
@@ -194,9 +223,10 @@ export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:b
     </div>
     {!onScreen && tab==='all' && <AllGames t={t}/>}
     <Gallery key={session.playerId || (session.admin ? 'admin' : 'guest')} t={t} active={!onScreen && tab==='gallery'}/>
-    {!onScreen && t.classic && tab==='plan' && <ClassicPlan key={t.id+'-'+t.rounds.length} t={t}/>}
+    {!onScreen && t.classic && tab==='plan' && <>{extras}<ClassicPlan key={t.id+'-'+t.rounds.length} t={t}/></>}
     <div className="dashboard" hidden={onScreen || tab==='all' || tab==='gallery' || (!!t.classic && tab!=='camera')}>
       <div hidden={tab==='camera'}>
+        {!t.classic && extras}
         {!onScreen && !t.classic && (t.queue?.challenge && !t.finished ? <Challenges t={t} turn={turn}/> :
           t.queue?.mode === 'rolling' && !t.finished ? <Queue t={t} turn={turn}/> : <RoundList key={t.id} t={t} turn={turn}/>)}
       </div>

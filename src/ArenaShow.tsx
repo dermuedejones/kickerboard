@@ -64,8 +64,9 @@ export function ArenaShow({t,event,duration,dismiss}:{
   const {cue,match,score,side,preview}=event
   const win=cue==='win'
   const intro=cue==='intro'
-  const round=t.rounds.findIndex(r=>r.matches.some(m=>m.id===match.id))
-  const game=round>=0 ? t.rounds[round].matches.findIndex(m=>m.id===match.id)+1 : 0
+  const round=match.extra ? -1 : t.rounds.findIndex(r=>r.matches.some(m=>m.id===match.id))
+  const games=match.extra ? t.extraGames : t.rounds[round]?.matches
+  const game=(games?.findIndex(m=>m.id===match.id) ?? -1)+1
   const title=intro?'Anpfiff':win?'Sieg!':score?.includes(5)?'5. Tor!':'Tor!'
   const caption=intro?'Zuerst 5 Tore':win?'Spiel beendet':score?.includes(5)?'Bestätigung offen':
     score?.includes(4)?score[0]===score[1]?'Entscheidungstor':'Matchball':'Live-Spielstand'
@@ -105,6 +106,8 @@ export function ArenaShow({t,event,duration,dismiss}:{
       </div>
       <div className="arena-ribbon">{caption}</div>
     </div>
-    <div className="arena-footer">{!preview && round>=0 && <>{stageName(t,round)}<i/>Spiel {game}<i/></>}{modeName(match)}</div>
+    <div className="arena-footer">{!preview && game>0 && (match.extra
+      ? <>Zusatzspiel Z{game}<i/></>
+      : <>{stageName(t,round)}<i/>Spiel {game}<i/></>)}{modeName(match)}</div>
   </section>
 }

@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule'
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X, Check, ChevronDown } from 'lucide-react'
 import { scoringLabel, scoringName, scoringText } from './elo'
@@ -12,7 +13,7 @@ export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomVal
 export const prettyDate = (s: string) => new Date(s + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
 export const kindName = (t: Tournament) => (t.classic ? 'Gruppen & Playoffs · ' : '') + (t.kind === 'day' ? 'Tagesturnier' : 'Mehrtägiges Turnier')
 export const modeName = (m: Pick<Match,'a'|'b'>) => m.a.length !== m.b.length ? 'Einzel gegen Doppel' : m.a.length === 2 ? 'Doppel' : 'Einzel'
-export const games = (t: Tournament) => t.rounds.flatMap(r => r.matches)
+export const games = (t: Tournament) => gameRounds(t).flatMap(r => r.matches)
 export const number = (value: number) => value.toLocaleString('de-DE')
 export const linkTo = (t: Tournament) => '#turnier/' + t.id
 export function shortName(name: string) {

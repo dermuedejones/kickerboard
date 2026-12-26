@@ -6,7 +6,7 @@ import { Actions, Confirm, Dialog, Empty, linkTo, modeName, Person, prettyDate, 
 import { today } from './seed'
 import type { DrawMode, Match, Player, Tournament, Round } from './types'
 
-import { outstanding, roundsBeforeStart, scheduleRound, status } from './schedule'
+import { extraGameCount, outstanding, roundsBeforeStart, scheduleRound, status } from './schedule'
 import { formats, minimum, strategies } from './planning'
 import { canScore, ownOpenGame } from './scoreAccess'
 import { ScoreEditor, ScoreSide } from './ScoreEditor'
@@ -34,10 +34,11 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
   const icon = m.a.length !== m.b.length ? <UserRoundPlus/> : m.a.length === 1 ? <User/> : <Users/>
   const type = m.a.length !== m.b.length ? 'mixed' : m.a.length === 1 ? 'single' : 'double'
   const edit = () => show(<ScoreEditor match={m} t={t}/>)
-  const reaction = <Reaction kind="match" id={m.id} label={'Spiel '+(index+1)}/>
+  const label = (m.extra ? 'Zusatzspiel Z' : 'Spiel ') + (index+1)
+  const reaction = <Reaction kind="match" id={m.id} label={label}/>
   const playedIcon = editable ? <Pencil size={14}/> : <CircleCheck size={15}/>
   const tag = compact ? <span className="scored" title={'Spiel '+(index+1)}>{playedIcon}#{index+1}</span> : <div className="match-meta">
-    <span>Spiel {index+1}{group && <b className="match-group"> · {group}</b>}</span><span className={'format ' + type}>{icon}{modeName(m)}</span>
+    <span>{label}{group && <b className="match-group"> · {group}</b>}</span><span className={'format ' + type}>{icon}{modeName(m)}</span>
     {turn ? null : m.score ? <span className="scored">{playedIcon}{editable ? 'Bearbeiten' : 'Gespielt'}</span> :
       state==='removed' ? <span className="game-state removed">Ergebnis entfernt</span> :
       state==='cancelled' ? <span className="game-state cancelled"><CircleX size={14}/>Abgesagt</span> :
@@ -69,7 +70,7 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
       <TurnCall key={session.playerId} playerId={session.playerId} t={t} match={m} inline/>
     </div>}
     {tag}{body}{compact && reaction}
-    {editable && <button className="score-access" aria-label={'Spiel ' + (index + 1) + (m.score ? ' – Ergebnis bearbeiten' : ' – Ergebnis eintragen')} onClick={edit}>
+    {editable && <button className="score-access" aria-label={label + (m.score ? ' – Ergebnis bearbeiten' : ' – Ergebnis eintragen')} onClick={edit}>
       {!m.score && <span className="enter-score"><Pencil size={16}/> {live?'Live zählen':'Ergebnis eintragen'}</span>}
     </button>}
   </article>
@@ -121,7 +122,7 @@ export function cancellationText(count:number) {
 export function EndRound({t,round}:{t:Tournament,round?:Round}) {
   const {action,data} = useApp()
   const number = round ? t.rounds.indexOf(round)+1 : t.rounds.length+1
-  const count = round?.matches.filter(outstanding).length ?? 0
+  const count = round ? round.matches.filter(outstanding).length + extraGameCount(t,round) : 0
   return <Confirm title={'Runde '+number+' beenden?'}
     text={(count ? cancellationText(count)+' ' : '') + 'Bisherige Ergebnisse bleiben erhalten.'}
     label="Runde beenden" danger={count>0}
@@ -141,10 +142,12 @@ export function RoundList({t,turn}: {t:Tournament,turn?:Match}) {
   const cancelled = round?.matches.filter(m=>m.cancelled).length ?? 0
   const canEdit = session.admin && !t.finished && remaining > 0 && !(round?.rolling && round.matches.length > 100)
   const pendingOnly = remaining > 0 && round?.id === pendingRound
-  const idle = round ? t.players.filter(id => !round.matches.some(m => m.a.includes(id) || m.b.includes(id))) : []
+  const appearances = round ? [...round.matches,...(t.extraGames??[]).filter(m=>m.roundId===round.id && !m.skipped)] : []
+  const idle = round ? t.players.filter(id => !appearances.some(m => m.a.includes(id) || m.b.includes(id))) : []
   const selectRound = (i:number) => setSelected(i === t.rounds.length - 1 ? '' : t.rounds[i].id)
   const ready = t.players.filter(id=>!t.paused?.includes(id)).length >= 2
-  const drawButton = session.admin && ready && <button className="btn primary draw-btn" onClick={() => show(<DrawEditor t={t} onDone={() => setSelected('')}/>)}><Shuffle size={17}/>{round ? 'Neue Runde' : 'Runde auslosen'}</button>
+  const drawButton = session.admin && ready && !t.finished && <button className="btn primary draw-btn" onClick={() => show(<DrawEditor t={t} onDone={() => setSelected('')}/>)}><Shuffle size={17}/>{round ? 'Neue Runde' : 'Runde auslosen'}</button>
+  if (!round && t.finished) return null
   if (!round) return <section className="panel"><Empty title="Bereit für die erste Runde" text={ready ? (session.admin ? 'Lose die ersten Partien aus und passe die Besetzung bei Bedarf an.' : 'Die Turnierleitung lost die erste Runde aus.') : 'Zum Spielen müssen mindestens zwei Spieler aktiv sein.'}>{drawButton}</Empty></section>
   return <section className="rounds">
     <div className={round.sequential && !round.ended && !skipped && !cancelled && !removed && t.kind !== 'league' ? 'round-toolbar' : undefined}>
@@ -161,7 +164,7 @@ export function RoundList({t,turn}: {t:Tournament,turn?:Match}) {
           </div>
         </div>
         {session.admin && !t.finished && <div className="rolling-actions manual-actions">
-          {!round.ended && round.matches.some(outstanding) && <button className="btn draw-btn outline" disabled={busy} onClick={()=>show(<EndRound t={t} round={round}/>)}><Square size={14}/>Runde beenden</button>}
+          {!round.ended && (round.matches.some(outstanding) || extraGameCount(t,round)>0) && <button className="btn draw-btn outline" disabled={busy} onClick={()=>show(<EndRound t={t} round={round}/>)}><Square size={14}/>Runde beenden</button>}
           {drawButton}
         </div>}
       </div>
@@ -191,7 +194,8 @@ interface DrawProps {
 export function DrawEditor({t, current, newPlayers = [], back, onDone}: DrawProps) {
   const {data, busy, save, show} = useApp()
   const history = useMemo(()=>current ? t.rounds : roundsBeforeStart(t.rounds),[current,t.rounds])
-  const closing = !current && t.rounds.at(-1)?.matches.filter(outstanding).length
+  const previous = t.rounds.at(-1)
+  const closing = !current && previous && previous.matches.filter(outstanding).length + extraGameCount(t,previous)
   const [date, setDate] = useState(current?.date ?? (t.kind === 'day' || !t.rounds.length ? t.date : [today(),t.rounds.at(-1)!.date].sort().at(-1)!))
   const locked = current?.matches.filter(m => status(t,m) !== 'pending') || []
   const lockedIds = locked.flatMap(m => [...m.a, ...m.b])

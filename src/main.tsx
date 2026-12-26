@@ -10,7 +10,7 @@ import { forgetAdminKey, rememberAdminLogin } from './AdminQr'
 import { TournamentWelcome } from './TournamentWelcome'
 import { PlayerStats } from './PlayerStats.tsx'
 import { EloToast, useTournamentElo } from './EloMotion'
-import { AppContext, Confirm, linkTo, useApp } from './ui'
+import { AppContext, Confirm, games, linkTo, useApp } from './ui'
 import { Enrollment, Players } from './players'
 import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
 import { Dashboard, TournamentBar, TournamentControls, Tournaments } from './tournament'
@@ -234,9 +234,13 @@ function App() {
     try {
       const result = await fetch('/api/'+resource,{method:resource === 'score' ? 'PATCH' : resource === 'state' ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
         signal:AbortSignal.timeout(resource === 'score' ? 15000 : 60000)})
-      if (result.status === 409 && ['state','score','round','tournament/delete'].includes(resource)) {
+      if (result.status === 409 && ['state','score','round','extra-game','tournament/delete'].includes(resource)) {
         const latest = await getData()
         setData(latest)
+        if (resource==='extra-game') {
+          setError('Der Spielplan wurde aktualisiert. Prüfe deine Auswahl und bestätige sie erneut.')
+          return false
+        }
         // The global version also changes when another tournament receives a result.
         // These editors rebuild their payload from the current context on each submit.
         // Keep the draft only if its roster and source tournament are unchanged.
@@ -260,7 +264,7 @@ function App() {
       if (!result.ok) throw new Error(updated.error)
       if (resource === 'branding') setBranding(updated)
       else if (!resource.startsWith('auth/')) setData(updated)
-      if (!['state','score','tournament/delete','branding'].includes(resource)) {
+      if (!['state','score','extra-game','tournament/delete','branding'].includes(resource)) {
         const next = (await getSession()).session
         if (!next.admin || next.playerId) forgetAdminKey()
         else if (resource === 'auth/admin') rememberAdminLogin((body as {key:string}).key)
@@ -303,7 +307,7 @@ function App() {
   // The game can move to a different filter or queue position after removal.
   // Use the latest server copy, never the editor's previous score.
   const cleared = typeof toast !== 'string' && session.admin && t && t.id === toast.tournamentId &&
-    t.rounds.flatMap(r => r.matches).find(m => m.id === toast.matchId && !m.score && (!m.skipped || m.scoreRemoved))
+    games(t).find(m => m.id === toast.matchId && !m.score && (!m.skipped || m.scoreRemoved))
   const adminMenu = compact && session.canAdmin && session.admin
   const management = session.admin && <>
     <button className={adminMenu ? 'manage' : 'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)} title="Einstellungen" aria-label="Einstellungen">

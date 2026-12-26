@@ -216,7 +216,7 @@ function Matchup({match,number,live,paused}:{match:Match,number:number,live:bool
     <div className="tv-feature">
       <div className="tv-game-label">
         <strong>{label}</strong>
-        <span>Spiel {number}<span> · {modeName(match)}</span></span>
+        <span>{match.extra ? 'Zusatzspiel Z' : 'Spiel '}{number}<span> · {modeName(match)}</span></span>
       </div>
       <div className="tv-duel">{side(match.a)}
         <EncounterStack match={match}>
@@ -277,7 +277,8 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
   const featured = !offline && !photo && !(live && result) ? pending[0] : undefined
   const queue = useMemo(()=>featured ? pending.slice(1) : pending.slice(0,3),[pending,featured])
   const paused = t.queue?.mode==='rolling' && t.queue.pausedAt !== undefined
-  const schedule = featured && !t.classic ? t.rounds.find(r=>r.matches.includes(featured))!.matches : matches
+  const schedule:Match[] = featured?.extra ? t.extraGames ?? [] :
+    featured && !t.classic ? t.rounds.find(r=>r.matches.includes(featured))!.matches : matches
   const match = result ?? (!live ? last : undefined)
   const compact = featured && !result
   const showElo = !!result && elo?.matches.length===1 && elo.matches[0].id===result.id
@@ -312,7 +313,7 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
 function Upcoming({t,queue,featured,paused}: {t:Tournament,queue:Match[],featured:boolean,paused:boolean}) {
   const list = useRowMotion<HTMLOListElement>(queue)
   const winner = useMemo(()=>t.classic && classicWinner(t),[t])
-  if (winner) return <section className="tv-queue tv-panel tv-champion">
+  if (winner && !queue.length) return <section className="tv-queue tv-panel tv-champion">
     <div className="tv-section-head"><h2><Trophy/>Turniersieger</h2></div>
     <Team ids={winner}/>
   </section>
@@ -495,7 +496,8 @@ export function SpectatorBoard({t,offline}: {t:Tournament,offline:boolean}) {
       <h1 title={t.name}>{t.name}</h1>
       {!offline && pending.length>0 && t.queue?.pausedAt===undefined &&
         <span className="tv-playing" title="Turnier läuft">Live</span>}
-      {!!t.rounds.length && <span className="tv-round">{stageName(t,t.rounds.length-1)}</span>}
+      {pending[0]?.extra ? <span className="tv-round">Zusatzspiel</span> :
+        !!t.rounds.length && <span className="tv-round">{stageName(t,t.rounds.length-1)}</span>}
       <div className="tv-controls">
         {offline ? <strong role="alert"><WifiOff size={18}/>Offline</strong> :
           <span><Swords size={18}/>{played} {played===1?'Spiel':'Spiele'}</span>}

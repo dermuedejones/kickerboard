@@ -20,6 +20,7 @@ export function Challenges({t,turn}:{t:Tournament,turn?:Match}) {
     {tournamentId:t.id,command,to:target,id:offer?.id},
     {invite:'Herausforderung gesendet',accept:'Die Partie kann beginnen',cancel:'Einladung beendet'}[command])
   const open=t.rounds.find(r=>r.matches.some(outstanding))
+  const extras=t.extraGames?.some(outstanding)
   const last=t.rounds.findLast(r=>r.matches.some(m=>m.score))
   const canInvite=player && active.includes(player)
   const invited=offer && player===offer.to
@@ -55,13 +56,13 @@ export function Challenges({t,turn}:{t:Tournament,turn?:Match}) {
         </div>}
       </> : canInvite && target ? <>
         <h3>Wen forderst du heraus?</h3>
-        <p>Nach der Zusage spielt ihr direkt gegeneinander. Das Ergebnis zählt für die Tabelle.</p>
+        <p>{extras?'Nach der Zusage steht euer Duell hinter den Zusatzspielen.':'Nach der Zusage spielt ihr direkt gegeneinander.'} Das Ergebnis zählt für die Tabelle.</p>
         <Select label="Gegner auswählen" value={target} onChange={setPicked}>
           {candidates.map(id=><option key={id} value={id}>{displayName(players.get(id)!)}</option>)}
         </Select>
         <button type="button" className="btn primary" disabled={busy} onClick={()=>send('invite')}><Swords size={17}/>Herausfordern</button>
       </> : <>
-        <h3>Der Tisch ist frei</h3>
+        <h3>{extras?'Noch keine Herausforderung':'Der Tisch ist frei'}</h3>
         <p>{player && t.paused?.includes(player)?'Beende deine Pause, um wieder mitzuspielen.':
           active.length<2?'Für ein Duell müssen zwei Spieler aktiv sein.':
           'Aktive Teilnehmer können von ihrem Spielerprofil aus eine Herausforderung senden. Nach der Zusage startet das Spiel.'}</p>

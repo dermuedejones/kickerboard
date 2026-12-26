@@ -1,0 +1,20 @@
+.extra-game .extra-formats {margin:0 0 15px}
+.extra-game .extra-formats button {padding:0 3px;min-height:39px;font-size:13px;white-space:nowrap}
+.extra-team {display:grid;grid-template-columns:65px minmax(0,1fr);align-items:center;gap:8px}
+.extra-team strong {font-size:14px}
+.extra-team small {display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:500}
+.extra-seat {display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center}
+.extra-seat+.extra-seat {margin-top:7px}
+.extra-seat>span:first-child:not(.avatar) {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--muted)}
+.extra-game .extra-between {display:flex;align-items:center;justify-content:space-between;gap:5px;margin:6px 0}
+.extra-between .text-button {min-height:40px;font-size:13px;gap:6px}
+.extra-between .encounter-hint {background:var(--pale);color:var(--green);font-size:12px;padding:5px 9px;border-radius:9px}
+.extra-game .hint {margin:14px 0 0}
+.extra-formats+.hint {margin:-5px 0 14px}
+@media (max-width:480px) {
+  .extra-team {grid-template-columns:54px minmax(0,1fr);gap:6px}
+  .extra-seat {gap:6px}
+  .extra-team select {padding-left:8px}
+  .extra-game .actions {flex-wrap:wrap}
+  .extra-game .actions .btn {padding:0 8px}
+}

@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule.ts'
 import { rankings, scoringFor } from './elo.ts'
 import { realTournaments } from './seed.ts'
 import type { Match, RankingMode, State } from './types.ts'
@@ -40,7 +41,7 @@ export function playerStats(data:State, id:string, tournamentId = '', filter = n
   // Tournaments are stored newest first, rounds and matches oldest first.
   // The round date and stable draw order also cover imports without playedAt.
   for (const cup of cups.toReversed()) {
-    for (const round of cup.rounds) {
+    for (const round of gameRounds(cup)) {
       if (year && (!round.date.startsWith(year) || Number(round.date.slice(5,7))>until)) continue
       const date = Date.parse(round.date)
       for (const match of round.matches) {

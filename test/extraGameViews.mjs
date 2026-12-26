@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import test from 'node:test'
+import { chromium } from 'playwright-core'
+import { build } from 'vite'
+import { createServer } from '../server.ts'
+import { queued, queueDefaults } from '../src/schedule.ts'
+
+const button = (page,name) => page.getByRole('button',{name,exact:true})
+const field = (page,name) => page.getByLabel(name,{exact:true})
+
+test('inserting games before a draw and mid-round preserves the schedule, turn and result entry',async t=>{
+  const root = 'scratch/extra-game-dist'
+  await build({build:{outDir:root},logLevel:'error'})
+  const adminKey = crypto.randomUUID()
+  const server = createServer({database:':memory:',demo:true,root,adminKey})
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  const baseURL = 'http://127.0.0.1:'+server.address().port
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
+  t.after(()=>browser.close())
+  const admin = await browser.newPage({baseURL,viewport:{width:1280,height:840}})
+  const phone = await browser.newPage({baseURL,isMobile:true,hasTouch:true,viewport:{width:360,height:740}})
+  const errors = []
+  for (const page of [admin,phone]) {
+    page.setDefaultTimeout(12000)
+    page.on('pageerror',err=>errors.push(err.message))
+  }
+  const api = admin.request
+  const read = async () => (await api.get('/api/state')).json()
+  const find = async id => (await read()).tournaments.find(t=>t.id===id)
+  assert.ok((await api.post('/api/auth/admin',{data:{key:adminKey}})).ok())
+  const state = await read()
+  const source = state.tournaments[0]
+  const [a,b,c,d] = source.players
+  const cup=(id,name,options)=>({id,name,kind:'day',date:source.date,finished:false,players:[a,b,c,d],rounds:[],...options})
+  state.tournaments.push(
+    cup('classic','Pokal',{classic:{format:'single',groupCount:1,qualifiers:2}}),
+    cup('king','Tischkönig',{queue:{...queueDefaults,king:true,mode:'rolling',window:1,format:'single',running:true}}),
+    cup('duel','Duell',{queue:{...queueDefaults,challenge:true,format:'single'}}),
+    cup('rolling','Sommerliga',{queue:{...queueDefaults,mode:'rolling',window:2,limit:2,running:true}}),
+  )
+  const saved=await api.put('/api/state',{data:state})
+  assert.ok(saved.ok(),await saved.text())
+  const {token}=await (await api.post('/api/auth/link',{data:{playerId:a}})).json()
+  assert.ok((await phone.request.post('/api/auth/redeem',{data:{token}})).ok())
+  await phone.goto('/#turnier/'+source.id)
+  await phone.locator('.match-card').first().waitFor()
+  assert.equal(await button(phone,'Spiel einschieben').count(),0)
+  const dialog=admin.getByRole('dialog')
+  const insert=async(id,left,right,mobile=false)=>{
+    await admin.goto('/#turnier/'+id)
+    const cup=await find(id)
+    await admin.getByRole('heading',{name:cup.name,level:1,exact:true}).waitFor()
+    if(mobile) await button(admin,'Turnieroptionen').click()
+    await button(mobile?dialog:admin,'Spiel einschieben').click()
+    const label=left.length+right.length===2?'Einzel gegen Einzel':left.length+right.length===3?'Einzel gegen Doppel':'Doppel gegen Doppel'
+    await button(dialog,label).click()
+    if(left.length>right.length) await button(dialog,'Seiten tauschen').click()
+    const submit=button(dialog,'Als Nächstes einplanen')
+    assert.ok(await submit.isDisabled())
+    for(const [team,ids] of [['A',left],['B',right]]) for(const [j,value] of ids.entries()) {
+      await field(dialog,'Team '+team+', Spieler '+(j+1)).selectOption(value)
+    }
+    assert.ok(await field(dialog,'Team B, Spieler 1').locator('option[value="'+left[0]+'"]').isDisabled())
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth))
+    if(process.env.EXTRA_SHOTS) await admin.screenshot({path:'scratch/release161/dialog-'+id+'.png'})
+    await submit.click()
+    await dialog.waitFor({state:'hidden'})
+    await admin.locator('.extra-list .match-card').first().waitFor()
+    const updated=await find(id)
+    assert.deepEqual(updated.rounds,cup.rounds)
+    const [now,...later]=queued(updated)
+    assert.deepEqual([now.a,now.b],[left,right])
+    assert.deepEqual(later,queued(cup))
+    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(process.env.EXTRA_SHOTS) await admin.screenshot({path:'scratch/release161/plan-'+id+'.png'})
+  }
+  await insert(source.id,[a],[b,c])
+  await phone.locator('.extra-list .my-turn').waitFor()
+  if(process.env.EXTRA_SHOTS) await phone.screenshot({path:'scratch/release161/player.png'})
+  await button(phone,'Zusatzspiel Z1 – Ergebnis eintragen').click()
+  const sheet=phone.getByRole('dialog')
+  await button(sheet,'5:2').click()
+  await button(sheet,'5:2 speichern').click()
+  await sheet.waitFor({state:'hidden'})
+  await admin.locator('.extra-list').waitFor({state:'hidden'})
+  const after=await find(source.id)
+  assert.deepEqual(after.rounds,source.rounds)
+  assert.deepEqual(queued(after),queued(source))
+  await button(admin,'Alle Spiele').click()
+  await field(admin,'Nach Runde filtern').selectOption(':extra')
+  assert.equal(await admin.locator('.games-table tbody tr').count(),1)
+  await admin.locator('.games-table').getByText('5 : 2',{exact:true}).waitFor()
+  await button(admin,'Spielplan').click()
+  await admin.setViewportSize({width:320,height:710})
+  await insert('classic',[a,b],[c,d],true)
+  await button(admin,'Gruppen auslosen').waitFor()
+  await insert('duel',[d,c],[b],true)
+  await insert('king',[b],[d],true)
+  await admin.setViewportSize({width:1280,height:840})
+  await insert('rolling',[a,b],[c,d])
+  await button(admin,'Alle Spiele').click()
+  const rows=admin.locator('.games-table tbody tr')
+  assert.equal(await rows.count(),3)
+  assert.deepEqual(await rows.locator('td:first-child b').allTextContents(),['Z1','#1','#2'])
+  assert.deepEqual(await rows.locator('.game-state').allTextContents(),['Warteschlange 1','Warteschlange 2','Warteschlange 3'])
+  assert.deepEqual(errors,[])
+})

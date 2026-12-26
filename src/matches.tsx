@@ -3,10 +3,10 @@ import { EncounterStack } from './EncounterHint'
 import { useLiveMatch } from './goalFeed'
 import { useState } from 'react'
 import { Check, CircleX, Clock, Crown, ListOrdered, Pause, Pencil, Play, Shuffle, SkipForward, SlidersHorizontal, Square } from 'lucide-react'
-import { defendingSide, latestResult, needsLateEntry, outstanding, queued, redrawTargets, remainingTime, rollingRound, status } from './schedule'
+import { defendingSide, extraGameCount, latestResult, needsLateEntry, outstanding, queued, redrawTargets, remainingTime, rollingRound, scheduled, status } from './schedule'
 import { TournamentEditor, formats, kingStrategies, minimum, strategies } from './planning'
 import { cancellationText, canScore, EndRound, MatchList, ownOpenGame, ScoreEditor } from './rounds'
-import { Actions, Confirm, Dialog, Empty, games, modeName, Person, prettyDate, replace, Select, useApp } from './ui'
+import { Actions, Confirm, Dialog, Empty, modeName, Person, prettyDate, replace, Select, useApp } from './ui'
 import { displayName } from './policy'
 import { Reaction } from './ReactionsPanel'
 import type { Match, Tournament } from './types'
@@ -17,28 +17,40 @@ export function AllGames({t}:{t:Tournament}) {
   const [filter,setFilter] = useState('all')
   const [who,setWho] = useState('')
   const [roundFilter,setRoundFilter] = useState('')
-  const selectedRound = t.rounds.findIndex(r=>r.id===roundFilter) + 1
+  const extras = t.extraGames ?? []
+  const extraOnly = !!extras.length && roundFilter === ':extra'
+  const roundNumbers = new Map(t.rounds.map((r,i)=>[r.id,i+1]))
+  const selectedRound = roundNumbers.get(roundFilter)
   const ready = queued(t)
   const live = useLiveMatch(ready[0])
-  const queue = t.queue?.mode === 'rolling' ? ready : []
+  const showQueue = t.queue?.mode === 'rolling' || ready.some(m=>m.extra)
   const groupNames = new Map(t.classic?.groups?.flatMap((g,i)=>g.flat().map(id=>[id,'Gruppe '+String.fromCharCode(65+i)] as const)))
   const phase = (i:number) => t.classic ? stageName(t,i) : 'Runde '+(i+1)
-  const positions = new Map(queue.map((m,i)=>[m.id,i+1]))
-  const items = t.rounds.flatMap((round,r) => round.matches.map((m,i)=>({date:round.date,round:r+1,local:i+1,m}))).map((item,i)=>({...item,n:i+1}))
-    .filter(({m,round})=>(!selectedRound || round === selectedRound) && (filter === 'all' || status(t,m) === filter) && (!who || [...m.a,...m.b].includes(who)))
+  const positions = new Map(ready.map((m,i)=>[m.id,i+1]))
+  // Extra games have independent numbers. Sorting the queue must never
+  // renumber fixtures or make an extra look like a group or playoff game.
+  const entries = t.rounds.flatMap((round,r) => round.matches.map((m,i)=>({date:round.date,round:r+1,local:i+1,m})))
+  extras.forEach((m,i)=>entries.push({date:m.date,round:roundNumbers.get(m.roundId ?? '') ?? 0,local:i+1,m}))
+  const items = entries.map((item,i)=>({...item,n:i+1}))
+    .filter(({m,round})=>(extraOnly ? m.extra : !selectedRound || round === selectedRound) && (filter === 'all' || status(t,m) === filter) && (!who || [...m.a,...m.b].includes(who)))
     .sort((a,b)=>{
       const priority = (m:Match) => ({pending:0,removed:1,postponed:2,played:3,skipped:4,cancelled:5})[status(t,m)]
-      return priority(a.m)-priority(b.m) || (a.m.score ? (b.m.playedAt || 0)-(a.m.playedAt || 0) || b.n-a.n : a.n-b.n)
+      return priority(a.m)-priority(b.m) ||
+        (positions.get(a.m.id) ?? ready.length+1) - (positions.get(b.m.id) ?? ready.length+1) ||
+        (a.m.score ? (b.m.playedAt || 0)-(a.m.playedAt || 0) || b.n-a.n : a.n-b.n)
     })
   function skip(match:Match) {
-    const rounds = t.rounds.map(r=>({...r,matches:r.matches.map(m=>m.id===match.id?{...m,skipped:true}:m)}))
-    show(<Confirm title="Spiel überspringen?" text="Die Partie bleibt im Verlauf sichtbar und zählt nicht für die Wertung." label="Überspringen" action={()=>save(replace(data,{...t,rounds}),'Spiel übersprungen')}/>)
+    const updated = match.extra
+      ? {...t, extraGames:extras.map(m=>m.id===match.id?{...m,skipped:true}:m)}
+      : {...t, rounds:t.rounds.map(r=>({...r,matches:r.matches.map(m=>m.id===match.id?{...m,skipped:true}:m)}))}
+    show(<Confirm title="Spiel überspringen?" text="Die Partie bleibt im Verlauf sichtbar und zählt nicht für die Wertung." label="Überspringen" action={()=>save(replace(data,updated),'Spiel übersprungen')}/>)
   }
   return <section className="panel game-history">
     <div className="filters">
       <h2>Alle Spiele <small>{items.length}</small></h2>
-      {t.rounds.length>1 && <Select label="Nach Runde filtern" value={selectedRound ? roundFilter : ''} onChange={setRoundFilter}>
+      {(t.rounds.length>1 || !!extras.length && !!t.rounds.length) && <Select label="Nach Runde filtern" value={selectedRound || extraOnly ? roundFilter : ''} onChange={setRoundFilter}>
         <option value="">Alle Runden</option>
+        {!!extras.length && <option value=":extra">Zusatzspiele</option>}
         {t.rounds.map((r,i)=><option key={r.id} value={r.id}>{phase(i)}</option>)}
       </Select>}
       <Select label="Spielstatus" value={filter} onChange={setFilter}><option value="all">Alle Status</option>
@@ -52,11 +64,11 @@ export function AllGames({t}:{t:Tournament}) {
       <tbody>{items.map(({m,date,round,n,local})=>{
         const state = status(t,m)
         const edit = canScore(t,m,session)
-        const position = positions.get(m.id)
+        const position = showQueue && positions.get(m.id)
         const counting = live?.matchId===m.id
         const score = counting ? live.score : m.score
         return <tr key={m.id}>
-          <td><b>#{n}</b><small>{round===1 && t.classic ? groupNames.get(m.a[0]) : phase(round-1)}{!t.classic && round>1 && ' · Spiel '+local} · {prettyDate(date)}</small>
+          <td><b>{m.extra ? 'Z'+local : '#'+n}</b><small>{m.extra ? 'Zusatzspiel' : round===1 && t.classic ? groupNames.get(m.a[0]) : phase(round-1)}{!m.extra && !t.classic && round>1 && ' · Spiel '+local} · {prettyDate(date)}</small>
             <small>{modeName(m)}</small></td>
           <td>{m.a.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td><EncounterStack match={m}>{edit ? <button className={session.canAdmin && !ownOpenGame(m,session)?'result-button admin-score':'result-button'} title={m.score?'Ergebnis bearbeiten':'Ergebnis eintragen'} onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
@@ -67,8 +79,8 @@ export function AllGames({t}:{t:Tournament}) {
           <td>{m.b.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td><span className={'game-state ' + state}>{state === 'played' ? <Check size={14}/> : state==='removed' ? <Pencil size={14}/> : state==='postponed' ? <Pause size={13}/> : state==='skipped' ? <SkipForward size={14}/> : state==='cancelled' ? <CircleX size={14}/> : <Clock size={14}/>}
             {counting ? score?.includes(5) ? 'Bestätigung offen' : 'Live' : position ? 'Warteschlange ' + position : labels[state]}</span>
-            <Reaction kind="match" id={m.id} label={'Spiel '+n}/>
-            {session.admin && !t.classic && !t.finished && ['pending','postponed'].includes(state) && <button className="skip" onClick={()=>skip(m)}>Überspringen</button>}
+            <Reaction kind="match" id={m.id} label={m.extra ? 'Zusatzspiel Z'+local : 'Spiel '+n}/>
+            {session.admin && (!t.classic || m.extra) && !t.finished && ['pending','postponed'].includes(state) && <button className="skip" onClick={()=>skip(m)}>Überspringen</button>}
           </td>
         </tr>
       })}</tbody></table> : <Empty title="Keine Spiele" text="Für diese Auswahl gibt es bisher keine Partien."/>}
@@ -81,7 +93,7 @@ function RedrawQueue({t}:{t:Tournament}) {
   const [includePostponed,setIncludePostponed] = useState(false)
   const q = t.queue!
   const round = rollingRound(t)!
-  const first = queued(t)[0]
+  const first = scheduled(t)[0]
   const active = t.players.filter(id=>!t.paused?.includes(id))
   const postponed = round.matches.filter(m=>status(t,m)==='postponed').length
   const pending = round.matches.filter(m=>status(t,m)==='pending').length
@@ -120,21 +132,22 @@ export function Queue({t,turn}:{t:Tournament,turn?:Match}) {
   const q = t.queue!
   const round = rollingRound(t)
   const number = round ? t.rounds.indexOf(round)+1 : t.rounds.length+1
-  const matches = queued(t)
-  const all = games(t)
+  const matches = scheduled(t)
+  const all = t.rounds.flatMap(r=>r.matches)
   const total = all.filter(m=>m.score).length
   const played = round?.matches.filter(m=>m.score).length ?? 0
   const active = !!round || q.running
   const last = t.rounds.at(-1)
   const latest = session.admin && last && latestResult(last.matches)
-  const closing = !active && last ? last.matches.filter(outstanding).length : 0
+  const closingRegular = !active && last ? last.matches.filter(outstanding).length : 0
+  const closing = closingRegular + (!active && last ? extraGameCount(t,last) : 0)
   const open = round?.matches.filter(outstanding).length ?? 0
   const defender = q.king && defendingSide(round)
   const defending = defender && matches[0] && defender.ids.every(id=>matches[0][defender.side].includes(id))
   const waiting = q.king && open>0 && !matches.length
-  const earlier = all.filter(outstanding).length - open - closing
+  const earlier = all.filter(outstanding).length - open - closingRegular
   const capped = q.limit>0 && total>=q.limit
-  const reserved = q.limit>0 && all.filter(m=>!m.skipped).length-closing>=q.limit
+  const reserved = q.limit>0 && all.filter(m=>!m.skipped).length-closingRegular>=q.limit
   const ready = t.players.filter(id=>!t.paused?.includes(id)).length>=minimum[q.format]
   const time = remainingTime(q)
   const end = q.startedAt !== null && q.minutes ? new Date(q.startedAt+(q.pausedMs ?? 0)+q.minutes*60000) : null

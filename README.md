@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.6.0** · [Begegnungspunkte und bisherige Bilanz](#begegnungspunkte) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.6.1** · [Spiele spontan einschieben](#spiele-spontan-einschieben) · [Begegnungspunkte und bisherige Bilanz](#begegnungspunkte) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -189,6 +189,18 @@ Die Navigation unten bleibt erreichbar, auch wenn du durch eine lange Warteschla
 Die Statistik zählt alle Teilnehmer einschließlich pausierender Spieler. Für Spiele und Tore zählen nur Partien mit eingetragenem Ergebnis. Ein 5:3 bringt also ein Spiel und acht Tore, auch im Doppel. Fotos und Gästebucheinträge stammen aus der jeweiligen Turniergalerie. Die Zahl der Reaktionen umfasst alle Emojis auf dem Turnier, seinen Spielen, Fotos und Gästebucheinträgen. Unter **Turnierreaktionen** siehst du auf dem Handy nur die Reaktionen auf das Turnier selbst.
 
 Unter **Weitere Optionen → Layout** wählst du die Ansicht für diesen Browser. **Standard** zeigt eine Karte pro Spiel. **Fokus** hebt die aktuelle Partie im freien Spiel hervor. **Kompakt** zeigt mehr Spiele auf einmal und verschiebt die Navigation auf breiten Bildschirmen nach links. Die Wahl hat keinen Einfluss auf die anderen Geräte, die Reihenfolge oder die Wertung.
+
+### Spiele spontan einschieben
+
+Als Turnierleitung kannst du bei jeder Turnierart eine Partie selbst zusammenstellen, auch vor der ersten Auslosung.
+
+1. Öffne im Admin-Modus **Turnieroptionen → Spiel einschieben**. Am PC findest du die Schaltfläche auch direkt oben im Turnier.
+2. Wähle **1 gegen 1**, **1 gegen 2** oder **2 gegen 2** und besetze beide Teams mit aktiven Teilnehmern. Jeder Spieler kann nur einen Platz belegen. Über **Seiten tauschen** kannst du auch das Doppel links aufstellen.
+3. Tippe auf **Als Nächstes einplanen**. Die neue Partie steht vorne. Werden für die laufende Partie schon Tore gezählt, spielt ihr diese zuerst zu Ende. Die bisherigen Paarungen behalten ihre Reihenfolge und ihre Nummern.
+
+Bei mehreren Zusatzspielen kommt das zuletzt eingeschobene zuerst. Unter **Alle Spiele** findest du sie im Filter **Zusatzspiele** mit eigenen Nummern wie **Z1** und **Z2**. Für Pausen gilt die Einstellung des Turniers. Beendest du eine Runde, werden ihre noch offenen Zusatzspiele ebenfalls abgesagt.
+
+Die Ergebnisse zählen für die persönlichen Ranglisten, Begegnungsbilanzen und Statistiken. Das Spiellimit der Automatik, die Titelverteidigung bei **König des Tisches**, die Gruppentabellen und der Playoff-Baum bleiben unverändert.
 
 ### Klassisches Turnier mit Gruppen und Playoffs
 

@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule.ts'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Tournament, TournamentStats } from './types.ts'
 
@@ -18,7 +19,7 @@ export function createTournamentStats(db: DatabaseSync) {
     const items = new Map<string, TournamentStats>()
     for (const t of tournaments) {
       let games = 0, goals = 0
-      for (const round of t.rounds) {
+      for (const round of gameRounds(t)) {
         for (const { score } of round.matches) {
           if (!score) continue
           games++

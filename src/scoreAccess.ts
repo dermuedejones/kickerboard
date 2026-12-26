@@ -6,6 +6,6 @@ export function ownOpenGame(m:Match,s:Session) {
 }
 export function canScore(t:Tournament,m:Match,s:Session) {
   if (s.admin) return !!m.score || !!m.scoreRemoved || (!t.finished && status(t,m)==='pending')
-  if(t.classic && t.rounds.length>1 && !t.rounds.at(-1)?.matches.some(x=>x.id===m.id)) return false
+  if(!m.extra && t.classic && t.rounds.length>1 && !t.rounds.at(-1)?.matches.some(x=>x.id===m.id)) return false
   return !t.finished && status(t,m)==='pending' && ownOpenGame(m,s)
 }

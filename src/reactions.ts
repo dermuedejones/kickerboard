@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { emojis, type Emoji, type ReactionItem, type ReactionKind } from './emoji.ts'
@@ -79,7 +80,7 @@ export function createReactions(db: DatabaseSync) {
       AND id NOT IN (SELECT value FROM json_each(?))`)
     for (const t of state.tournaments) {
       if (!hasMatches.get(t.id)) continue
-      dropMatches.run(t.id, JSON.stringify(t.rounds.flatMap(r => r.matches.map(m => m.id))))
+      dropMatches.run(t.id, JSON.stringify(gameRounds(t).flatMap(r => r.matches.map(m => m.id))))
     }
   }
 
@@ -89,7 +90,7 @@ export function createReactions(db: DatabaseSync) {
       || typeof id !== 'string' || !/^[\w-]{1,100}$/.test(id)
       || (emoji !== null && !emojis.includes(emoji as Emoji))) return failure(400, 'Ungültige Reaktion.')
     const exists = kind === 'tournament' ? id === t.id
-      : kind === 'match' ? t.rounds.some(r => r.matches.some(m => m.id === id))
+      : kind === 'match' ? gameRounds(t).some(r => r.matches.some(m => m.id === id))
       : galleryItem.get(t.id, kind, id)
     if (!exists) return failure(404, 'Dieser Inhalt ist nicht mehr verfügbar.')
 

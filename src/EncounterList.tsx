@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule'
 import { useMemo, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { aggregateEncounters, encounterKey } from './encounters'
@@ -32,7 +33,7 @@ export function EncounterList({matches,mode}:{matches:Match[],mode:RankingMode})
     })
     const index = new Map(result.map(e=>[e.key,e]))
     const selected = new Set(matches)
-    for (const cup of data.tournaments) for (const round of cup.rounds) for (const match of round.matches) {
+    for (const cup of data.tournaments) for (const round of gameRounds(cup)) for (const match of round.matches) {
       if (!selected.has(match) || !match.score || match.skipped || match.cancelled || match.scoreRemoved) continue
       index.get(encounterKey(match))?.history.push({match,day:round.date,cup:cup.name})
     }

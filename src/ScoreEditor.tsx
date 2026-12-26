@@ -44,6 +44,20 @@ function Scoreline({score}:{score:Match['score']}) {
   </span>
 }
 
+function scoreLocation(t:Tournament,match:Match) {
+  if (match.extra) {
+    const index = t.extraGames?.findIndex(m=>m.id===match.id) ?? -1
+    const roundId = t.extraGames?.[index]?.roundId
+    return {round:t.rounds.find(r=>r.id===roundId), label:'Zusatzspiel Z'+(index+1)}
+  }
+  const index = t.rounds.findIndex(r=>r.matches.some(m=>m.id===match.id))
+  const round = t.rounds[index]
+  const offset = t.rounds.slice(0,index).reduce((sum,r)=>sum+r.matches.length,0)
+  const local = round.matches.findIndex(m=>m.id===match.id) + 1
+  const number = t.classic ? offset+local : local + (offset ? ' (#'+(offset+local)+')' : '')
+  return {round,label:stageName(t,index)+' · Spiel '+number}
+}
+
 export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
   const {players, session, saveScore, busy, show} = useApp()
   const [score, setScore] = useState(match.score)
@@ -54,24 +68,24 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
   useEffect(()=>{
     if (started) {setCounting(true);setScore(null)}
   },[started])
-  const roundIndex = t.rounds.findIndex(r => r.matches.some(m => m.id === match.id))
-  const round = t.rounds[roundIndex]
-  const offset = t.rounds.slice(0,roundIndex).reduce((sum,r) => sum + r.matches.length, 0)
-  const local = round.matches.findIndex(m => m.id === match.id) + 1
-  const number = t.classic ? offset+local : local + (offset ? ' (#'+(offset+local)+')' : '')
-  const hint = stageName(t, roundIndex) + ' · Spiel ' + number + ' · ' + modeName(match)
-  const priorPhase = t.classic && roundIndex < t.rounds.length-1
+  const {round,label} = scoreLocation(t,match)
+  const hint = label+' · '+modeName(match)
+  const earlier = t.classic && round && round !== t.rounds.at(-1)
+  const priorPhase = !match.extra && earlier
   const lateEntry = needsLateEntry(t,match)
-  const context = { tournamentId:t.id, match, roundEnded:!!round.ended, tournamentFinished:t.finished, lateEntry }
+  const context = { tournamentId:t.id, match, roundEnded:!!round?.ended, tournamentFinished:t.finished, lateEntry }
   const sides = [match.a, match.b]
   const adminAction = session.canAdmin && session.admin &&
     (match.score || match.skipped || lateEntry || !sides.some(ids => ids.includes(session.playerId!)))
 
   function remove() {
     const paused = sides.flat().some(id => t.paused?.includes(id))
-    const text = t.classic && t.finished ?
+    const historical = round?.ended || t.finished || paused
+    const keepInHistory = match.extra ? historical || earlier :
+      !t.classic && (historical || t.queue?.king || t.queue?.challenge || round?.king || round?.challenge)
+    const text = !match.extra && t.classic && t.finished ?
       'Ohne Finalergebnis gibt es keinen Turniersieger. Das Turnier wird wieder geöffnet. Du kannst das Finale anschließend erneut werten.' :
-      !t.classic && (round.ended || t.finished || paused || t.queue?.king || t.queue?.challenge || round.king || round.challenge) ?
+      keepInHistory ?
       'Die Partie bleibt im Verlauf und kommt nicht in die Warteschlange. Du kannst das Ergebnis unter „Alle Spiele“ erneut eintragen.' :
       'Die Partie bleibt im Spielplan und kann erneut gewertet werden.'
     show(<Confirm title="Ergebnis entfernen?"

@@ -1,3 +1,4 @@
+import { gameRounds } from './schedule'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, ChartNoAxesColumn, ChevronRight, Expand, Info, SlidersHorizontal, Trash2, Database, Globe2, Swords, Trophy } from 'lucide-react'
 import { Approvals, Logout } from './account'
@@ -73,7 +74,7 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
   const [mode,setMode] = useState<RankingMode>('all')
   const [history,setHistory] = useState(false)
   const selected = data.tournaments.find(t => t.id === tournamentId)
-  const rounds = useMemo(() => (selected ? [selected] : realTournaments(data.tournaments)).flatMap(t => t.rounds), [data.tournaments,selected])
+  const rounds = useMemo(() => (selected ? [selected] : realTournaments(data.tournaments)).flatMap(gameRounds), [data.tournaments,selected])
   const availableYears = [...new Set([today().slice(0,4),...rounds.map(r => r.date.slice(0,4))])].sort().reverse()
   // Keep the displayed period and the results in sync after a remote
   // deletion or history navigation, including when a whole year disappears.
