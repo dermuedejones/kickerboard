@@ -240,7 +240,7 @@ function App() {
         setToast((await result.json()).error)
         return false
       }
-      if (result.status === 409 && ['state','score','round','extra-game','tournament/delete'].includes(resource)) {
+      if (result.status === 409 && ['state','score','round','extra-game','game/delete','tournament/delete'].includes(resource)) {
         const latest = await getData()
         setData(latest)
         if (resource==='extra-game') {
@@ -261,6 +261,7 @@ function App() {
         }
         close()
         if (resource === 'score') setToast((await result.json()).error || 'Ergebnis nicht gespeichert. Prüfe den aktuellen Spielplan.')
+        else if (resource === 'game/delete') setToast((await result.json()).error || 'Spiel nicht gelöscht. Bitte prüfe den Spielplan.')
         else if (resource === 'tournament/delete') setToast((await result.json()).error || 'Bitte prüfe die aktuelle Turnierliste.')
         else if (resource === 'round') setToast('Runde nicht geändert. Bitte prüfe die Spielplanung und den aktuellen Stand.')
         else setToast('Änderung auf einem anderen Gerät. Deine Eingabe wurde nicht gespeichert. Bitte erneut eingeben.')
@@ -270,7 +271,7 @@ function App() {
       if (!result.ok) throw new Error(updated.error)
       if (resource === 'branding') setBranding(updated)
       else if (!resource.startsWith('auth/')) setData(updated)
-      if (!['state','score','extra-game','tournament/delete','branding'].includes(resource)) {
+      if (!['state','score','extra-game','game/delete','tournament/delete','branding'].includes(resource)) {
         const next = (await getSession()).session
         if (!next.admin || next.playerId) forgetAdminKey()
         else if (resource === 'auth/admin') rememberAdminLogin((body as {key:string}).key)

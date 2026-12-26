@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import test, { type TestContext } from 'node:test'
 import { createServer } from '../server.ts'
-import { nextFixtures } from '../src/classic.ts'
+import { classicWinner, groupTable, nextFixtures } from '../src/classic.ts'
 import { queueDefaults, queued } from '../src/schedule.ts'
 import { defaults } from '../src/seed.ts'
 import type { Classic, Match, State, Tournament } from '../src/types.ts'
@@ -66,6 +66,58 @@ function advance(cup: Tournament, scored = false) {
     matches: fixtures.map(({ a, b }, i) => ({ id: 'm-' + index + '-' + i, a, b, score: scored ? [5, 2] : null })),
   })
 }
+
+test('deleted group fixtures are unscored and only the remaining games are needed to seed a protected bracket', async t=>{
+  const {admin,connect}=await open(t)
+  const groups=[[['a'],['b'],['c']],[['d'],['e'],['f']]]
+  const initial=fixture((await admin.get()).version,groups.flat(2),{format:'single',groupCount:2,qualifiers:2,groups})
+  const cup=initial.tournaments[0]
+  advance(cup)
+  const matches=cup.rounds[0].matches
+  matches[1].score=[5,2]
+  let state=await admin.save(initial)
+  const player=await connect('f')
+  const payload=(matchId:string)=>({tournamentId:cup.id,matchId,version:state.version})
+  for (const i of [3,0,4]) state=await player.post('game/delete',payload(matches[i].id))
+  const changed=state.tournaments[0]
+  assert.deepEqual(changed.rounds[0].matches,[matches[1],matches[2],matches[5]])
+  assert.deepEqual(changed.rounds[0].omittedGroupGames,[0,3,4])
+  for (const i of [0,1]) assert.deepEqual(groupTable(changed,i),groupTable(cup,i))
+  assert.deepEqual(nextFixtures(changed),[])
+  for (const invalid of [[0,0,3],[0,3,6],[1,3,4],[0,3],['0',3,4],null]) {
+    const copy=structuredClone(state)
+    Object.assign(copy.tournaments[0].rounds[0],{omittedGroupGames:invalid})
+    await admin.save(copy,400)
+  }
+  for (const m of changed.rounds[0].matches) m.score ??= [5,3]
+  advance(changed)
+  state=await admin.save(state)
+  for(const match of changed.rounds[1].matches){
+    for (const who of [admin,player]) await who.post('game/delete',payload(match.id),409)
+    state=await admin.score(match,[5,0])
+  }
+  advance(state.tournaments[0])
+  state=await admin.save(state)
+  const final=state.tournaments[0].rounds[2].matches[0]
+  for (const who of [admin,player]) await who.post('game/delete',payload(final.id),409)
+  assert.deepEqual(await admin.get(),state)
+  state=await admin.score(final,[3,5])
+  assert.deepEqual(classicWinner(state.tournaments[0]),final.b)
+})
+
+test('deleting the only group game uses the regular draw-order tiebreak and still allows a final',async t=>{
+  const {admin}=await open(t)
+  const initial=fixture((await admin.get()).version,['a','b'],{format:'single',groupCount:1,qualifiers:2,groups:[[['a'],['b']]]})
+  advance(initial.tournaments[0])
+  const {version}=await admin.save(initial)
+  const saved:State=await admin.post('game/delete',{tournamentId:'cup',matchId:'m-0-0',version})
+  const cup=saved.tournaments[0]
+  assert.deepEqual(cup.rounds[0].matches,[])
+  assert.deepEqual(groupTable(cup,0).map(row=>row.points),[0,0])
+  assert.deepEqual(nextFixtures(cup),[{a:['a'],b:['b']}])
+  advance(cup)
+  await admin.save(saved)
+})
 
 test('classic registration locks at the draw and admins can correct groups without changing the final', async t => {
   const { admin, connect, device } = await open(t)

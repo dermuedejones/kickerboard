@@ -92,9 +92,9 @@ function separation(position: number, group: number[], rank: number) {
 function seedBracket(t: Tournament): Slot[] {
   const groups = t.classic?.groups
   const matches = t.rounds[0]?.matches
-  if (!groups || !matches?.length || matches.some(m => !m.score)) return []
+  if (!groups || !matches || matches.some(m => !m.score)) return []
   const expected = groups.reduce((sum, group) => sum + group.length * (group.length - 1) / 2, 0)
-  if (matches.length !== expected) return []
+  if (matches.length + (t.rounds[0].omittedGroupGames?.length ?? 0) !== expected) return []
   const qualifiers = t.classic!.qualifiers
   const field = groups.length * qualifiers
   const tables = groups.map((_, i) => groupTable(t, i))

@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.6.3 · 26.12.2026 · Offene Spiele löschen
+
+### Spielplan
+
+- Die Turnierleitung und alle Teilnehmer können offene und verschobene Spiele über den Papierkorb löschen. Das gilt auch für Partien anderer Spieler. Vor dem Löschen zeigt eine Bestätigung beide Seiten.
+- Playoff-Spiele, Partien mit Live-Toren und gespeicherte Ergebnisse sind geschützt. Gelöschte Gruppenspiele zählen weder als Sieg noch als Niederlage.
+- Die laufende Automatik füllt freie Plätze am Ende der Warteschlange auf. Ist die Planung pausiert, wartet sie auf das Fortsetzen.
+
 ## v1.6.2 · 26.12.2026 · Pausen und Zusatzspiele
 
 ### Spielplan

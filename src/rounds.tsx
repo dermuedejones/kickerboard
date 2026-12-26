@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX, Pencil, Plus, RotateCw, Shuffle, Square, Trash2, Users, User, UserRoundPlus, SlidersHorizontal } from 'lucide-react'
 import { validateRound } from './draw'
 import { Reaction } from './ReactionsPanel'
+import { DeleteGameButton } from './DeleteGame'
 import { Actions, Confirm, Dialog, Empty, linkTo, modeName, Person, prettyDate, replace, Select, uid, useApp } from './ui'
 import { today } from './seed'
 import type { DrawMode, Match, Player, Tournament, Round } from './types'
@@ -16,6 +17,7 @@ import { useLayout } from './LayoutPicker'
 import { FixtureList } from './FixtureList'
 import { useLiveMatch } from './goalFeed'
 import './drawEditor.css'
+import './deleteLocations.css'
 
 export { ScoreEditor }
 
@@ -44,6 +46,7 @@ export function MatchCard({match:m, index, t, group, turn=false, compact=false}:
       state==='cancelled' ? <span className="game-state cancelled"><CircleX size={14}/>Abgesagt</span> :
       <span className={'pending'+(live?' in-progress':'')}><i/>{live ? 'Live' : state === 'postponed' ? 'Verschoben' : state === 'skipped' ? 'Übersprungen' : 'Offen'}</span>}
     {reaction}
+    <DeleteGameButton t={t} match={m}/>
   </div>
   const body = turn ? <div className="turn-sides">
     <ScoreSide ids={m.a} opponents={m.b}/>

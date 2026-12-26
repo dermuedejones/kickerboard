@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, Bell, CalendarDays, ChartNoAxesColumn, ChevronDown, Clock3, Coffee, Images, Pencil, Swords, Trophy, Users } from 'lucide-react'
 import { ScoreSide } from './ScoreEditor'
+import { DeleteGameButton } from './DeleteGame'
 import { EncounterHint } from './EncounterHint'
 import { displayName, isOpen } from './policy'
 import { demoId } from './seed'
@@ -35,6 +36,7 @@ function NextGame({t, playerId}: {t: Tournament, playerId: string}) {
     <div className="welcome-timing">
       <h3><Swords size={18}/>Dein nächstes Spiel</h3>
       <span className={!position && !onHold ? 'welcome-now' : ''}>{when}</span>
+      <DeleteGameButton t={t} match={match}/>
     </div>
     <div className="welcome-opponents">
       <ScoreSide ids={ours} opponents={theirs}/>

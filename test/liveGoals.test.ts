@@ -61,6 +61,27 @@ async function setup(t:TestContext,database=':memory:') {
 
 const last=(data:State)=>data.tournaments[0].rounds.at(-1)!.matches.at(-1)!
 
+test('a late delete cannot discard live goals, and removing another game preserves the live counter',async t=>{
+  const {admin,member}=await setup(t)
+  const state=await admin.state()
+  const current=last(state)
+  const round=state.tournaments[0].rounds.at(-1)!
+  round.sequential=true
+  round.matches.push({id:'later',a:['demo-jonas'],b:['demo-lena'],score:null})
+  const {version}=await admin.save(state)
+  const other=await member('demo-lena')
+  const command={tournamentId,matchId:current.id,version}
+  const live=await admin.press(await admin.read(),'b')
+  for (const who of [admin,other]) assert.equal((await who.request('game/delete','POST',command)).status,409)
+  assert.deepEqual(await admin.read(),live)
+  const updated=await other.json<State>('game/delete','POST',{...command,matchId:'later'})
+  assert.deepEqual(await other.read(),live)
+  await admin.press(live,'undo')
+  const deleted=await other.json<State>('game/delete','POST',{...command,version:updated.version})
+  assert.equal(last(deleted).id,round.matches.at(-3)!.id)
+  assert.equal((await admin.read()).matchId,null)
+})
+
 test('Only participants and admins can count, stale taps conflict and interim goals never enter standings',async t=>{
   const {admin,guest,member}=await setup(t)
   const data=await admin.state(), match=last(data)

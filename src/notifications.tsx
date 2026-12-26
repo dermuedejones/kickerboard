@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bell, BellRing, ChevronRight } from 'lucide-react'
 import { shortName, useApp } from './ui'
 import { Dismissible } from './Dismissible'
+import { DeleteGameButton } from './DeleteGame'
 import type { Match, Tournament } from './types'
 import { ScoreEditor } from './ScoreEditor'
 import { EncounterHint } from './EncounterHint'
@@ -167,6 +168,7 @@ export function TurnCall({playerId,t,match,inline=false}:{playerId:string,t:Tour
       </small>}</span>
       <span className="turn-link">Zum Ergebnis<ChevronRight size={17}/></span>
     </button>
+    {!inline && <DeleteGameButton t={t} match={match}/>}
   </Dismissible>
 }
 

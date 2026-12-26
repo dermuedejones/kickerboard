@@ -110,8 +110,9 @@ export function ClassicPlan({t}:{t:Tournament}) {
         {!t.finished && session.admin && <button className="btn outline classic-finish" disabled={busy} onClick={finish}><Flag size={16}/>Turnier beenden</button>}
       </> : <>
         <div className="classic-progress">
-          <div><strong>{name}</strong><span>{played} / {current.matches.length} gespielt</span></div>
-          <progress value={played} max={current.matches.length} aria-label={name}/>
+          <div><strong>{name}</strong><span>{current.matches.length ? played+' / '+current.matches.length+' gespielt' : 'Keine Spiele ausstehend'}</span></div>
+          <progress value={current.matches.length?played:1} max={current.matches.length || 1} aria-label={name}/>
+          {!!current.omittedGroupGames?.length && <small>{current.omittedGroupGames.length} {current.omittedGroupGames.length===1?'Gruppenspiel entfällt':'Gruppenspiele entfallen'}</small>}
         </div>
         {next && (groupPhase && !playoffs
           ? <button className="btn outline" onClick={()=>setView('playoffs')}>Playoffs ansehen<ChevronRight size={16}/></button>

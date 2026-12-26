@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ArrowDown, ArrowUp, ChartNoAxesColumn, CheckCircle2, ChevronLeft, ChevronRight, GitFork, ListOrdered, Maximize, Minimize, Pause, Play, Swords, Trophy, Users, VideoOff, WifiOff, X } from 'lucide-react'
 import { useArena } from './Arena'
 import { DashboardPhoto } from './DashboardPhoto'
+import { DeleteGameButton } from './DeleteGame'
 import { Dismissible } from './Dismissible'
 import { EncounterStack } from './EncounterHint'
 import { EloNumber, signed } from './EloMotion'
@@ -175,7 +176,7 @@ function SideName({ids}:{ids:string[]}) {
   </span>
 }
 
-function Matchup({match,number,live,paused}:{match:Match,number:number,live:boolean,paused:boolean}) {
+function Matchup({t,match,number,live,paused}:{t:Tournament,match:Match,number:number,live:boolean,paused:boolean}) {
   const {players} = useApp()
   const current=useMatchBoard(match)
   // The goal feed can advance a poll before the result and new lineup arrive.
@@ -227,6 +228,7 @@ function Matchup({match,number,live,paused}:{match:Match,number:number,live:bool
         {side(match.b)}
       </div>
     </div>
+    <DeleteGameButton t={t} match={match}/>
   </div>
   {scored && flash && <div className={'tv-goal-flare for-'+scored} key={flash.revision} aria-hidden="true">
     <div><strong>{flash.score.includes(5)?'5. Tor!':'Tor!'}</strong>
@@ -298,7 +300,7 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
         {live ? <><i/>Live</> : t.finished ? <><Trophy size={16}/>Turnier beendet</> :
           <><VideoOff size={16}/>{status==='unavailable' ? 'Verbindung unterbrochen' : 'Kamera offline'}</>}
       </div>
-      {featured && <Matchup key={featured.id} match={featured} number={schedule.indexOf(featured)+1} live={live} paused={paused}/>}
+      {featured && <Matchup key={featured.id} t={t} match={featured} number={schedule.indexOf(featured)+1} live={live} paused={paused}/>}
       {viewing && <DashboardPhoto tournamentId={t.id} onVisible={setPhoto}/>}
       <div className="tv-announcements" aria-live="polite" aria-atomic="true">
         {result ? <Dismissible key={result.id} className="tv-scorebar tv-result" label="Ergebnismeldung schließen" onDismiss={dismiss}>
@@ -330,6 +332,7 @@ function Upcoming({t,queue,featured,paused}: {t:Tournament,queue:Match[],feature
           <EncounterStack match={match}><em>vs</em></EncounterStack>
           <Team ids={match.b} compact={false}/>
         </div>
+        <DeleteGameButton t={t} match={match}/>
       </li>)}</ol> :
       <p className="tv-empty">{t.finished ? 'Turnier beendet' : paused ? 'Die Spielplanung ist pausiert.' : featured ? 'Keine weiteren Spiele geplant' : 'Keine offenen Spiele'}</p>}
   </section>

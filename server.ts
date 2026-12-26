@@ -13,7 +13,7 @@ import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
 import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
-import { canInsertGame, isOpen, nameTaken } from './src/policy.ts'
+import { canDeleteGame, canInsertGame, isOpen, nameTaken } from './src/policy.ts'
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import http, { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -246,11 +246,16 @@ function validateClassic(t: Tournament) {
   check(!unassigned.size, 'Alle Turnierspieler müssen einer Gruppe zugeordnet sein.')
   const sizes = groups.map(group => group.length)
   check(Math.max(...sizes) - Math.min(...sizes) <= 1, 'Die Gruppengrößen dürfen sich höchstens um eins unterscheiden.')
-  check(t.rounds[0].matches.length === games, 'Die Anzahl der Gruppenspiele stimmt nicht.')
+  const omitted = t.rounds[0].omittedGroupGames ?? []
+  check(omitted.length<=games && omitted.every((n,i)=>integer(n,0,games-1) && (i===0 || n>omitted[i-1])),
+    'Ungültige Liste entfallener Gruppenspiele.')
+  const excluded = new Set(omitted)
+  check(t.rounds[0].matches.length + omitted.length === games, 'Die Anzahl der Gruppenspiele stimmt nicht.')
   for (const [index, round] of t.rounds.entries()) {
     check(!round.rolling && !round.ended && !!round.sequential === (index === 0)
       && !round.matches.some(m => m.skipped), 'Turnierphasen dürfen nicht abgebrochen oder übersprungen werden.')
-    const expected = nextFixtures({ ...t, finished: false, rounds: t.rounds.slice(0, index) })
+    const fixtures = nextFixtures({ ...t, finished: false, rounds: t.rounds.slice(0, index) })
+    const expected = index===0 ? fixtures.filter((_,i)=>!excluded.has(i)) : fixtures
     check(round.matches.length === expected.length && round.matches.every((m, i) =>
       isDeepStrictEqual(m.a, expected[i].a) && isDeepStrictEqual(m.b, expected[i].b)),
     'Die Paarungen stimmen nicht mit dem Turnierverlauf überein. Eine Korrektur darf spätere Paarungen nicht verändern.')
@@ -385,7 +390,11 @@ function validateState(state: State) {
     }
     for (const round of t.rounds) {
       addId(roundIds, round?.id)
-      check(validDate(round.date) && Array.isArray(round.matches) && round.matches.length)
+      const group = t.classic && round===t.rounds[0]
+      check(round.omittedGroupGames===undefined || (group && Array.isArray(round.omittedGroupGames)))
+      // An active generator can be paused with an empty window. It still owns
+      // the round and its clock. A group can also lose its last fixture.
+      check(validDate(round.date) && Array.isArray(round.matches) && (round.matches.length || round.rolling || group))
       check(round.ended === undefined || ['admin','time','limit','next','tournament'].includes(round.ended))
       check(round.sequential === undefined || typeof round.sequential === 'boolean')
       check(round.rolling === undefined || (typeof round.rolling === 'boolean' && (!round.rolling || round.sequential)))
@@ -407,7 +416,7 @@ function validateState(state: State) {
         check(!round.ended || match.score || match.skipped, 'Eine beendete Runde darf keine offenen Spiele enthalten.')
         check(!t.finished || match.skipped || match.score !== null, 'Vor dem Turnierende müssen alle Ergebnisse eingetragen sein.')
       }
-      const error = validateRound(round.matches, t.players, round.sequential)
+      const error = round.matches.length && validateRound(round.matches, t.players, round.sequential)
       if (error) throw new RequestError(400, error)
     }
     if (t.classic !== undefined) validateClassic(t)
@@ -618,6 +627,7 @@ export function createServer({
       const brandRoute = pathname === '/api/branding'
       if (brandRoute && request.method !== 'POST') throw new RequestError(405,'Nur POST ist möglich.')
       const deleteTournament = pathname === '/api/tournament/delete' && request.method === 'POST'
+      const deleteGame = pathname === '/api/game/delete' && request.method === 'POST'
       if (read && stateRoute) return response.end(current.get()!.payload as string)
       const stats = /^\/api\/tournament-stats(?:\/([\w-]{1,100}))?$/.exec(pathname)
       if (stats && !read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
@@ -636,7 +646,7 @@ export function createServer({
       const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000
         : pathname === '/api/player/profile' ? 510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
       const body = !read && !noBody && (!cam || cameraAction) ? await readJson<Record<string,unknown>>(request,limit) : {}
-      if (live || (!read && (stateRoute || deleteTournament || pathname === '/api/score' || pathname === '/api/round' || pathname === '/api/extra-game'))) applyDeadlines()
+      if (live || (!read && (stateRoute || deleteTournament || deleteGame || pathname === '/api/score' || pathname === '/api/round' || pathname === '/api/extra-game'))) applyDeadlines()
       const latest = cam || read || album || reacting || notifications || brandRoute || live ? snapshot() : load()
       const session = auth.identify(request,response,latest)
       if (live) {
@@ -756,6 +766,39 @@ export function createServer({
         // Removing the tournament drops its queue and extra games. commit()
         // prunes associated media and reactions.
         state.tournaments.splice(index, 1)
+      } else if (deleteGame) {
+        check(typeof body?.tournamentId==='string' && typeof body.matchId==='string' && Number.isSafeInteger(body.version))
+        const t = state.tournaments.find(t=>t.id===body.tournamentId)
+        if (!session.admin && (!session.playerId || !t?.players.includes(session.playerId))) {
+          throw new RequestError(403,'Nur Teilnehmer und die Turnierleitung dürfen Spiele löschen.')
+        }
+        if (!t || t.finished || body.version!==state.version) {
+          throw new RequestError(409,'Das Turnier hat sich geändert. Bitte prüfe den aktuellen Spielplan.')
+        }
+        const round = t.rounds.find(r=>r.matches.some(m=>m.id===body.matchId))
+        const games = round?.matches ?? t.extraGames ?? []
+        const index = games.findIndex(m=>m.id===body.matchId)
+        if (index<0 || !canDeleteGame(t,games[index],session)) {
+          throw new RequestError(409,'Diese Partie ist nicht mehr offen oder gehört zu den Playoffs.')
+        }
+        const counter = liveGoals.read(t.id)
+        if (counter.matchId===body.matchId && counter.goals.length) {
+          throw new RequestError(409,'Für diese Partie wurden bereits Tore gezählt. Das Spiel bleibt erhalten.')
+        }
+        if (round && t.classic) {
+          // Map back to the original round-robin draw even after several deletions.
+          const omitted = round.omittedGroupGames ??= []
+          let original = index
+          for (const n of omitted) if (n<=original) original++
+          omitted.push(original)
+          omitted.sort((a,b)=>a-b)
+        }
+        games.splice(index,1)
+        if (!round && !games.length) delete t.extraGames
+        if (round && !games.length && !round.rolling && !t.classic) {
+          t.rounds.splice(t.rounds.indexOf(round),1)
+          for (const m of t.extraGames ?? []) if (m.roundId===round.id) delete m.roundId
+        }
       } else if (pathname === '/api/extra-game' && request.method === 'POST') {
         check(typeof body?.tournamentId==='string' && Number.isSafeInteger(body.version))
         const t = state.tournaments.find(t=>t.id===body.tournamentId)

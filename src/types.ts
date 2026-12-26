@@ -94,6 +94,8 @@ export type QueueSettings = {
   limit: number
 }
 export type Round = {
+  // Original zero-based draw positions of deleted group games. No result or game remains.
+  omittedGroupGames?: number[]
   king?: boolean
   challenge?: boolean
   id: string

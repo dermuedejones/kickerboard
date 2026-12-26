@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Radio, UserRound } from 'lucide-react'
 import { Reaction } from './ReactionsPanel'
+import { DeleteGameButton } from './DeleteGame'
 import { ScoreEditor, ScoreSide } from './ScoreEditor'
 import { EncounterStack } from './EncounterHint'
 import { canScore, ownOpenGame } from './scoreAccess'
@@ -31,6 +32,7 @@ function Fixture({t,m,n,now,featured,call}:{
   const label = 'Spiel ' + n
   const edit = m.score ? 'Ergebnis bearbeiten' : 'Ergebnis eintragen'
   const reaction = <Reaction kind="match" id={m.id} label={label}/>
+  const remove = <DeleteGameButton t={t} match={m}/>
   const separateStatus = state!=='played' && state!=='pending'
   const sides = [m.a,m.b].map((ids,i)=>featured
     ? <ScoreSide key={i} ids={ids} opponents={i===0?m.b:m.a}/>
@@ -40,7 +42,7 @@ function Fixture({t,m,n,now,featured,call}:{
     data-now={now} data-own={own} aria-label={label+' · '+modeName(m)+' · '+labels[state]}>
     {featured ? <div className="fixture-cap">
       <strong><Radio size={16}/>Jetzt am Tisch</strong>
-      <span>{label} · {modeName(m)}</span>{reaction}
+      <span>{label} · {modeName(m)}</span>{reaction}{remove}
     </div> : <div className="fixture-id" data-status={separateStatus}>
       <span>#{n}</span>{now ? <strong>Jetzt</strong> : state==='pending' && own ? <strong>Du</strong> :
         <small>{state==='pending'||state==='played' ? m.a.length+' vs '+m.b.length : labels[state]}</small>}
@@ -58,7 +60,7 @@ function Fixture({t,m,n,now,featured,call}:{
       onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
       <Pencil size={15}/>{featured && (live?'Live zählen':edit)}
     </button>}
-    {!featured && reaction}
+    {!featured && <>{reaction}{remove}</>}
     {call && session.playerId && <div className="fixture-call" aria-live="polite">
       <TurnCall key={session.playerId+'/'+m.id} playerId={session.playerId} t={t} match={m} inline/>
     </div>}

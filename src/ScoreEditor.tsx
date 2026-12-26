@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { Check, Radio, ShieldCheck, Trash2, Trophy } from 'lucide-react'
 import { useGoalControl } from './goalFeed'
 import { LiveCounter } from './LiveCounter'
+import { DeleteGameButton } from './DeleteGame'
 import { EncounterStack } from './EncounterHint'
-import { stageName } from './classic'
+import { scoreLocation } from './gameLocation'
 import { displayName, normalized } from './policy'
 import { needsLateEntry, status } from './schedule'
 import { Avatar, Confirm, Dialog, modeName, useApp } from './ui'
 import type { Match, Player, Tournament } from './types'
 import './scoreEditor.css'
+import './deleteSecondary.css'
 
 // Keep nicknames intact. Use first names only when the matchup is unambiguous.
 function sideNames(ids:string[], opponents:string[], players:Map<string, Player>) {
@@ -42,20 +44,6 @@ function Scoreline({score}:{score:Match['score']}) {
     <span className="separator">:</span>
     <span className={score?.[1] === 5 ? 'winner' : ''}>{score?.[1] ?? '–'}</span>
   </span>
-}
-
-function scoreLocation(t:Tournament,match:Match) {
-  if (match.extra) {
-    const index = t.extraGames?.findIndex(m=>m.id===match.id) ?? -1
-    const roundId = t.extraGames?.[index]?.roundId
-    return {round:t.rounds.find(r=>r.id===roundId), label:'Zusatzspiel Z'+(index+1)}
-  }
-  const index = t.rounds.findIndex(r=>r.matches.some(m=>m.id===match.id))
-  const round = t.rounds[index]
-  const offset = t.rounds.slice(0,index).reduce((sum,r)=>sum+r.matches.length,0)
-  const local = round.matches.findIndex(m=>m.id===match.id) + 1
-  const number = t.classic ? offset+local : local + (offset ? ' (#'+(offset+local)+')' : '')
-  return {round,label:stageName(t,index)+' · Spiel '+number}
 }
 
 export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
@@ -92,7 +80,11 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
       text={text} label="Entfernen" danger action={() => saveScore({...context,score:null})}/>)
   }
 
-  return <Dialog title={match.score ? 'Ergebnis bearbeiten' : lateEntry ? 'Ergebnis nachtragen' : 'Ergebnis eintragen'} hint={hint}>
+  return <Dialog title={match.score ? 'Ergebnis bearbeiten' : lateEntry ? 'Ergebnis nachtragen' : 'Ergebnis eintragen'}>
+    <div className="score-game-meta">
+      <p className="hint dialog-hint">{hint}</p>
+      {!started && !feed.writing && !feed.stale && <DeleteGameButton t={t} match={match}/>}
+    </div>
     <div className={'score-editor' + (adminAction ? ' admin-score' : '')}>
       {feed.first && <div className="segmented score-tabs" role="group" aria-label="Ergebniseingabe">
         <button type="button" aria-pressed={!live} disabled={started || feed.writing || busy}

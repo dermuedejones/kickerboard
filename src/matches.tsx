@@ -9,6 +9,7 @@ import { cancellationText, canScore, EndRound, MatchList, ownOpenGame, ScoreEdit
 import { Actions, Confirm, Dialog, Empty, modeName, Person, prettyDate, replace, Select, useApp } from './ui'
 import { displayName } from './policy'
 import { Reaction } from './ReactionsPanel'
+import { DeleteGameButton } from './DeleteGame'
 import type { Match, Tournament } from './types'
 
 const labels = {played:'Gespielt',pending:'Offen',removed:'Ergebnis entfernt',postponed:'Verschoben',skipped:'Übersprungen',cancelled:'Abgesagt'}
@@ -69,7 +70,9 @@ export function AllGames({t}:{t:Tournament}) {
         const score = counting ? live.score : m.score
         return <tr key={m.id}>
           <td><b>{m.extra ? 'Z'+local : '#'+n}</b><small>{m.extra ? 'Zusatzspiel' : round===1 && t.classic ? groupNames.get(m.a[0]) : phase(round-1)}{!m.extra && !t.classic && round>1 && ' · Spiel '+local} · {prettyDate(date)}</small>
-            <small>{modeName(m)}</small></td>
+            <small>{modeName(m)}</small>
+            <DeleteGameButton t={t} match={m}/>
+          </td>
           <td>{m.a.map(id=><Person key={id} id={id} size={27}/>)}</td>
           <td><EncounterStack match={m}>{edit ? <button className={session.canAdmin && !ownOpenGame(m,session)?'result-button admin-score':'result-button'} title={m.score?'Ergebnis bearbeiten':'Ergebnis eintragen'} onClick={()=>show(<ScoreEditor t={t} match={m}/>)}>
             <Pencil size={14}/>{score ? score.join(' : ') : 'Eintragen'}

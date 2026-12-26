@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.6.2** · [Zusatzspiele für Spieler freigeben](#spiele-spontan-einschieben) · [Pausen beenden](#spieler-wieder-aktivieren) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.6.3** · [Offene Spiele löschen](#offene-spiele-löschen) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -207,6 +207,16 @@ Die Turnierleitung kann in jeder Turnierart Spiele einschieben, auch vor der ers
 Bei mehreren Zusatzspielen kommt das zuletzt eingeschobene zuerst. Unter **Alle Spiele** findest du sie im Filter **Zusatzspiele** mit eigenen Nummern wie **Z1** und **Z2**. Für Pausen gilt die Einstellung des Turniers. Beendest du eine Runde, werden ihre noch offenen Zusatzspiele ebenfalls abgesagt.
 
 Die Ergebnisse zählen für die persönlichen Ranglisten, Begegnungsbilanzen und Statistiken. Das Spiellimit der Automatik, die Titelverteidigung bei **König des Tisches**, die Gruppentabellen und der Playoff-Baum bleiben unverändert.
+
+### Offene Spiele löschen
+
+Tippe bei einem offenen oder verschobenen Spiel auf den **Papierkorb**. Prüfe im Dialog die beiden Seiten und bestätige mit **Spiel löschen**. Die Partie und ihre Reaktionen verschwinden dauerhaft für alle. Die übrigen Spiele behalten ihre Reihenfolge.
+
+Die Turnierleitung und alle Teilnehmer des Turniers können auch Partien anderer Spieler löschen. Das gilt auch während einer eigenen Pause und unabhängig von der Freigabe für „Spiel einschieben“. Gäste haben keinen Zugriff.
+
+- **Playoff-Spiele** sind immer geschützt. In der Gruppenphase zählen nur die verbleibenden Ergebnisse. Ein gelöschtes Spiel vergibt keinen Sieg und keine Punkte.
+- **Spiele mit Live-Toren oder einem Ergebnis** bleiben erhalten. Hat inzwischen jemand ein Tor eingetragen oder den Plan geändert, prüfe den aktuellen Spielplan erneut.
+- **Automatische Warteschlange** – Bei laufender Planung kann hinten ein neues Spiel nachrücken. Bei pausierter Planung geschieht das erst nach dem Fortsetzen.
 
 ### Klassisches Turnier mit Gruppen und Playoffs
 

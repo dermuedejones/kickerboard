@@ -1,0 +1,25 @@
+.turn-call .delete-game {margin-inline:2px 10px;color:inherit;border-color:transparent;background:#0000000c}
+.welcome-timing:has(.delete-game) {display:grid;grid-template-columns:1fr auto auto}
+.welcome-timing .delete-game svg {color:inherit}
+@media (max-width:390px) {
+  .welcome-timing:has(.delete-game) {grid-template-columns:1fr auto;row-gap:5px}
+  .welcome-timing .delete-game {grid-area:1/2/3/3}
+  .welcome-timing:has(.delete-game) span {justify-self:start}
+}
+.score-game-meta:has(.delete-game) {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px
+}
+.dialog-inner:has(.score-editor) .score-game-meta:has(.delete-game) .dialog-hint {margin:0}
+
+/* Preserve the centre line of the dashboard and keep the controls off names. */
+.tv-board :is(.tv-queue,.tv-matchup) .delete-game {
+  position:absolute;right:clamp(4px,1.3cqw,20px);width:34px;height:34px;color:var(--tv-quiet)
+}
+.tv-board .delete-game svg {width:16px;height:16px}
+.tv-board .tv-matchup .delete-game {
+  top:clamp(4px,1.3cqw,20px);background:#05110ccc;color:white;border:1px solid #fff3
+}
+.tv-board .tv-overlay .delete-game {top:auto;bottom:calc(100% + 6px);right:0}
+.tv-board .tv-queue li:has(.delete-game) {padding-inline:max(40px,7cqw)}
+.tv-board .tv-queue li:has(.delete-game) .tv-versus {margin-inline:0}
+.tv-board :is(.tv-queue,.tv-matchup) .delete-game:hover {color:white;background:#ad3434}

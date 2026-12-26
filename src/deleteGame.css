@@ -1,0 +1,23 @@
+.delete-game {
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  position:relative;z-index:2;width:34px;height:34px;padding:0;
+  color:var(--muted);background:var(--panel,transparent);
+  border:1px solid var(--line);border-radius:50%;
+}
+.delete-game:enabled:is(:hover,:focus-visible) {
+  color:var(--danger,#bb3838);border-color:currentColor;
+  background:color-mix(in srgb,currentColor 8%,transparent)
+}
+.delete-pair {
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  padding:13px;border-radius:12px;background:var(--soft);margin:14px 0;
+}
+.delete-pair>span {font-size:13px;color:var(--muted)}
+.delete-pair .person {font-size:14px;gap:7px}
+.delete-pair .person+.person {margin-top:7px}
+.delete-pair .person>span:last-child {white-space:normal;overflow-wrap:anywhere}
+@media(max-width:500px) {
+  .delete-pair {grid-template-columns:1fr;gap:7px}
+  .delete-pair>span {padding-left:35px}
+  .delete-pair~.actions .btn {padding-inline:10px}
+}

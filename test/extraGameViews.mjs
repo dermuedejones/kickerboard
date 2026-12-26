@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { build } from 'vite'
 import { createServer } from '../server.ts'
 import { queued, queueDefaults } from '../src/schedule.ts'
+import { groupFixtures } from '../src/classic.ts'
 
 const button = (page,name) => page.getByRole('button',{name,exact:true})
 const field = (page,name) => page.getByLabel(name,{exact:true})
@@ -38,6 +39,73 @@ async function openDevices(t){
   }
   return {admin,phone,api,read,find,signIn}
 }
+
+test('a participant can delete an open game, but neither a live score nor a playoff',async t=>{
+  const {admin,phone,api,read,find,signIn}=await openDevices(t)
+  const state=await read()
+  const [cup]=state.tournaments
+  const [a,b,c]=cup.players
+  const groups=[[[a],[b],[c]]]
+  const matches=groupFixtures(groups).map((sides,i)=>({...sides,id:'group-'+i,score:i?[5,2]:null}))
+  state.tournaments.push({id:'classic',name:'Pokal',kind:'day',date:cup.date,finished:false,
+    registration:false,players:[a,b,c],classic:{format:'single',groupCount:1,qualifiers:2,groups},
+    rounds:[{id:'groups',date:cup.date,sequential:true,matches}]})
+  const seed=await api.put('/api/state',{data:state})
+  assert.ok(seed.ok(),await seed.text())
+  await phone.setViewportSize({width:320,height:710})
+  const path='/#turnier/'+cup.id
+  await Promise.all([phone.goto(path),admin.goto(path)])
+  await phone.locator('.match-card').first().waitFor()
+  const remove=page=>page.locator('.match-card .delete-game')
+  assert.equal(await remove(phone).count(),0)
+  await signIn(a)
+  await phone.reload()
+  await remove(phone).waitFor()
+  const current=queued(cup)[0]
+  assert.ok(![...current.a,...current.b].includes(a))
+  const confirm=phone.getByRole('dialog',{name:'Spiel löschen?',exact:true})
+  await remove(phone).tap()
+  assert.equal(await confirm.locator('.person').count(),current.a.length+current.b.length)
+  assert.ok(await confirm.evaluate(d=>d.scrollWidth<=d.clientWidth))
+  if(process.env.EXTRA_SHOTS) await phone.screenshot({path:'scratch/extra-game-shots/confirm.png'})
+  await button(confirm,'Abbrechen').tap()
+  assert.deepEqual((await find(cup.id)).rounds,cup.rounds)
+  await remove(phone).tap()
+  const livePath='/api/live/'+cup.id
+  const goal=async action=>{
+    const {matchId,revision}=await (await api.get(livePath)).json()
+    assert.ok((await api.post(livePath,{data:{action,matchId,revision}})).ok())
+  }
+  await goal('a')
+  await button(confirm,'Spiel löschen').tap()
+  await confirm.waitFor({state:'hidden'})
+  await phone.locator('.live-digits').first().waitFor()
+  assert.equal(await remove(phone).count(),0)
+  assert.deepEqual((await find(cup.id)).rounds,cup.rounds)
+  await goal('undo')
+  await remove(phone).waitFor()
+  await button(phone,'Alle Spiele').tap()
+  await phone.locator('.games-table .delete-game').tap()
+  await button(confirm,'Spiel löschen').tap()
+  await confirm.waitFor({state:'hidden'})
+  await remove(admin).waitFor({state:'hidden'})
+  assert.deepEqual(queued(await find(cup.id)),[])
+  await Promise.all([phone.goto('/#turnier/classic'),admin.goto('/#turnier/classic')])
+  await remove(phone).tap()
+  await button(confirm,'Spiel löschen').tap()
+  await confirm.waitFor({state:'hidden'})
+  await button(admin,'Playoffs ansehen').click()
+  await button(admin,'Finale starten').click()
+  await button(admin.getByRole('dialog'),'Starten').click()
+  for (const page of [phone,admin]) {
+    await page.locator('.ko-games .match-card').waitFor()
+    assert.equal(await remove(page).count(),0)
+    await button(page,'Alle Spiele').click()
+    await page.locator('.games-table tbody tr').first().waitFor()
+    assert.equal(await page.locator('.games-table .delete-game').count(),0)
+    assert.equal(await page.locator('.games-table tbody tr').count(),3)
+  }
+})
 
 test('inserting games before a draw and mid-round preserves the schedule, turn and result entry',async t=>{
   const {admin,phone,api,read,find,signIn}=await openDevices(t)
