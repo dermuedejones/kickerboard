@@ -1,0 +1,61 @@
+dialog.wide:has(.print-layout) {width:min(980px,96%);max-height:95dvh}
+.dialog-inner:has(>.print-layout) {padding:17px 20px 20px}
+.dialog-inner:has(>.print-layout) .dialog-title {margin:0 0 13px}
+.print-layout {display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:22px}
+.print-view {background:var(--soft);border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.print-canvas {overflow:auto;padding:16px;display:grid;align-items:center;height:clamp(345px,calc(93dvh - 146px),850px);overscroll-behavior:contain}
+.print-paper {display:block;width:100%;aspect-ratio:210/297;background:white;font-family:KickerPrint,Inter,sans-serif;font-kerning:none;font-variant-ligatures:none;letter-spacing:normal;text-transform:none;color-scheme:light}
+.print-canvas .print-paper {margin:auto;box-shadow:0 2px 14px #0f31271c;max-height:100%;width:auto;max-width:100%;height:100%}
+.print-canvas[data-zoom=true] {display:block}
+.print-canvas[data-zoom=true] .print-paper {width:max(155%,730px);max-width:none;max-height:none;height:auto}
+.print-navigation,.print-navigation>div,.print-quote>div,.print-side label {display:flex;align-items:center;gap:8px}
+.print-navigation {justify-content:space-between;font-size:12px;padding:4px 10px 4px 14px;background:var(--panel);border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.print-navigation>span {color:var(--muted)}
+.print-navigation>div {font-weight:620;gap:2px}
+.print-navigation button {width:34px;height:34px}
+.print-side {display:flex;flex-direction:column;gap:17px;min-width:0;padding:9px 2px 0}
+.print-side h3 {margin:0;font-size:20px}
+.print-side fieldset {border:0;margin:0;padding:0;min-width:0;display:grid;gap:13px;font-size:14px}
+.print-side p {overflow-wrap:anywhere;line-height:1.55;color:var(--muted)}
+.print-side fieldset>p:first-child {font-size:15px;color:var(--ink);font-weight:650}
+.print-side input {margin:0;accent-color:var(--green);height:18px;width:18px}
+.print-side label {cursor:pointer;min-height:32px}
+.print-setting,.print-quote,.print-actions {display:grid;gap:9px;min-width:0}
+.print-setting .select {width:100%;min-width:0}
+.print-setting select {font-size:14px;width:100%;text-overflow:ellipsis}
+.print-quote {border-top:1px solid var(--line);padding-top:16px}
+.print-quote strong {display:flex;justify-content:space-between;align-items:center}
+.print-quote small {color:var(--muted);font-size:12px;font-weight:500}
+.print-quote p {font-size:15px}
+.print-quote .btn {flex:1}
+.print-actions {margin-top:auto;border-top:1px solid var(--line);padding-top:16px}
+.print-actions .btn {min-height:45px}
+.print-output {display:none}
+@media (max-width:740px) {
+  dialog.wide:has(.print-layout) {width:min(540px,100%);max-height:100dvh;border-radius:14px}
+  .dialog-inner:has(>.print-layout) {padding:9px 12px 0}
+  .dialog-inner:has(>.print-layout) .dialog-title {margin-bottom:6px}
+  .dialog-inner:has(>.print-layout) .dialog-title h2 {font-size:19px}
+  .print-layout {display:flex;flex-direction:column;gap:10px}
+  .print-view {flex:none}
+  .print-canvas {height:clamp(270px,calc(100dvh - 314px),124vw);padding:9px}
+  .print-navigation {gap:0;padding:1px 5px 1px 9px;font-size:11px}
+  .print-navigation button {width:31px;height:34px}
+  .print-side {display:contents}
+  .print-side fieldset {gap:6px}
+  .print-side h3,.print-quote>strong,.print-setting>strong {display:none}
+  .print-setting,.print-quote {gap:5px;border:0;padding:0}
+  .print-setting .select select {height:36px}
+  .print-quote p {font-size:13px;line-height:1.35}
+  .print-actions {position:sticky;bottom:0;background:var(--panel);padding:8px 0 max(9px,env(safe-area-inset-bottom));display:flex;gap:7px;z-index:1}
+  .print-actions .btn {flex:1 0 auto;padding:0 8px;gap:5px;font-size:13px}
+  .print-side fieldset>p {font-size:13px}
+}
+@media print {
+  @page {size:A4 portrait;margin:0}
+  html:has(.print-output),body:has(.print-output) {margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;background:white!important}
+  body:has(.print-output)>:not(.print-output),body:has(.print-output) dialog,body:has(.print-output) dialog::backdrop {display:none!important}
+  .print-output {display:block;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-output .print-paper {width:210mm;height:296.9mm;break-inside:avoid}
+  .print-output .print-paper+.print-paper {break-before:page}
+}

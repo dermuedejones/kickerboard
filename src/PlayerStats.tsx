@@ -3,6 +3,7 @@ import { ChartNoAxesColumn, Swords, Users } from 'lucide-react'
 import { scoringLabel, scoringText } from './elo'
 import { noFilter, playerStats, type Comparison, type StatsFilter } from './playerStats.ts'
 import { EloChart } from './EloChart'
+import { PrintButton } from './PrintButton'
 import { displayName } from './policy'
 import { demoId } from './seed'
 import type { Player } from './types'
@@ -107,6 +108,7 @@ export function PlayerStats({ player:{id}, tournamentId, filter=noFilter }: {
       {caption && <div className="ps-scope"><span>{caption}</span>
         <button type="button" className="text-button" onClick={()=>setFilters(noFilter)}>Filter zurücksetzen</button>
       </div>}
+      <PrintButton job={{kind:'certificate',playerId:id,tournamentId:selected?.id ?? '',filter:filters}} className="ps-certificate"/>
       {!row.played ? <p className="ps-empty">Für diese Auswahl gibt es noch keine Ergebnisse.</p> : <>
         <div className="segmented ps-tabs" role="group" aria-label="Statistikansicht">
           <button type="button" aria-pressed={!compare} onClick={()=>setCompare(false)}><ChartNoAxesColumn size={15}/>Übersicht</button>

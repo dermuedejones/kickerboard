@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.7.0 · 29.12.2026 · Druckvorschau und PDF
+
+### Dokumente für die Turnierleitung
+
+- Spielerzertifikate enthalten das aktuelle Datum, Profilbild, Namen, Statistik und einen von 50 Kicker-Sprüchen. In der Vorschau lassen sich Spruch und Turnier wechseln.
+- Gespeicherte Spielergebnisse, gefilterte Ranglisten und Turnierbögen lassen sich als A4-Dokumente drucken oder direkt als PDF herunterladen.
+- Der Turnierbogen kann Tabellen und freie Ergebnisfelder für offene Spiele enthalten. Die Vorschau zeigt alle Seiten mit Zoom und Blätterfunktion.
+
 ## v1.6.3 · 26.12.2026 · Offene Spiele löschen
 
 ### Spielplan

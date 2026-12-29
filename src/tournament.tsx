@@ -11,6 +11,7 @@ import { EnlargedTable, LiveTable } from './rankings'
 import { currentTurn, TurnCalls } from './notifications'
 import { cancellationText, MatchCard, RoundList } from './rounds'
 import { ExtraGameDialog } from './ExtraGameDialog'
+import { PrintButton } from './PrintButton'
 import { Actions, Confirm, Dialog, Empty, Person, games, kindName, linkTo, prettyDate, replace, useApp } from './ui'
 import { demoId } from './seed'
 import { canInsertGame, displayName, isOpen } from './policy'
@@ -82,6 +83,7 @@ function TournamentOptions({t}: {t:Tournament}) {
     <div className="options">
       <button onClick={() => show(<TournamentEditor t={t}/>)}><SlidersHorizontal/>Turnier & Spielplanung</button>
       <button onClick={() => show(<TournamentScoringEditor t={t}/>)}><ChartNoAxesColumn/>Turnierwertung</button>
+      <PrintButton job={{kind:'tournament',t}} className="print-sheet"/>
       {!t.finished && <button onClick={()=>show(<ExtraGameDialog t={t}/>)}><ListPlus/>Spiel einschieben</button>}
       {!t.finished && !t.classic?.groups && <>
         <button onClick={() => save(replace(data,{...t, registration:!isOpen(t)}),isOpen(t)?'Anmeldung geschlossen':'Anmeldung geöffnet')}><Users/>{isOpen(t) ? 'Anmeldung schließen' : 'Anmeldung öffnen'}</button>

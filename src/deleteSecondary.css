@@ -6,10 +6,11 @@
   .welcome-timing .delete-game {grid-area:1/2/3/3}
   .welcome-timing:has(.delete-game) span {justify-self:start}
 }
-.score-game-meta:has(.delete-game) {
+.score-game-meta:is(:has(.delete-game),.printable-score) {
   display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px
 }
-.dialog-inner:has(.score-editor) .score-game-meta:has(.delete-game) .dialog-hint {margin:0}
+.dialog-inner:has(.score-editor) .score-game-meta:is(:has(.delete-game),.printable-score) .dialog-hint {margin:0}
+.printable-score:not(:has(.print-match))::after {content:"";flex:none;width:36px;height:36px}
 
 /* Preserve the centre line of the dashboard and keep the controls off names. */
 .tv-board :is(.tv-queue,.tv-matchup) .delete-game {

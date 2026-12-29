@@ -43,6 +43,8 @@
 .rank-scope .btn {padding:8px 13px;font-size:13px;min-height:38px}
 .rank-method {display:inline-flex;padding:5px 10px;align-items:center;gap:6px;border-radius:8px;background:var(--pale);font-size:12px;font-weight:650;color:var(--green)}
 .live .live-head .rank-method {margin-top:6px;margin-left:32px}
+.live-head .print-trigger {margin-left:auto}
+.ranking-legend {display:flex;align-items:center;justify-content:space-between;gap:10px}
 @media (max-width:760px) {
   .rank-scope {margin:0 14px 14px;font-size:13px}
   .rank-scope .btn {min-height:40px}

@@ -10,6 +10,7 @@ import { displayName, nameTaken, normalized } from './policy'
 import { Access, AdminLink, Approvals, Logout, RedeemAdminLink } from './account'
 import { PlayerLink } from './PlayerLink'
 import { PlayerStats } from './PlayerStats.tsx'
+import { PrintButton } from './PrintButton'
 import { TournamentWelcome } from './TournamentWelcome'
 import { queueDefaults } from './schedule'
 import { Artwork, PlayerExtraGames, QueueFields, Registration, validQueue, minimum } from './planning'
@@ -144,10 +145,13 @@ export function Players() {
             {grants.has(p.id) && <small className="admin-badge"><ShieldCheck size={13}/>{grants.get(p.id)?.active?'Admin':'Admin-Link offen'}</small>}
           </span>{(session.admin || session.playerId === p.id) && <Pencil size={16}/>}
         </button>
-        <button type="button" className="player-stat-link" aria-haspopup="dialog" aria-describedby={'player-name-' + p.id}
-          onClick={() => show(<PlayerStats player={p}/>)}>
-          <ChartNoAxesColumn size={17}/>Statistik
-        </button>
+        <div className="player-shortcuts">
+          <button type="button" className="player-stat-link" aria-haspopup="dialog" aria-describedby={'player-name-' + p.id}
+            onClick={() => show(<PlayerStats player={p}/>)}>
+            <ChartNoAxesColumn size={17}/>Statistik
+          </button>
+          <PrintButton job={{kind:'certificate',playerId:p.id}} label="Zertifikat"/>
+        </div>
       </div>)}
     </div>
     {!list.length && <Empty title={query ? 'Kein Treffer' : 'Noch keine Spieler'} text={query ? 'Versuche einen anderen Suchbegriff.' : 'Lege Spieler mit Namen und optionalem Foto an.'}/>}

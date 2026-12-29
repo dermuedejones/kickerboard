@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.6.3** · [Offene Spiele löschen](#offene-spiele-löschen) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.7.0** · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -167,6 +167,23 @@ Ein Spieler darf den ersten Spielstand einer eigenen offenen Partie eintragen. Z
 - **Spielerprofil mit Admin-Zugriff.** Wenn der Schalter fehlt, prüfe, ob noch das richtige Profil verbunden ist. Bei entzogenem oder abgelaufenem Zugang muss die Hauptleitung einen neuen persönlichen Admin-Link ausstellen.
 
 Bevor ein Spielerlink den Admin-Zugang ersetzt oder der Hauptleitungslink ein Spielerprofil abmeldet, erscheint **Zugang wechseln?**. Mit **Abbrechen** behältst du die Sitzung und der Spielerlink bleibt bis zu seinem Ablauf gültig. Für getrennte Rollen verwende zwei Browserprofile. Ein zweiter Tab genügt dafür nicht.
+
+## Druckvorschau und PDF
+
+Im **Admin-Modus** öffnet das Druckersymbol zuerst eine A4-Vorschau. Mit der Lupe vergrößerst du die Seite. Bei mehreren Seiten blätterst du mit den Pfeilen. **Drucken** öffnet den Druckdialog des Geräts. **PDF herunterladen** speichert alle Seiten der Vorschau als eine Datei. Die PDF entsteht im Browser auf deinem Gerät, ohne zusätzlichen Dienst.
+
+| Dokument | Wo öffnen | Was steht auf dem Ausdruck? |
+|---|---|---|
+| Spielerzertifikat | **Spieler → Zertifikat** oder **Spielerstatistik → Spielerzertifikat** | Aktuelles Datum, Foto oder Initialen, Name, Spitzname, Statistik, Sinnspruch und Platz für eine Unterschrift |
+| Spielergebnis | **Alle Spiele** beim gespeicherten Ergebnis oder **Ergebnis bearbeiten** | Turnier, Runde oder Gruppe, Datum, Teams, Endstand und Unterschriftsfelder |
+| Rangliste | **Ranglisten → Drucken** oder Druckersymbol an der Turniertabelle | Die ausgewählte Wertung mit den aktuellen Filtern für Turnier, Spielform und Zeitraum |
+| Turnierbogen | **Turnieroptionen → Turnierbogen drucken** | Alle Spiele inklusive Zusatzspielen, Tore und Ergebnisse. Offene Spiele haben Platz für handschriftliche Ergebnisse. |
+
+Beim **Spielerzertifikat** kannst du ein Turnier oder die Gesamtwertung auswählen. Das Beispielturnier zählt nur in seiner eigenen Wertung. **Neuer Spruch** wechselt zufällig durch 50 Kicker-Sprüche. Jeder kommt einmal vor, bevor neu gemischt wird. Mit dem Pfeil daneben holst du den vorherigen Spruch zurück.
+
+Beim **Turnierbogen** beschränkt **Nur Spiele mit Ergebnis** die Liste auf abgeschlossene Partien. Über **Tabellen anhängen** wählst du die Spielerwertung und bei klassischen Turnieren auch die Gruppentabellen dazu. Der Turniersieg im Finale steht separat auf dem Bogen.
+
+Die Vorschau behält den Stand vom Öffnen bei. Öffne sie erneut, wenn zwischenzeitlich Ergebnisse eingetragen wurden. Die App speichert weder die PDF noch die Spruchauswahl im Turnier.
 
 ## Ablauf und Planung
 

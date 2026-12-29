@@ -9,6 +9,8 @@ import { BrandingEditor } from './BrandingEditor'
 import { Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui'
 import { rankings, scoringFor, scoringName } from './elo'
 import { EncounterList } from './EncounterList'
+import { PrintButton } from './PrintButton'
+import { noFilter } from './playerStats'
 import { useRatingMotion } from './EloMotion'
 import { demoId, realTournaments, today } from './seed'
 import { RemoveDemo } from './players'
@@ -49,7 +51,13 @@ export function EnlargedTable({id}: {id:string}) {
   const t = data.tournaments.find(t => t.id === id)
   const {rows,method} = useTournamentRows(t)
   if (!t) return <Dialog title="Turnier entfernt"><p className="hint">Dieses Turnier wurde auf einem anderen Gerät gelöscht.</p></Dialog>
-  return <Dialog title={t.name} hint={scoringName(method) + ' · ' + legend(method==='encounters')} wide><RankingTable rows={rows} method={method} tournamentId={t.id} expanded/></Dialog>
+  return <Dialog title={t.name} wide>
+    <div className="hint dialog-hint ranking-legend">
+      {scoringName(method) + ' · ' + legend(method==='encounters')}
+      {!!rows.length && <PrintButton job={{kind:'ranking',rows,method,tournamentId:t.id,filter:noFilter}} compact/>}
+    </div>
+    <RankingTable rows={rows} method={method} tournamentId={t.id} expanded/>
+  </Dialog>
 }
 
 export function LiveTable({t}: {t:Tournament}) {
@@ -59,6 +67,7 @@ export function LiveTable({t}: {t:Tournament}) {
     <div className="live-head">
       <div><h2><ChartNoAxesColumn size={22} strokeWidth={2.8}/>{t.finished ? 'Abschlusstabelle' : 'Live-Tabelle'}</h2>
         {method !== 'elo' && <span className="rank-method">{scoringName(method)}</span>}</div>
+      {!!rows.length && <PrintButton job={{kind:'ranking',rows,method,tournamentId:t.id,filter:noFilter}} compact/>}
       <button className="icon-btn" aria-label="Tabelle vergrößern" onClick={() => show(<EnlargedTable id={t.id}/>)}>
         <Expand size={18}/>
       </button>
@@ -129,11 +138,14 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
           <strong>{selected ? selected.name : year ? 'Jahresrangliste ' + year : 'Ewige Rangliste'}</strong>
           <span className="rank-method">{scoringName(method)}</span>
         </div>
-        {session.admin && <button className="btn outline" onClick={() => show(selected
-          ? <TournamentScoringEditor t={selected}/>
-          : <Dialog title="Gesamtwertung"><GlobalScoringForm/></Dialog>)}>
-          <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamtwertung'}
-        </button>}
+        {session.admin && <div>
+          {!!rows.length && <PrintButton job={{kind:'ranking',rows,method,tournamentId:selected?.id,filter:{mode,year,until}}} label="Drucken"/>}
+          <button className="btn outline" onClick={() => show(selected
+            ? <TournamentScoringEditor t={selected}/>
+            : <Dialog title="Gesamtwertung"><GlobalScoringForm/></Dialog>)}>
+            <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamtwertung'}
+          </button>
+        </div>}
       </div>}
       {history ? <EncounterList matches={matches} mode={mode}/> : <>
         {rows.length ? <RankingTable rows={rows} expanded method={method} tournamentId={selected?.id} changes={motion?.changes} filter={{mode,year,until}}/> : <Empty title="Keine Ergebnisse" text="Für diese Auswahl gibt es bisher keine gewerteten Spiele."/>}

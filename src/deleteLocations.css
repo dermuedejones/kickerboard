@@ -1,14 +1,14 @@
 /* Keep the delete action above the full-card score target. Reactions and
    status labels can wrap without moving the button onto another line. */
-.match-meta:has(.delete-game),.games-table td:first-child:has(.delete-game) {
+.match-meta:has(.delete-game),.games-table td:first-child:has(.delete-game,.print-match) {
   position:relative;padding-right:42px;min-height:34px
 }
-.match-meta .delete-game,.games-table td:first-child .delete-game {
+.match-meta .delete-game,.games-table td:first-child :is(.delete-game,.print-match) {
   position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1
 }
 @media (min-width:821px) {
-  .games-table td:first-child:has(.delete-game) {padding-right:52px}
-  .games-table td:first-child .delete-game {right:10px}
+  .games-table td:first-child:has(.delete-game,.print-match) {padding-right:52px}
+  .games-table td:first-child :is(.delete-game,.print-match) {right:10px}
 }
 @media (max-width:380px) {
   .match-card:not(.my-turn) .match-meta:has(.delete-game) .format {display:none}

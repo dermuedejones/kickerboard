@@ -3,6 +3,7 @@ import { Check, Radio, ShieldCheck, Trash2, Trophy } from 'lucide-react'
 import { useGoalControl } from './goalFeed'
 import { LiveCounter } from './LiveCounter'
 import { DeleteGameButton } from './DeleteGame'
+import { PrintButton } from './PrintButton'
 import { EncounterStack } from './EncounterHint'
 import { scoreLocation } from './gameLocation'
 import { displayName, normalized } from './policy'
@@ -81,9 +82,11 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
   }
 
   return <Dialog title={match.score ? 'Ergebnis bearbeiten' : lateEntry ? 'Ergebnis nachtragen' : 'Ergebnis eintragen'}>
-    <div className="score-game-meta">
+    <div className={session.admin && match.score ? 'score-game-meta printable-score' : 'score-game-meta'}>
       <p className="hint dialog-hint">{hint}</p>
-      {!started && !feed.writing && !feed.stale && <DeleteGameButton t={t} match={match}/>}
+      {match.score && score?.[0]===match.score[0] && score[1]===match.score[1] &&
+        <PrintButton job={{kind:'match',t,match}} compact className="print-match"/>}
+      {!match.score && !started && !feed.writing && !feed.stale && <DeleteGameButton t={t} match={match}/>}
     </div>
     <div className={'score-editor' + (adminAction ? ' admin-score' : '')}>
       {feed.first && <div className="segmented score-tabs" role="group" aria-label="Ergebniseingabe">

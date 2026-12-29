@@ -194,6 +194,7 @@ select {cursor:pointer;appearance:none;padding-right:32px;text-overflow:ellipsis
 .options {display:grid;margin:0 -8px;padding-bottom:22px}
 .options button,.options a {display:flex;align-items:center;gap:12px;min-height:49px;overflow-wrap:anywhere;padding:10px;border-radius:8px;font-size:15px;font-weight:520}
 .options svg {width:18px;height:18px}
+.options .print-sheet {border:0;justify-content:start;white-space:normal}
 .options a span {flex:auto}
 .options small,.player-tile small,.tournament-item small {display:block;font-weight:450;font-size:13px;color:var(--muted);margin-top:6px}
 .options p {margin:0 0 8px 40px}
