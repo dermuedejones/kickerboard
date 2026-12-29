@@ -133,8 +133,19 @@ export function createCommands(game:TelegramGame) {
     if (command==='anmeldung' || command==='planung') {
       if(!session.admin) return {text:'Nur die Turnierleitung kann diese Einstellung ändern.'}
       if(command==='anmeldung') {
+        if(!args) {
+          if(t.classic?.groups) return {text:'Die Gruppen wurden bereits ausgelost.'}
+          return {text:title+'\nDie Anmeldung ist '+(isOpen(t)?'offen.':'geschlossen.'),
+            buttons:[[isOpen(t)?local('Anmeldung schließen','anmeldung','zu'):local('Anmeldung öffnen','anmeldung','auf')]]}
+        }
         if(!['auf','zu'].includes(args)) return {text:'Verwende /anmeldung auf oder /anmeldung zu.'}
         return apply({kind:args==='auf'?'registrationOpen':'registrationClose'})
+      }
+      if(!args) {
+        if(t.queue?.mode!=='rolling' || (!t.queue.running && t.queue.pausedAt===undefined))
+          return {text:title+'\nIn diesem Turnier ist gerade keine automatische Spielplanung aktiv.'}
+        return {text:title+'\nDie Spielplanung '+(t.queue.running?'läuft.':'pausiert.'),
+          buttons:[[t.queue.running?local('Planung pausieren','planung','pause'):local('Planung fortsetzen','planung','weiter')]]}
       }
       if(!['pause','weiter'].includes(args)) return {text:'Verwende /planung pause oder /planung weiter.'}
       return apply({kind:args==='pause'?'pauseQueue':'resumeQueue'})

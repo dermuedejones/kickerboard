@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.1 · 29.12.2026 · Telegram per QR-Code verbinden
+
+### Telegram
+
+- Spieler, Hauptleitung und Gruppen können einen QR-Code scannen oder den Bot auf demselben Gerät öffnen. Der bisherige Verbindungscode bleibt verfügbar.
+- Die Verbindung wird erst nach Bestätigung in Kickerboard aktiv. Eine sechsstellige Prüfnummer hilft, das richtige Konto oder die richtige Gruppe zu erkennen. Für Gruppen prüft der Bot die Adminrechte auch beim Bestätigen.
+- Die Befehle für Anmeldung und Planung bieten der Hauptleitung die passende Aktion als Schaltfläche an. Im Ordner scripts/telegram liegen Vorlagen für das Telegram-Menü.
+
 ## v1.9.0 · 29.12.2026 · Telegram-Bot und Update-Hinweis
 
 ### Telegram

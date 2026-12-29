@@ -1,0 +1,8 @@
+start - Menü für dein Turnier öffnen
+live - Aktuelles Spiel und Tore anzeigen
+plan - Die nächsten drei Spiele anzeigen
+tabelle - Aktuelle Tabelle abrufen
+ergebnisse - Die letzten fünf Ergebnisse ansehen
+verbinden - Als Gruppenadmin einen Verbindungscode anfordern
+trennen - Als Gruppenadmin die Verbindung lösen
+hilfe - Verfügbare Befehle anzeigen

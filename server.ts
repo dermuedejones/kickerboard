@@ -692,6 +692,8 @@ export function createServer({
       if (stats && !read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
       const install = pathname === '/api/updates/install'
       const polling = pathname === '/api/updates/polling'
+      const telegramQr = pathname==='/api/telegram/qr'
+      if(telegramQr && request.method!=='POST') throw new RequestError(405,'Nur POST ist möglich.')
       if ((polling || pathname==='/api/telegram') && !['GET','POST'].includes(request.method || ''))
         throw new RequestError(405,'Methode nicht erlaubt.')
       const updates = install || pathname === '/api/updates' || pathname === '/api/updates/download' || pathname === '/api/updates/status'
@@ -709,8 +711,9 @@ export function createServer({
         : pathname === '/api/player/profile' ? 510000 : pathname.startsWith('/api/player/') ? 300000 : 16384
       const body = !read && !noBody && (!cam || cameraAction) ? await readJson<Record<string,unknown>>(request,limit) : {}
       if (live || (!read && (stateRoute || deleteTournament || deleteGame || pathname === '/api/score' || pathname === '/api/round' || pathname === '/api/extra-game'))) applyDeadlines()
-      const latest = cam || read || album || reacting || notifications || brandRoute || live ? snapshot() : load()
+      const latest = cam || read || album || reacting || notifications || brandRoute || live || telegramQr ? snapshot() : load()
       const session = auth.identify(request,response,latest)
+      if(telegramQr) return response.end(JSON.stringify(await telegram.qr(auth.current(request),body)))
       if(pathname==='/api/telegram') {
         const result=await telegram.settings(auth.current(request),read ? undefined : body)
         return response.end(JSON.stringify(result))

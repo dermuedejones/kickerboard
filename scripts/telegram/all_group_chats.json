@@ -1,0 +1,39 @@
+{
+  "scope": {
+    "type": "all_group_chats"
+  },
+  "commands": [
+    {
+      "command": "start",
+      "description": "Menü für dein Turnier öffnen"
+    },
+    {
+      "command": "live",
+      "description": "Aktuelles Spiel und Tore anzeigen"
+    },
+    {
+      "command": "plan",
+      "description": "Die nächsten drei Spiele anzeigen"
+    },
+    {
+      "command": "tabelle",
+      "description": "Aktuelle Tabelle abrufen"
+    },
+    {
+      "command": "ergebnisse",
+      "description": "Die letzten fünf Ergebnisse ansehen"
+    },
+    {
+      "command": "verbinden",
+      "description": "Als Gruppenadmin einen Verbindungscode anfordern"
+    },
+    {
+      "command": "trennen",
+      "description": "Als Gruppenadmin die Verbindung lösen"
+    },
+    {
+      "command": "hilfe",
+      "description": "Verfügbare Befehle anzeigen"
+    }
+  ]
+}

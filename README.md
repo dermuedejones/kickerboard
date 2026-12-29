@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.0** · [Telegram-Bot](#telegram-bot) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.1** · [Telegram per QR-Code verbinden](#chats-verbinden) · [Telegram-Bot](#telegram-bot) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -476,6 +476,17 @@ Der Bot ist optional und anfangs ausgeschaltet. Der Server holt Nachrichten dire
 
 ### Chats verbinden
 
+**Per QR-Code oder direkt auf dem Handy**
+
+1. Öffne als Spieler **Mein Profil → Telegram**. Als Hauptleitung öffnest du **Einstellungen → Telegram-Bot** und wählst **Admin** oder **Gruppe**. Für eine Gruppe wählst du zuerst das Turnier. Gibt es schon Verbindungen, tippe zuerst auf **Chat verbinden**.
+2. Wähle **QR-Code erstellen**. Scanne den Code mit deinem Handy oder tippe auf demselben Gerät auf **In Telegram öffnen**. Starte den Bot im privaten Chat. Bei einer Gruppe wählst du als Telegram-Gruppenadmin die gewünschte Gruppe aus.
+3. Vergleiche den Namen und die sechs Ziffern in Telegram und in Kickerboard. Wähle **Verbindung bestätigen** nur bei Übereinstimmung. Der Scan allein erteilt keine Rechte. Stimmt etwas nicht, brich den Vorgang ab und erstelle einen neuen QR-Code.
+4. Öffne in Telegram mit `/start` das Menü. Der Bot zeigt die Aktionen für deinen Zugang an.
+
+Der QR-Code wird lokal erzeugt und gilt einmalig für fünf Minuten. Halte den Dialog bis zur Bestätigung offen. Die ursprüngliche Sitzung muss die Verbindung freigeben. Ein neuer QR-Code ersetzt den vorherigen dieser Sitzung. Der Bot prüft die Telegram-Gruppenrechte beim Scannen und erneut beim Bestätigen. Falls Telegram den Bot einer bestehenden Gruppe nicht erneut hinzufügen kann, nutze den manuellen Code.
+
+**Mit manuellem Code**
+
 Jeder Code gilt einmalig für fünf Minuten. Gib einen privaten Code nur selbst in Kickerboard ein. Sende niemals den geheimen Admin-Link, einen Spielerlink oder den Bot-Schlüssel an einen Chat.
 
 | Zugang | So verbindest du ihn |
@@ -489,6 +500,8 @@ Sind schon Verbindungen vorhanden, wähle zuerst **Chat verbinden**. Kann Telegr
 ### Befehle
 
 Öffne nach dem Verbinden das Menü mit `/start` oder `/hilfe`. In Gruppen kannst du den Bot mit seinem Namen ansprechen, zum Beispiel `/tabelle@DeinBot`.
+
+Optional kannst du das Befehlsmenü in [@BotFather](https://t.me/BotFather) mit `/setcommands` einrichten. Wähle deinen Bot und sende den Inhalt von [BotFather.txt](scripts/telegram/BotFather.txt) als eine Nachricht. Für getrennte Menüs stehen zwei JSON-Dateien für die Telegram-Methode `setMyCommands` bereit. Verwende [all_private_chats.json](scripts/telegram/all_private_chats.json) für private Chats und [all_group_chats.json](scripts/telegram/all_group_chats.json) für Gruppen. Die Menüeinträge verändern keine Zugriffsrechte.
 
 | Wer | Befehle |
 | --- | --- |

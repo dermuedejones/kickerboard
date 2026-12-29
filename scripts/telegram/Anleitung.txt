@@ -1,0 +1,12 @@
+Kickerboard · Telegram-Bot
+
+Profilbild
+Öffne in Telegram den verifizierten @BotFather und sende /setuserpic. Wähle deinen Bot und sende dein quadratisches Profilbild als Foto.
+
+Befehle
+Sende @BotFather /setcommands, wähle den Bot und füge den kompletten Inhalt von BotFather.txt als eine Textnachricht ein. Die Befehlsnamen haben dabei keinen Schrägstrich. Für ein kurzes Menü mit den Gruppenbefehlen kannst du stattdessen Gruppen.txt verwenden.
+
+Getrennte Menüs
+Für getrennte Menüs gibt es zwei fertige JSON-Anfragen für die Telegram Bot API. Verwende setMyCommands einmal mit all_private_chats.json und einmal mit all_group_chats.json als JSON-Inhalt. Sende die JSON-Dateien nicht an BotFather. Beide Menüs verwenden deutsche Texte. Die Menüeinträge vergeben keine Rechte.
+
+Der Bot-Schlüssel bleibt auf deinem Server. Die Menüs sind optional. Mit /start öffnet sich auch ohne Konfiguration das Menü für deine Rolle.

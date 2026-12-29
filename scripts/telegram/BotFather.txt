@@ -1,0 +1,16 @@
+start - Menü für dein Turnier öffnen
+live - Aktuelles Spiel und Tore anzeigen
+plan - Die nächsten drei Spiele anzeigen
+tabelle - Aktuelle Tabelle abrufen
+ergebnisse - Die letzten fünf Ergebnisse ansehen
+turniere - Turnier auswählen oder wechseln
+ich - Eigene Statistik und nächsten Einsatz ansehen
+beitreten - Für das ausgewählte Turnier anmelden
+pause - Spielpause starten
+weiter - Wieder mitspielen
+ergebnis - Endstand auswählen und bestätigen
+anmeldung - Als Hauptleitung die Anmeldung öffnen oder schließen
+planung - Als Hauptleitung die Spielplanung pausieren oder fortsetzen
+verbinden - Einmalcode für Kickerboard anfordern
+trennen - Verbindung zu Kickerboard lösen
+hilfe - Verfügbare Befehle anzeigen

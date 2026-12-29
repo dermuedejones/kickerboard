@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Link2, Send, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { displayName } from './policy'
+import { TelegramQr } from './TelegramQr'
 import type { TelegramStatus } from './telegramTypes'
 import { Dialog, Select, useApp } from './ui'
 import './telegram.css'
@@ -8,6 +9,7 @@ import './telegram.css'
 type Link = NonNullable<TelegramStatus['links']>[number]
 type Action = {action:'enable'|'disable'|'test'} | {action:'pair',kind:Link['kind'],code:string,tournamentId?:string,notify?:boolean}
   | {action:'unlink',id?:string} | {action:'notify',id?:string,notify:boolean}
+  | {action:'confirm'|'cancel',id:string,notify?:boolean}
 type Bot = ReturnType<typeof useTelegram>
 const notifications = (kind:Link['kind']) => kind==='group' ? 'Spielaufrufe und Ergebnisse senden' : 'Benachrichtigen, wenn ich dran bin'
 
@@ -23,7 +25,7 @@ function useTelegram() {
     const timer=window.setTimeout(()=>setNotice(''),4000)
     return ()=>clearTimeout(timer)
   },[notice])
-  const run = useCallback(async (action?:Action, success='') => {
+  const run = useCallback(async (action?:Action, success='',expired?:()=>void) => {
     if (request.current && !action) return false
     request.current?.abort()
     const controller = new AbortController()
@@ -31,15 +33,17 @@ function useTelegram() {
     if (action) {setBusy(true);setError('');setNotice('')}
     const timeout = window.setTimeout(()=>controller.abort(),30000)
     try {
-      const response = await fetch('/api/telegram',{
+      const qr=action?.action==='confirm' || action?.action==='cancel'
+      const response = await fetch(qr?'/api/telegram/qr':'/api/telegram',{
         cache:'no-store',signal:controller.signal,
         ...(action && {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)}),
       })
       const data = await response.json()
       if (request.current!==controller) return false
       if (!response.ok) {
+        if (response.status===410 && expired) {expired();return false}
         setError(data.error || 'Telegram ist gerade nicht erreichbar.')
-        if (response.status===403) setStatus(undefined)
+        if (response.status===403 && !qr) setStatus(undefined)
         return false
       }
       setStatus(data)
@@ -83,11 +87,18 @@ function Pair({kind,bot,onConnected}:{kind:Link['kind'],bot:Bot,onConnected?:()=
   const username = status?.username
   const validCode=/^[A-Z0-9]{10}$/.test(code)
   const ready = !busy && validCode && (!group || !!tournament)
+  const success=(group ? 'Gruppe verbunden.' : admin ? 'Admin verbunden.' : 'Profil verbunden.')+' Öffne das Bot-Menü mit /start.'
+  const option=!admin && <label className="tg-notify"><input type="checkbox" checked={notify} disabled={busy}
+    onChange={e=>setNotify(e.target.checked)}/>{notifications(kind)}</label>
   async function connect() {
     if (!ready) return
-    const saved=await run({action:'pair',kind,code,...(group && {tournamentId:tournament}),...(!admin && {notify})},
-      (group ? 'Gruppe verbunden.' : admin ? 'Admin verbunden.' : 'Profil verbunden.')+' Öffne das Bot-Menü mit /start.')
+    const saved=await run({action:'pair',kind,code,...(group && {tournamentId:tournament}),...(!admin && {notify})},success)
     if (saved) onConnected?.()
+  }
+  async function finish(id:string,confirm:boolean,expired:()=>void) {
+    const saved=await run(confirm ? {action:'confirm',id,...(!admin && {notify})} : {action:'cancel',id},confirm?success:'',expired)
+    if (saved && confirm) onConnected?.()
+    return saved
   }
   return <div className="tg-pair">
     {group && <label>Turnier für die Gruppe
@@ -96,27 +107,26 @@ function Pair({kind,bot,onConnected}:{kind:Link['kind'],bot:Bot,onConnected?:()=
         {data.tournaments.map(t=><option key={t.id} value={t.id}>{t.name}{t.finished?' · beendet':''}</option>)}
       </Select>
     </label>}
-    {username && <a className="tg-open" href={'https://t.me/'+encodeURIComponent(username)+(group?'?startgroup=true':'')}
-      target="_blank" rel="noopener noreferrer"><Send size={15}/>{group ? 'Bot zur Gruppe hinzufügen' : '@'+username+' öffnen'}<ArrowUpRight size={16}/></a>}
-    {group ? <p>Schicke als Telegram-Gruppenadmin <code>/verbinden{username && '@'+username}</code> in die Gruppe.
-      Alle Mitglieder können die Tabelle, den Spielplan und Ergebnisse dieses Turniers abrufen.</p>
-      : <>
-        <p>Sende <code>/verbinden</code> im privaten Chat mit dem Bot. Nutze nur den Code aus deinem eigenen Chat.</p>
-        {admin && <p className="tg-warning"><ShieldCheck size={17}/>Das verknüpfte Konto kann die Anmeldung und Spielplanung verwalten und Ergebnisse eintragen.</p>}
-      </>}
-    <label>Verbindungscode
-      <input type="text" aria-label="Verbindungscode" placeholder="10 Zeichen" autoCorrect="off" autoComplete="off"
-        spellCheck={false} autoCapitalize="characters" value={code} disabled={busy}
-        aria-invalid={!!code && !validCode}
-        onChange={e=>setCode(e.target.value.toUpperCase().replace(/[\s-]/g,''))}
-        onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void connect()}}}/>
-      <small>{code && !validCode ? 'Gib zehn Buchstaben oder Ziffern ein.' : 'Der Code gilt einmalig für fünf Minuten.'}</small>
-    </label>
-    {!admin && <label className="tg-notify"><input type="checkbox" checked={notify} disabled={busy}
-      onChange={e=>setNotify(e.target.checked)}/>{notifications(kind)}</label>}
-    <button className="btn primary" type="button" disabled={!ready} onClick={connect}>
-      <Link2 size={17}/>{group ? 'Gruppe verbinden' : admin ? 'Admin verbinden' : 'Profil verbinden'}
-    </button>
+    {group && <small>Alle Gruppenmitglieder können die Tabelle, den Spielplan und Ergebnisse dieses Turniers abrufen.</small>}
+    {admin && <p className="tg-warning"><ShieldCheck size={17}/>Das verknüpfte Konto kann die Anmeldung und Spielplanung verwalten und Ergebnisse eintragen.</p>}
+    <TelegramQr key={tournament} kind={kind} tournamentId={group?tournament:undefined} busy={busy} option={option} finish={finish}>
+      {username && <a className="tg-open" href={'https://t.me/'+encodeURIComponent(username)+(group?'?startgroup=true':'')}
+        target="_blank" rel="noopener noreferrer"><Send size={15}/>{group ? 'Bot zur Gruppe hinzufügen' : '@'+username+' öffnen'}<ArrowUpRight size={16}/></a>}
+      {group ? <p>Schicke als Telegram-Gruppenadmin <code>/verbinden{username && '@'+username}</code> in die Gruppe.</p>
+        : <p>Sende <code>/verbinden</code> im privaten Chat mit dem Bot. Nutze nur den Code aus deinem eigenen Chat.</p>}
+      <label>Verbindungscode
+        <input type="text" aria-label="Verbindungscode" placeholder="10 Zeichen" autoCorrect="off" autoComplete="off"
+          spellCheck={false} autoCapitalize="characters" value={code} disabled={busy}
+          aria-invalid={!!code && !validCode}
+          onChange={e=>setCode(e.target.value.toUpperCase().replace(/[\s-]/g,''))}
+          onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void connect()}}}/>
+        <small>{code && !validCode ? 'Gib zehn Buchstaben oder Ziffern ein.' : 'Der Code gilt einmalig für fünf Minuten.'}</small>
+      </label>
+      {option}
+      <button className="btn outline" type="button" disabled={!ready} onClick={connect}>
+        <Link2 size={17}/>{group ? 'Gruppe verbinden' : admin ? 'Admin verbinden' : 'Profil verbinden'}
+      </button>
+    </TelegramQr>
     {!group && <small>Die Verbindung endet, wenn du dich abmeldest oder deine Sitzung abläuft.</small>}
   </div>
 }
@@ -223,16 +233,17 @@ export function TelegramButton({back}:{back:()=>void}) {
 
 export function TelegramProfile() {
   const bot=useTelegram()
+  const [open,setOpen]=useState(false)
   const {status}=bot
   if (!status?.enabled && !status?.personal) return null
-  return <details className="telegram tg-profile">
+  return <details className="telegram tg-profile" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary><Send size={17}/>Telegram{status.personal && <small>Verbunden</small>}<ChevronRight size={17}/></summary>
     <div className="tg-body">
       {status.personal ? <>
         <Connection link={{...status.personal,kind:'player'}} bot={bot} personal/>
         <small>Die Verbindung endet, wenn du dich abmeldest oder deine Sitzung abläuft.</small>
       </> :
-        <Pair kind="player" bot={bot}/>}
+        open && <Pair kind="player" bot={bot}/>}
       <Feedback bot={bot}/>
       <Commands/>
     </div>

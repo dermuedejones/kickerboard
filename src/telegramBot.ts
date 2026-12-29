@@ -71,7 +71,8 @@ export function createTelegram(db:DatabaseSync,adminKey:string,key:string,reques
       const match=/^\/([a-z]+)(?:@([a-z0-9_]+))?(?:\s+([^\n]*))?$/i.exec(msg.text?.trim() || '')
       if(!match || (match[2] && match[2].toLowerCase()!==identity.username.toLowerCase())) return
       cmd=match[1].toLowerCase()
-      args=match[3]?.trim().toLowerCase() || ''
+      args=match[3]?.trim() || ''
+      if(cmd!=='start') args=args.toLowerCase()
       if(group && !match[2] && !['start','verbinden','trennen','hilfe','help','live','plan','tabelle','ergebnisse','ich','pause','weiter','beitreten','ergebnis','anmeldung','planung'].includes(cmd)) return
     }
     const reply=async ({text,buttons}:Reply)=>{
@@ -83,7 +84,8 @@ export function createTelegram(db:DatabaseSync,adminKey:string,key:string,reques
         else throw e
       }
     }
-    if(cmd==='verbinden' || cmd==='trennen') {
+    const qr=cmd==='start' && args.startsWith('kb_')
+    if(qr || cmd==='verbinden' || cmd==='trennen') {
       if(group) {
         const verified=await api.isGroupAdmin(chat,from.id,signal).catch(()=>false)
         if(signal.aborted) return
@@ -94,6 +96,13 @@ export function createTelegram(db:DatabaseSync,adminKey:string,key:string,reques
         return reply({text:'Die Verbindung zu Kickerboard wurde getrennt.'})
       }
       const name=telegramName(group ? msg.chat.title || 'Gruppe' : from.username || from.first_name || 'Telegram-Konto')
+      if(qr) {
+        const request=store.scan(args,chat,group,name,from.id)
+        if(!request) return reply({text:'Dieser QR-Code ist ungültig, abgelaufen oder für einen anderen Chat bestimmt. Erstelle in Kickerboard einen neuen.'})
+        const role=group ? 'Gruppe' : request.kind==='admin' ? 'Hauptleitung' : 'Spielerprofil'
+        return reply({text:'Kickerboard · '+role+'\n'+name+'\n\nPrüfnummer '+request.digits+
+          '\n\nVergleiche die Nummer in Kickerboard. Bestätige nur, wenn du den QR-Code selbst angefordert hast. Öffne danach das Menü mit /start.'})
+      }
       const code=store.issue(chat,group,name)
       return reply({text:'Verbindungscode für '+(group?'diese Gruppe':'deinen privaten Chat')+'\n\n'+code+
         '\n\nEinmalig fünf Minuten gültig. '+(group?'Die Hauptleitung gibt ihn unter Einstellungen → Telegram-Bot → Gruppe ein.':
@@ -184,6 +193,32 @@ export function createTelegram(db:DatabaseSync,adminKey:string,key:string,reques
     return {...status,...store.status(sid,owner)}
   }
 
+  async function qr(sid:string,body:Record<string,unknown>) {
+    const user=lookup(sid)
+    if(!user || (!user.admin && !user.playerId)) throw new TelegramRequestError(403,'Bitte melde dich zuerst an.')
+    if(!body || typeof body!=='object' || Array.isArray(body)) throw new TelegramRequestError(400,'Ungültige Eingabe.')
+    const {action,id}=body
+    const owner=user.admin && !user.playerId
+    if(action==='create') {
+      if(!running || !store.config()) throw new TelegramRequestError(409,'Der Bot ist noch nicht aktiv.')
+      return store.invite(sid,owner,body,game.snapshot())
+    }
+    if(action==='cancel') {
+      store.cancel(sid,id)
+      return settings(sid)
+    }
+    const {candidate,expires}=store.invitation(sid,id)
+    if(action==='check') return {expiresAt:expires,name:candidate?.name,digits:candidate?.digits}
+    if(action!=='confirm') throw new TelegramRequestError(400,'Ungültige QR-Aktion.')
+    if(candidate?.group) {
+      const verified=await api.isGroupAdmin(candidate.chat,candidate.sender,running?.signal).catch(()=>false)
+      if(!verified || !lookup(sid)?.admin) throw new TelegramRequestError(403,'Die Gruppenrechte konnten nicht bestätigt werden.')
+    }
+    if(!running) throw new TelegramRequestError(410,'Dieser QR-Code ist abgelaufen.')
+    store.approve(sid,owner,id,body.notify===true,game.snapshot())
+    return settings(sid)
+  }
+
   function changed(before:State,after:State,scored?:ScoreChange) {
     if(!running) return
     const {signal}=running
@@ -217,5 +252,5 @@ export function createTelegram(db:DatabaseSync,adminKey:string,key:string,reques
       }
     }
   }
-  return {start,close,settings,changed,prune:store.prune}
+  return {start,close,settings,qr,changed,prune:store.prune}
 }

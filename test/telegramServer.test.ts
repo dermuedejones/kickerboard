@@ -24,6 +24,7 @@ function fakeTelegram() {
   const updates: TelegramUpdate[] = []
   const sent: Outgoing[] = []
   const methods: string[] = []
+  const groupAdmins = new Set([groupAdmin])
   let wake: (() => void) | undefined
   let id = 100
   let offset = 0
@@ -39,7 +40,7 @@ function fakeTelegram() {
       case 'getMe': return ok(bot)
       case 'getWebhookInfo': return ok({ url: '' })
       case 'getChatMember': return ok({ user: { id: body.user_id },
-        status: body.chat_id === group && body.user_id === groupAdmin ? 'administrator' : 'member' })
+        status: body.chat_id === group && groupAdmins.has(body.user_id) ? 'administrator' : 'member' })
       case 'sendMessage': sent.push(body); return ok({ message_id: sent.length })
       case 'answerCallbackQuery': return ok(true)
       case 'getUpdates': {
@@ -82,7 +83,7 @@ function fakeTelegram() {
     assert.ok(value, 'Expected one-time pairing code')
     return value
   }
-  return { telegramFetch, send, code, methods, sent }
+  return { telegramFetch, send, code, methods, sent, groupAdmins }
 }
 
 function buttons(replies: Outgoing[]) {
@@ -118,7 +119,30 @@ async function setup(t: TestContext) {
       assert.ok(!data.includes(botKey) && !data.includes(adminKey))
       return JSON.parse(data)
     }
-    return { request, status }
+    async function qr(body: object, expected = 200) {
+      const res = await request('telegram/qr', body)
+      const text = await res.text()
+      assert.equal(res.status, expected, text)
+      assert.ok(!text.includes(botKey) && !text.includes(adminKey))
+      const data = JSON.parse(text)
+      if (expected !== 200) {
+        assert.deepEqual(Object.keys(data), ['error'])
+        assert.equal(typeof data.error, 'string')
+      }
+      return data
+    }
+    async function createQr(kind: 'player' | 'admin' | 'group', tournamentId?: string) {
+      const { id, url, expiresAt }: {id: string, url: string, expiresAt: number} = await qr({ action: 'create', kind, tournamentId })
+      assert.ok(id && expiresAt > Date.now())
+      const link = new URL(url)
+      assert.equal(link.origin, 'https://t.me')
+      assert.equal(link.pathname, '/ExampleBot')
+      const payload = link.searchParams.get(kind === 'group' ? 'startgroup' : 'start')
+      assert.ok(payload && /^[A-Za-z0-9_-]{1,64}$/.test(payload), 'Invalid Telegram deep link')
+      assert.ok(!url.includes(id), 'The browser confirmation ID must stay in the browser')
+      return { id, payload, expiresAt }
+    }
+    return { request, status, qr, createQr }
   }
   const owner = device(), guest = device()
   assert.ok((await owner.request('auth/admin', { key: adminKey })).ok)
@@ -129,8 +153,14 @@ async function setup(t: TestContext) {
     return user
   }
   const state = async (): Promise<State> => (await guest.request('state')).json()
+  async function addTournament() {
+    const data = await state()
+    data.tournaments.push({ id: 'another', name: 'Anderer Cup', date: '2026-01-01', kind: 'day', finished: false,
+      players: ['demo-jonas', 'demo-lena'], rounds: [] })
+    assert.ok((await owner.request('state', data, 'PUT')).ok)
+  }
   const enable = async () => assert.equal((await owner.status({ action: 'enable' })).enabled, true)
-  return { owner, guest, player, state, enable, ...mock }
+  return { owner, guest, player, state, addTournament, enable, ...mock }
 }
 
 test('Telegram starts disabled, owner controls polling and pairing codes are private, temporary and single-use', async t => {
@@ -163,13 +193,116 @@ test('Telegram starts disabled, owner controls polling and pairing codes are pri
   assert.equal((await owner.status({ action: 'disable' })).enabled, false)
 })
 
-test('Telegram groups require both administrators and are restricted to their selected tournament until bot removal', async t => {
-  const { owner, player, enable, send, code, state } = await setup(t)
+test('Telegram player QR pairing requires approval by the original browser and cannot be replayed', async t => {
+  const { owner, guest, player, enable, send, state } = await setup(t)
   const user = await player()
-  const data = await state()
-  data.tournaments.push({ id: 'another', name: 'Anderer Cup', date: '2026-01-01', kind: 'day', finished: false,
-    players: ['demo-jonas', 'demo-lena'], rounds: [] })
-  assert.ok((await owner.request('state', data, 'PUT')).ok)
+  const other = await player('demo-jonas')
+  await enable()
+  await guest.qr({ action: 'create', kind: 'player' }, 403)
+  await user.qr({ action: 'create', kind: 'admin' }, 403)
+  await user.qr({ action: 'create', kind: 'group', tournamentId: 'demo-cup' }, 403)
+  const { id, payload, expiresAt } = await user.createQr('player')
+  const check = { action: 'check', id }
+  const confirm = { action: 'confirm', id, notify: true }
+  assert.deepEqual(await user.qr(check), { expiresAt })
+  await user.qr(confirm, 409)
+  const before = await state()
+  const replies = await send(sarah, '/start ' + payload)
+  const scan = await user.qr(check)
+  assert.equal(scan.name, 'Member ' + sarah)
+  assert.match(scan.digits, /^\d{6}$/)
+  assert.ok(replies.some(reply => reply.text.includes(scan.digits)))
+  await send(jonas, '/start ' + payload)
+  assert.deepEqual(await user.qr(check), scan)
+  for (const actor of [other, owner]) {
+    await actor.qr(check, 410)
+    await actor.qr(confirm, 410)
+    await actor.qr({ action: 'cancel', id }, 410)
+  }
+  await send(sarah, '/pause')
+  assert.deepEqual(await state(), before)
+  assert.equal((await user.status()).personal, undefined)
+  const result: TelegramStatus = await user.qr(confirm)
+  assert.deepEqual(result.personal, { name: scan.name, notify: true })
+  assert.equal((await owner.status()).links?.[0].playerId, 'demo-sarah')
+  await send(sarah, '/pause')
+  assert.deepEqual((await state()).tournaments[0].paused, ['demo-sarah'])
+  await user.status({ action: 'unlink' })
+  await send(jonas, '/start ' + payload)
+  await user.qr(check, 410)
+  await user.qr(confirm, 410)
+  assert.equal((await user.status()).personal, undefined)
+})
+
+test('Telegram group QR links require a group administrator and stay scoped to the chosen tournament', async t => {
+  const { owner, enable, send, state, addTournament, groupAdmins } = await setup(t)
+  await addTournament()
+  await enable()
+  await owner.qr({ action: 'create', kind: 'group', tournamentId: 'missing' }, 400)
+  const { id, payload, expiresAt } = await owner.createQr('group', 'another')
+  const check = { action: 'check', id }
+  await send(groupAdmin, '/start ' + payload)
+  await send(group, '/start@ExampleBot ' + payload, sarah)
+  assert.deepEqual(await owner.qr(check), { expiresAt })
+  const replies = await send(group, '/start@ExampleBot ' + payload, groupAdmin)
+  const scan = await owner.qr(check)
+  assert.equal(scan.name, 'Kickerabend')
+  assert.match(scan.digits, /^\d{6}$/)
+  assert.ok(replies.some(reply => reply.text.includes(scan.digits)))
+  groupAdmins.delete(groupAdmin)
+  await owner.qr({ action: 'confirm', id }, 403)
+  assert.deepEqual((await owner.status()).links, [])
+  groupAdmins.add(groupAdmin)
+  const result: TelegramStatus = await owner.qr({ action: 'confirm', id, notify: true })
+  const link = result.links?.find(l => l.kind === 'group')
+  assert.ok(link?.notify && link.tournamentId === 'another')
+  const table = await send(group, '/tabelle@ExampleBot', sarah)
+  assert.match(JSON.stringify(table), /Anderer Cup/)
+  assert.doesNotMatch(JSON.stringify(table), /Feierabend-Cup/)
+  const before = await state()
+  await send(group, '/anmeldung@ExampleBot zu', groupAdmin)
+  assert.deepEqual(await state(), before)
+})
+
+test('Telegram admin QR links expire, can be cancelled and grant private commands only after confirmation', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const { owner, guest: anotherOwner, enable, send, state } = await setup(t)
+  await enable()
+  const stale = await owner.createQr('admin')
+  await send(admin, '/start ' + stale.payload)
+  t.mock.timers.tick(stale.expiresAt - Date.now() + 1)
+  await owner.qr({ action: 'check', id: stale.id }, 410)
+  await owner.qr({ action: 'confirm', id: stale.id }, 410)
+  const cancelled = await owner.createQr('admin')
+  await send(admin, '/start ' + cancelled.payload)
+  const result: TelegramStatus = await owner.qr({ action: 'cancel', id: cancelled.id })
+  assert.deepEqual(result.links, [])
+  await send(admin, '/start ' + cancelled.payload)
+  await owner.qr({ action: 'confirm', id: cancelled.id }, 410)
+  const { id, payload, expiresAt } = await owner.createQr('admin')
+  await send(group, '/start@ExampleBot ' + payload, groupAdmin)
+  assert.deepEqual(await owner.qr({ action: 'check', id }), { expiresAt })
+  await send(admin, '/start ' + payload)
+  assert.ok((await anotherOwner.request('auth/admin', { key: adminKey })).ok)
+  await anotherOwner.qr({ action: 'check', id }, 410)
+  await anotherOwner.qr({ action: 'confirm', id }, 410)
+  const before = await state()
+  await send(admin, '/anmeldung zu')
+  assert.deepEqual(await state(), before)
+  const approved: TelegramStatus = await owner.qr({ action: 'confirm', id })
+  assert.equal(approved.links?.[0].kind, 'admin')
+  const menu = buttons(await send(admin, '/anmeldung'))
+  assert.equal(menu.length, 1)
+  assert.deepEqual(await state(), before)
+  assert.equal(menu[0].text, 'Anmeldung schließen')
+  await send(admin, '', admin, menu[0].callback_data)
+  assert.equal((await state()).tournaments[0].registration, false)
+})
+
+test('Telegram groups require both administrators and are restricted to their selected tournament until bot removal', async t => {
+  const { owner, player, enable, send, code, state, addTournament } = await setup(t)
+  const user = await player()
+  await addTournament()
   await enable()
   const denied = await send(group, '/verbinden@ExampleBot', sarah)
   assert.ok(!denied.some(r => codePattern.test(r.text)))

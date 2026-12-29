@@ -35,6 +35,17 @@
 .tg-add {background:var(--soft)}
 .tg-add .segmented {margin:0}
 .tg-add .segmented button {padding:0 6px;min-height:40px}
+.tg-or {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.tg-or::before,.tg-or::after {content:"";flex:1;background:var(--line);height:1px}
+.tg-qr {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;scroll-margin-block:14px}
+.tg-qr img {justify-self:center;width:min(194px,100%);aspect-ratio:1;image-rendering:pixelated;border-radius:12px}
+.tg-qr>a.btn {text-decoration:none}
+.tg-qr>strong,.tg-qr>small,.tg-qr-check {text-align:center}
+.tg-qr>strong+small {margin-top:-8px}
+.tg-qr-check {padding:12px;border-radius:12px;background:var(--pale);color:var(--green)}
+.tg-qr-check strong {display:block;margin:4px 0;font-size:16px}
+.tg-qr-digits {font:700 29px/1.35 ui-monospace,monospace;letter-spacing:.13em;text-indent:.13em}
+.tg-profile .btn.primary svg {color:inherit}
 .tg-pair input[type=text] {font-size:16px;font-weight:600;letter-spacing:.075em}
 .tg-pair input[type=text]::placeholder {letter-spacing:normal;font-size:14px;font-weight:450}
 .tg-notify {cursor:pointer;min-height:32px}

@@ -1,0 +1,71 @@
+{
+  "scope": {
+    "type": "all_private_chats"
+  },
+  "commands": [
+    {
+      "command": "start",
+      "description": "Menü für dein Turnier öffnen"
+    },
+    {
+      "command": "live",
+      "description": "Aktuelles Spiel und Tore anzeigen"
+    },
+    {
+      "command": "plan",
+      "description": "Die nächsten drei Spiele anzeigen"
+    },
+    {
+      "command": "tabelle",
+      "description": "Aktuelle Tabelle abrufen"
+    },
+    {
+      "command": "ergebnisse",
+      "description": "Die letzten fünf Ergebnisse ansehen"
+    },
+    {
+      "command": "turniere",
+      "description": "Turnier auswählen oder wechseln"
+    },
+    {
+      "command": "ich",
+      "description": "Eigene Statistik und nächsten Einsatz ansehen"
+    },
+    {
+      "command": "beitreten",
+      "description": "Für das ausgewählte Turnier anmelden"
+    },
+    {
+      "command": "pause",
+      "description": "Spielpause starten"
+    },
+    {
+      "command": "weiter",
+      "description": "Wieder mitspielen"
+    },
+    {
+      "command": "ergebnis",
+      "description": "Endstand auswählen und bestätigen"
+    },
+    {
+      "command": "anmeldung",
+      "description": "Als Hauptleitung die Anmeldung öffnen oder schließen"
+    },
+    {
+      "command": "planung",
+      "description": "Als Hauptleitung die Spielplanung pausieren oder fortsetzen"
+    },
+    {
+      "command": "verbinden",
+      "description": "Einmalcode für Kickerboard anfordern"
+    },
+    {
+      "command": "trennen",
+      "description": "Verbindung zu Kickerboard lösen"
+    },
+    {
+      "command": "hilfe",
+      "description": "Verfügbare Befehle anzeigen"
+    }
+  ]
+}
