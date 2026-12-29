@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, ListPlus, LockKeyhole, MonitorPlay, Pause, Play, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, Ellipsis, Flag, Images, Info, ListOrdered, ListPlus, LockKeyhole, Mic, MonitorPlay, Pause, Play, Plus, RotateCcw, SlidersHorizontal, Swords, Trash2, Trophy, UserPlus, Users, Video } from 'lucide-react'
 import { ClassicPlan } from './ClassicPlan'
 import { Challenges } from './Challenges'
 import { GroupTables } from './ClassicTables'
@@ -225,6 +225,7 @@ function ExtraGames({t,turn}:{t:Tournament,turn?:Match}) {
 export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:boolean,offline:boolean,compact:boolean}) {
   const {show,session} = useApp()
   const [view,setView] = useState<'plan'|'all'|'camera'|'gallery'>('plan')
+  const [micLive,setMicLive] = useState(false)
   const tab = view==='camera' && t.finished ? 'plan' : view
   const setTab = (next:typeof view) => {
     setView(next)
@@ -244,7 +245,7 @@ export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:b
         <button aria-pressed={tab==='plan'} onClick={()=>setTab('plan')}><Swords/>Spielplan</button>
         {!t.classic && <button className="table-tab" aria-haspopup="dialog" onClick={()=>show(<EnlargedTable id={t.id}/>)}><ChartNoAxesColumn/>Tabelle</button>}
         <button className="all-tab" aria-label="Alle Spiele" title="Alle Spiele" aria-pressed={tab==='all'} onClick={()=>setTab('all')}><ListOrdered/><span>Alle Spiele</span></button>
-        {!t.finished && <button className="camera-tab" aria-pressed={tab==='camera'} aria-label="Tischkamera" title="Tischkamera" onClick={()=>setTab('camera')}><Video/><span className="camera-full">Tischkamera</span><span className="camera-short">Kamera</span></button>}
+        {!t.finished && <button className="camera-tab" aria-pressed={tab==='camera'} aria-label="Tischkamera" title={micLive?'Tischkamera · Mikrofon live':'Tischkamera'} onClick={()=>setTab('camera')}>{micLive ? <Mic className="mic-live" aria-label="Mikrofon live"/> : <Video/>}<span className="camera-full">Tischkamera</span><span className="camera-short">Kamera</span></button>}
         <button className="gallery-tab" aria-pressed={tab==='gallery'} aria-label="Galerie" title="Galerie" onClick={()=>setTab('gallery')}><Images/><span>Galerie</span></button>
       </div>
       {!compact && <TournamentControls t={t}/>}
@@ -259,7 +260,7 @@ export function Dashboard({t,onScreen,offline,compact}: {t:Tournament,onScreen:b
           t.queue?.mode === 'rolling' && !t.finished ? <Queue t={t} turn={turn}/> : <RoundList key={t.id} t={t} turn={turn}/>)}
       </div>
       {/* Keep the same publisher mounted when a browser camera is live on this device. */}
-      <div hidden={tab!=='camera'}><Camera t={t} active={!onScreen && tab==='camera'}/></div>
+      <div hidden={tab!=='camera'}><Camera t={t} active={!onScreen && tab==='camera'} onMic={setMicLive}/></div>
       {!onScreen && (tab==='camera' || tab==='plan' && !t.classic) && (t.classic?.groups && t.rounds.length===1 ? <GroupTables t={t}/> : <LiveTable t={t}/>)}
     </div>
     {!onScreen && t.id === demoId && <div className="demo-hint">Dieses Turnier enthält Beispieldaten. {session.admin && <button onClick={() => show(<RemoveDemo/>)}>Beispieldaten entfernen</button>}</div>}

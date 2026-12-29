@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.8.0** · [Spielerrechte und Vorlagen](#spielerrechte-und-vorlagen) · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.8.1** · [Mikrofon und Live-Ton](#mikrofon-und-live-ton) · [Spielerrechte und Vorlagen](#spielerrechte-und-vorlagen) · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -544,6 +544,18 @@ Die Kamera ist per USB angeschlossen oder im Rechner eingebaut, auf dem Kickerbo
 
 Der Browser liest die Kamera des Geräts, auf dem du die Vorschau öffnest. Der Server verteilt die Bilder an die Zuschauer. Öffne den Admin-Link über `localhost` auf dem Server-PC oder über HTTPS auf dem sendenden Gerät. Wähle **Tischkamera → Browser → Kamera öffnen**, erlaube den Zugriff und wähle gegebenenfalls die passende Kamera. Prüfe die Vorschau und tippe auf **Live übertragen**. Lass die Turnierseite im Vordergrund geöffnet. Du kannst innerhalb des Turniers zum Spielplan wechseln. Beim Verlassen des Turniers oder unter **Übertragung beenden** stoppt die Aufnahme.
 
+### Mikrofon und Live-Ton
+
+Die private Vorschau und jede neue Übertragung starten **ohne Ton**. Informiere alle Anwesenden vor dem Einschalten. Alle Personen mit Zugriff auf das Turnier können mithören, auch Gäste. Für die Übertragung im WLAN empfiehlt sich [HTTPS](#https-im-heimnetz-ohne-dns).
+
+1. Starte als Turnierleitung unter **Tischkamera** zuerst das Bild mit **Live übertragen**.
+2. **Server-PC** · Öffne die Tischkamera lokal über `localhost`. Klicke **Mikrofone suchen**, wähle das gewünschte Eingabegerät aus und klicke **Mikrofon einschalten**. Unter Windows und macOS kannst du auch ein separates USB-Mikrofon wählen. Unter Linux nutzt Kickerboard den Standardeingang über PulseAudio, PipeWire oder ALSA. Die Übertragung läuft mit FFmpeg weiter, wenn du den Browser schließt.
+3. **Browser** · Klicke auf dem sendenden Gerät **Mikrofon einschalten** und erlaube den Mikrofonzugriff. Verwende HTTPS oder `localhost`. Manche Browser zeigen weitere Eingänge erst nach der ersten Freigabe. Schalte dann das Mikrofon aus, wähle den gewünschten Eingang und schalte es wieder ein. Lass den Tab mit dem Turnier geöffnet. Ein rotes Mikrofon am Kamerareiter zeigt auch im Spielplan, dass der Ton läuft.
+4. **Zuhören** · Zuschauer tippen in der Tischkamera auf **Ton einschalten** oder im Dashboard auf das Lautsprechersymbol neben **Live**. Der Schalter für Torjubel und andere Effekte ist davon unabhängig. Am sendenden Server-PC heißt die Taste **Hier mithören**. Verwende dafür Kopfhörer, um Rückkopplungen zu vermeiden.
+5. **Mikrofon ausschalten** beendet die Tonübertragung und lässt das Bild weiterlaufen. **Übertragung beenden** stoppt beides. Wenn du das Mikrofon wieder einschaltest, entscheiden Zuschauer erneut, ob sie zuhören möchten.
+
+Wenn das Mikrofon fehlt, prüfe die Mikrofonfreigabe in den Systemeinstellungen für den Browser bzw. FFmpeg. Unter Windows muss auch der Zugriff für Desktop-Apps erlaubt sein. Bei gesperrtem Mikrofon bleibt das Livebild verfügbar.
+
 ### Wenn das Bild fehlt
 
 - **Browser sperrt die Kamera.** Browser erlauben die Aufnahme normalerweise nur über `localhost` oder HTTPS. Über die normale HTTP-Adresse im WLAN ist das Ansehen möglich. Prüfe auch die Kamerafreigabe in der Adressleiste.
@@ -551,7 +563,7 @@ Der Browser liest die Kamera des Geräts, auf dem du die Vorschau öffnest. Der 
 - **FFmpeg findet in Windows kein Gerät.** Prüfe mit `ffmpeg -hide_banner -list_devices true -f dshow -i dummy`, ob die Kamera als Videogerät erscheint. Der abschließende Fehler für `dummy` ist bei dieser Abfrage normal. Mit einem eigenen Pfad lautet der Aufruf `& $env:FFMPEG_PATH -hide_banner -list_devices true -f dshow -i dummy`.
 - **Andere Geräte sehen nichts.** Öffne dasselbe Turnier, prüfe die Anzeige **Live** auf dem sendenden Rechner und die Verbindung zum gemeinsamen WLAN. Bei der Browser-Quelle kann ein minimiertes Fenster die Aufnahme aussetzen.
 
-Beide Quellen liefern bis zu acht JPEG-Bilder pro Sekunde mit maximal 960 Pixeln an der längsten Seite. Die Übertragung enthält keinen Ton. Der Server hält nur das letzte Bild im Arbeitsspeicher und speichert keine Aufzeichnung. Der Bandbreitenbedarf steigt mit der Zuschauerzahl.
+Beide Quellen liefern bis zu acht JPEG-Bilder pro Sekunde mit maximal 960 Pixeln an der längsten Seite. Der optionale Ton benötigt pro zuhörendem Gerät rund 256 kbit/s (16 kHz, 16 Bit, mono). Bild und Ton können je nach Gerät und Netzwerk leicht zeitversetzt ankommen. Kickerboard hält das aktuelle Bild im Arbeitsspeicher und gibt den Ton live weiter. Es speichert keine Aufzeichnung.
 
 ### Turnierbild
 

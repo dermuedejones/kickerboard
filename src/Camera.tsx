@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Monitor, Radio, Search, Square, Video, VideoOff } from 'lucide-react'
+import { Mic, MicOff, Monitor, Radio, Search, Square, Video, VideoOff } from 'lucide-react'
+import { CameraSound } from './CameraSound'
+import { BrowserMicrophone } from './BrowserMicrophone'
 import { Select, useApp } from './ui'
 import type { Tournament } from './types'
 import './camera.css'
 
-type HostState = { allowed: boolean, phase: 'off' | 'preview' | 'live', error?: string }
+type HostState = { allowed: boolean, phase: 'off' | 'preview' | 'live', error?: string, microphone?: string, audioError?: string }
 type HostDevice = { id: string, name: string }
-type HostAction = 'list' | 'preview' | 'publish' | 'stop'
+type HostAction = 'list' | 'preview' | 'publish' | 'stop' | 'microphones' | 'mic-on' | 'mic-off'
 
 function useServerCamera(url: string, enabled: boolean) {
   const [info, setInfo] = useState<HostState | null>(null)
   const [devices, setDevices] = useState<HostDevice[]>([])
+  const [inputs, setInputs] = useState<HostDevice[]>([])
+  const [input, selectInput] = useState('')
   const [selected, select] = useState('')
   const [busy, setBusy] = useState<HostAction | null>(null)
   const [error, setError] = useState('')
@@ -31,6 +35,7 @@ function useServerCamera(url: string, enabled: boolean) {
           body: JSON.stringify({ action: 'stop', previewOnly: true }) }).catch(() => {})
       }
       setInfo(null)
+      setInputs([])
       setBusy(null)
       setError('')
     }
@@ -53,6 +58,7 @@ function useServerCamera(url: string, enabled: boolean) {
         const state: HostState = await response.json()
         if (!active) return
         if (state.phase !== 'preview') privatePreview.current = false
+        if (state.phase !== 'live') setInputs([])
         setInfo(state)
       } catch {
         if (!active) return
@@ -73,19 +79,28 @@ function useServerCamera(url: string, enabled: boolean) {
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers, signal: AbortSignal.timeout(16000),
-        body: JSON.stringify(action === 'preview' ? { action, id: selected } : { action }),
+        body: JSON.stringify({ action, id:action === 'preview' ? selected : action === 'mic-on' ? input : undefined }),
       })
       const result = await response.json()
       if (current !== operation.current) return
       if (!response.ok) {
         if (action === 'preview') privatePreview.current = false
         setError(result.error || 'Die Server-Kamera ist nicht verfügbar.')
+      } else if (action === 'microphones') {
+        const list:HostDevice[] = result.devices
+        setInputs(list)
+        selectInput(list[0]?.id ?? '')
+        if (!list.length) setError('Kein Mikrofon gefunden. Prüfe den Anschluss und die Freigabe am Server-PC.')
+      } else if (action === 'mic-on' || action === 'mic-off') {
+        setInfo({...info, audioError:undefined,
+          microphone:action === 'mic-on' ? inputs.find(d=>d.id===input)?.name : undefined})
       } else if (action === 'list') {
         const list: HostDevice[] = result.devices
         setDevices(list)
         select(list[0]?.id ?? '')
         if (!list.length) setError('Keine Kamera gefunden. Prüfe den USB-Anschluss und die Kamerafreigabe am Server-PC.')
       } else {
+        setInputs([])
         privatePreview.current = action === 'preview'
         setInfo({ allowed: true, phase: action === 'publish' ? 'live' : action === 'preview' ? 'preview' : 'off' })
       }
@@ -96,7 +111,31 @@ function useServerCamera(url: string, enabled: boolean) {
     }
   }
 
-  return { info, devices, selected, select, busy, error, run }
+  return { info, devices, selected, select, inputs, input, selectInput, busy, error, run }
+}
+
+function ServerMicrophone({host, audible}: {host:ReturnType<typeof useServerCamera>, audible:boolean}) {
+  const mic = host.info?.microphone
+  const busy = !!host.busy
+  return <div className={'camera-mic' + (mic ? ' transmitting' : '')}>
+    <div className="mic-label">
+      {mic ? <Mic size={19}/> : <MicOff size={19}/>}
+      <div><strong>{mic ? audible ? 'Mikrofon live' : 'Mikrofon startet …' : 'Mikrofon am Server-PC'}</strong>
+        <p>{mic ? mic + ' · Bleibt auch bei geschlossenem Browser aktiv.' : 'Alle Zuschauer können mithören, sobald du das Mikrofon einschaltest.'}</p>
+      </div>
+    </div>
+    {mic ? <button className="btn outline" disabled={busy} onClick={()=>host.run('mic-off')}>Mikrofon ausschalten</button> : <>
+      {host.inputs.length > 0 && <>
+        <Select label="Server-Mikrofon" disabled={busy} value={host.input} onChange={host.selectInput}>
+          {host.inputs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+        </Select>
+        <button className="btn primary" disabled={busy || !host.input} onClick={()=>host.run('mic-on')}>Mikrofon einschalten</button>
+      </>}
+      <button className={host.inputs.length ? 'icon-btn' : 'btn outline'} disabled={busy} title="Mikrofone suchen" aria-label="Mikrofone suchen"
+        onClick={()=>host.run('microphones')}><Search size={16}/>{!host.inputs.length && (busy ? 'Bitte warten …' : 'Mikrofone suchen')}</button>
+    </>}
+    {host.info?.audioError && <p className="alert" role="alert">{host.info.audioError}</p>}
+  </div>
 }
 
 function captureMessage(e: unknown) {
@@ -118,7 +157,7 @@ function captureMessage(e: unknown) {
 }
 
 // Keep at most one upload in flight, even when the network is slower than the camera.
-function broadcast(url: string, video: HTMLVideoElement, ready: () => void, fail: (message: string) => void) {
+function broadcast(url: string, video: HTMLVideoElement, ready: (key:string) => void, fail: (message: string) => void) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')!
   let key = ''
@@ -177,7 +216,7 @@ function broadcast(url: string, video: HTMLVideoElement, ready: () => void, fail
         if (!stopped) fail(error)
         return
       }
-      ready()
+      ready(key)
       timer = window.setTimeout(send, Math.max(0, 125 - (performance.now() - start)))
     } catch {
       if (!stopped) fail('Die Übertragung wurde unterbrochen. Prüfe deine Verbindung.')
@@ -194,7 +233,9 @@ function broadcast(url: string, video: HTMLVideoElement, ready: () => void, fail
 export function useFeed(url: string, enabled: boolean) {
   const picture = useRef<HTMLImageElement>(null)
   const [status, setStatus] = useState<'idle' | 'live' | 'unavailable'>('idle')
+  const [audio,setAudio] = useState('')
   useEffect(() => {
+    setAudio('')
     if (!enabled) {
       setStatus('idle')
       return
@@ -215,6 +256,7 @@ export function useFeed(url: string, enabled: boolean) {
           cache: 'no-store', signal: AbortSignal.timeout(5000), headers: tag ? { 'If-None-Match': tag } : {},
         })
         if (!active) return
+        setAudio(response.headers.get('X-Camera-Audio') || '')
         if (response.status === 200) {
           const blob = await response.blob()
           if (!active) return
@@ -233,6 +275,7 @@ export function useFeed(url: string, enabled: boolean) {
       } catch {
         if (!active) return
         clear()
+        setAudio('')
         setStatus('unavailable')
       }
       timer = window.setTimeout(read, previous ? 100 : 1800)
@@ -240,16 +283,16 @@ export function useFeed(url: string, enabled: boolean) {
     void read()
     return () => { active = false; clearTimeout(timer); clear() }
   }, [url, enabled])
-  return { picture, status }
+  return { picture, status, audio:enabled && status==='live' ? audio : '' }
 }
 
-export function Camera({t, active = true}: {t: Tournament, active?: boolean}) {
+export function Camera({t, active = true, onMic}: {t: Tournament, active?: boolean, onMic:(active:boolean)=>void}) {
   const { session } = useApp()
   // Changing tournament or losing admin access releases the old device and feed.
-  return <CameraPanel key={[t.id, t.finished, session.admin].join('/')} t={t} admin={session.admin} active={active && !t.finished}/>
+  return <CameraPanel key={[t.id, t.finished, session.admin].join('/')} t={t} admin={session.admin} active={active && !t.finished} onMic={onMic}/>
 }
 
-function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active: boolean}) {
+function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, active: boolean, onMic:(active:boolean)=>void}) {
   const url = '/api/camera/' + encodeURIComponent(t.id)
   const panel = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -261,8 +304,11 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
   const [visible, setVisible] = useState(false)
   const [phase, setPhase] = useState<'off' | 'opening' | 'preview' | 'starting' | 'live'>('off')
   const [error, setError] = useState('')
-  const host = useServerCamera(url, active && admin && phase === 'off')
-  const { picture, status } = useFeed(url, active && visible && phase === 'off' && host.busy !== 'preview' && host.busy !== 'stop')
+  const [publisher,setPublisher] = useState('')
+  const [browserMic,setBrowserMic] = useState(false)
+  const [hostMic,setHostMic] = useState(false)
+  const host = useServerCamera(url, (active || hostMic) && admin && phase === 'off')
+  const { picture, status, audio } = useFeed(url, active && visible && phase === 'off' && host.busy !== 'preview' && host.busy !== 'stop')
   const sending = phase === 'live' || phase === 'starting'
   const watching = status === 'live' && phase === 'off'
   const privateFeed = host.info?.phase === 'preview' && host.info.allowed
@@ -289,8 +335,14 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
   }, [])
 
   useEffect(() => {
-    if (sending) return broadcast(url, video.current!, () => setPhase('live'), stop)
+    if (sending) return broadcast(url, video.current!, key => {setPublisher(key); setPhase('live')}, stop)
   }, [url, sending])
+
+  useEffect(()=>setHostMic(!!host.info?.microphone),[host.info?.microphone])
+  useEffect(()=>{
+    onMic(browserMic || hostMic)
+    return ()=>onMic(false)
+  },[browserMic,hostMic,onMic])
 
   useEffect(() => {
     if (!active && !sending && phase !== 'off') stop()
@@ -304,6 +356,7 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
   }
   function stop(reason = '') {
     release()
+    setPublisher('')
     setPhase('off')
     setError(reason)
   }
@@ -427,7 +480,7 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
         </>}
     </div>}
     {privateFeed && <div className="camera-controls">
-      <p>{watching ? 'Private Vorschau am Server-PC für 60 Sekunden. Nach der Freigabe sehen alle mit Zugriff auf diese Seite das Livebild.'
+      <p>{watching ? 'Private Vorschau für 60 Sekunden. Nach der Freigabe sehen alle das Livebild. Du kannst dann ein Mikrofon zuschalten.'
         : 'Warte auf ein Kamerabild vom Server-PC …'}</p>
       <button className="btn outline" disabled={!!host.busy} onClick={() => host.run('stop')}>Schließen</button>
       <button className="btn primary" disabled={!!host.busy || !watching} onClick={() => host.run('publish')}>
@@ -435,10 +488,11 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
       </button>
     </div>}
     {!privateFeed && (local || watching || serverLive) && <div className="camera-controls">
-      <p>{phase === 'preview' ? 'Nur du siehst die Vorschau. Alle mit Zugriff auf diese Seite sehen die Liveübertragung.'
+      <p>{phase === 'preview' ? 'Nur du siehst die Vorschau. Nach der Freigabe sehen alle das Livebild. Du kannst dann ein Mikrofon zuschalten.'
         : sending ? 'Lass diese Turnierseite geöffnet. Du kannst zum Spielplan wechseln.'
         : serverLive ? 'Der Server-PC überträgt auch bei geschlossenem Browser weiter.' : 'Livebild vom Kickertisch'}</p>
       {phase === 'preview' && devices.length > 1 && picker}
+      {watching && audio && <CameraSound key={audio} url={url} streamId={audio} monitor={serverLive && host.info?.allowed}/>}
       {phase === 'preview' && <>
         <button className="btn outline" onClick={() => stop()}>Schließen</button>
         <button className="btn primary" onClick={() => setPhase('starting')}><Radio size={18}/>Live übertragen</button>
@@ -446,6 +500,8 @@ function CameraPanel({t, admin, active}: {t: Tournament, admin: boolean, active:
       {(sending || (admin && (watching || serverLive))) &&
         <button className="btn danger" disabled={!!host.busy} onClick={endLive}><Square size={15}/>Übertragung beenden</button>}
     </div>}
-    {!t.finished && (local || watching || admin) && <p className="camera-note">Ohne Ton · Keine Aufzeichnung</p>}
+    {phase==='live' && publisher && <BrowserMicrophone key={publisher} url={url} publisher={publisher} onMic={setBrowserMic}/>}
+    {serverLive && host.info?.allowed && <ServerMicrophone host={host} audible={!!audio}/>}
+    {!t.finished && (local || watching || admin) && <p className="camera-note">{audio || browserMic ? 'Ton verfügbar' : 'Ohne Ton'} · Keine Aufzeichnung</p>}
   </section>
 }

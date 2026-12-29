@@ -80,10 +80,32 @@
 .camera-controls {flex-wrap: wrap; margin-top: 16px}
 .camera-controls .select {max-width: min(230px, 100%)}
 .camera-controls p {flex: 1 1 250px}
+.camera-controls:has(.camera-sound):has(.danger) p {flex-basis:100%}
 .camera-panel .camera-note {font-size: 12px; margin-top: 13px}
+.camera-mic, .mic-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.camera-mic {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.camera-mic .mic-label {flex: 1 1 230px; overflow-wrap: anywhere}
+.mic-label svg {flex: none; color: var(--muted)}
+.camera-mic.transmitting .mic-label svg, .camera-tab .mic-live {color: var(--red,#d34439)}
+.camera-mic .select {width: min(230px,100%); min-width: 0}
+.camera-mic .mic-label p {font-size: 13px; margin: 3px 0 0}
+.camera-mic .alert {width: 100%; margin: 0}
 @media (max-width: 640px) {
   .camera-panel .camera-sources button {font-size: 13px; padding-inline: 5px}
   .camera-controls {gap: 9px}
   .camera-controls p, .camera-controls .select {flex-basis: 100%; max-width: 100%}
   .camera-controls .btn {flex: auto}
+  .camera-mic .mic-label, .camera-mic .select {flex-basis:100%}
+  .camera-mic .btn {flex: auto}
 }

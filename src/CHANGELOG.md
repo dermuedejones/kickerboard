@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.8.1 · 29.12.2026 · Mikrofon für die Tischkamera
+
+### Liveübertragung
+
+- Die Turnierleitung kann bei laufendem Kamerabild ein Mikrofon am Server-PC oder im Browser zuschalten und separat ausschalten. Jede Übertragung startet ohne Ton.
+- Zuschauer können in der Tischkamera und am Live-Symbol im Dashboard selbst entscheiden, ob sie mithören. Die Toneffekte des Dashboards bleiben unabhängig davon einstellbar.
+- Am Server-PC läuft die Übertragung auch mit geschlossenem Browser weiter. Ein getrenntes Mikrofon unterbricht das Kamerabild nicht. Kickerboard speichert keine Aufzeichnung.
+
 ## v1.8.0 · 29.12.2026 · Spielerrechte und Vorlagen
 
 ### Rechteverwaltung

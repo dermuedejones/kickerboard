@@ -42,6 +42,12 @@ try {
     assert.match(index, /Kickerboard/)
     const script = index.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
     assert.ok(script && (await fetch(url+script)).ok, 'Missing browser bundle')
+    const worklet = files.find(file=>/^Kickerboard\/dist\/assets\/microphone-worklet-[^/]+\.js$/.test(file))
+    assert.ok(worklet, 'Missing microphone encoder')
+    const encoder = await fetch(url+'/'+worklet.slice('Kickerboard/dist/'.length))
+    assert.equal(encoder.status,200)
+    assert.match(encoder.headers.get('content-type'),/javascript/)
+    assert.match(await encoder.text(),/registerProcessor/)
     for (const cue of ['intro','goal','win']) {
       const file = 'sounds/'+cue+'.mp3'
       const sound = await fetch(url+'/'+file)

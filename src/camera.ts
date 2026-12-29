@@ -1,13 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { captureHostCamera, listHostCameras, type HostDevice } from './hostCamera.ts'
+import { captureHostCamera, captureHostMicrophone, listHostCameras, listHostMicrophones, type HostDevice } from './hostCamera.ts'
+import { audioChannel, uploadSamples, type CameraAudio } from './cameraAudio.ts'
 import type { State } from './types.ts'
 
 const lifetime = 6_000
 const limit = 384 * 1024
 
-export const localSource = { list: listHostCameras, capture: captureHostCamera }
-type Frame = { jpeg?: Buffer, tag?: string }
+type CameraSource = {
+  list: typeof listHostCameras, capture: typeof captureHostCamera,
+  microphones?: typeof listHostMicrophones, record?: typeof captureHostMicrophone,
+}
+export const localSource: CameraSource = {
+  list: listHostCameras, capture: captureHostCamera,
+  microphones: listHostMicrophones, record: captureHostMicrophone,
+}
+type Frame = { jpeg?: Buffer, tag?: string, audio?: CameraAudio }
 type BrowserFeed = Frame & {
   kind: 'browser'
   key: string
@@ -17,6 +25,9 @@ type BrowserFeed = Frame & {
 type HostFeed = Frame & {
   kind: 'host'
   device: string
+  microphones?: Map<string,HostDevice>
+  microphone?: HostDevice
+  audioError?: string
   preview: boolean
   timer: NodeJS.Timeout
   stop?: () => void
@@ -62,11 +73,25 @@ export function createCamera(source = localSource) {
     if (!feed) return
     feeds.delete(id)
     clearTimeout(feed.timer)
+    feed.audio?.close()
     if (feed.kind === 'host') {
       if (error) errors.set(id, error)
       feed.ready(error ?? 'Vorschau beendet.')
       feed.stop?.()
     }
+  }
+
+  function openAudio(feed: Feed) {
+    const channel = audioChannel(reason => {
+      if (feed.audio !== channel) return
+      delete feed.audio
+      if (feed.kind === 'host') {
+        delete feed.microphone
+        feed.audioError = reason
+      }
+    })
+    feed.audio = channel
+    return channel
   }
 
   function store(feed: Feed, jpeg: Buffer) {
@@ -118,7 +143,7 @@ export function createCamera(source = localSource) {
     function json(result: object) {
       res.end(JSON.stringify(result))
     }
-    const route = /^\/api\/camera\/([\w-]{1,100})(\/host)?$/.exec(path)
+    const route = /^\/api\/camera\/([\w-]{1,100})(\/host|\/audio)?$/.exec(path)
     if (!route) return finish(404, 'Unbekannte Kamera.')
     const id = route[1]
     const tournament = state.tournaments.find(t => t.id === id)
@@ -130,15 +155,80 @@ export function createCamera(source = localSource) {
     if (previous?.kind === 'browser' && previous.expires <= Date.now()) remove(id)
     const feed = feeds.get(id)
     const allowed = session.admin && directLocalRequest(req)
-    if (route[2]) {
+    if (route[2] === '/audio') {
+      const channel = feed?.audio
+      if (req.method === 'GET') {
+        const stream = req.headers['x-camera-audio']
+        if (!feed?.jpeg || (feed.kind==='host' && feed.preview) || !channel?.id ||
+          (stream !== undefined && stream !== channel.id)) return finish(204)
+        return channel.listen(res)
+      }
+      if (!session.admin) return finish(403, 'Nur die Turnierleitung kann Ton übertragen.')
+      if (req.method === 'DELETE' && !channel) return finish(204)
+      if (feed?.kind !== 'browser' || !feed.jpeg) return finish(409, 'Starte zuerst die Browser-Übertragung.')
+      const key = req.headers['x-camera-key']
+      if (req.method === 'PUT') {
+        if (key !== feed.key) return finish(403, 'Nur der Sender kann das Mikrofon einschalten.')
+        // A fresh key prevents an upload from the previous activation crossing a mute.
+        channel?.close()
+        return json({key:openAudio(feed).key})
+      }
+      if (!channel || key !== channel.key) return finish(409, 'Die Tonübertragung wurde beendet.')
+      if (req.method === 'DELETE') {
+        channel.close()
+        return finish(204)
+      }
+      if (req.method !== 'POST') return finish(405, 'Methode nicht erlaubt.')
+      const status = await uploadSamples(req, channel, () =>
+        feeds.get(id) === feed && feed.expires > Date.now() && feed.audio === channel)
+      return finish(status, status === 204 ? undefined : 'Das Tonpaket wurde nicht angenommen.')
+    }
+    if (route[2] === '/host') {
       if (!session.admin) return finish(403, 'Nur für die Turnierleitung.')
       if (req.method === 'GET') {
         const phase = feed?.kind !== 'host' ? 'off' : !feed.preview ? 'live' : allowed ? 'preview' : 'off'
-        return json({ allowed, phase, error: allowed ? errors.get(id) : undefined })
+        const mic = allowed && feed?.kind === 'host' && !feed.preview ? {
+          microphone: feed.microphone?.name, audioError: feed.audioError,
+        } : {}
+        return json({ allowed, phase, error: allowed ? errors.get(id) : undefined, ...mic })
       }
       if (!allowed) return finish(403, 'Öffne den Admin-Link mit localhost auf dem Server-PC.')
       if (req.method !== 'POST') return finish(405, 'Methode nicht erlaubt.')
       switch (body?.action) {
+        case 'microphones': {
+          if (feed?.kind !== 'host' || feed.preview) return finish(409, 'Starte zuerst die Liveübertragung.')
+          if (!source.microphones) return finish(503, 'Keine Mikrofonquelle verfügbar.')
+          try {
+            const inputs = await source.microphones()
+            if (feeds.get(id) !== feed) return finish(409, 'Die Übertragung wurde beendet.')
+            // Opaque choices are valid only for this published video feed.
+            feed.microphones = new Map(inputs.map(input => [randomUUID(),input]))
+            return json({devices:Array.from(feed.microphones, ([id,input]) => ({id,name:input.name}))})
+          } catch (e) {
+            return finish(503, e instanceof Error ? e.message : 'Mikrofonsuche fehlgeschlagen.')
+          }
+        }
+        case 'mic-on': {
+          if (feed?.kind !== 'host' || feed.preview || !feed.jpeg) return finish(409, 'Starte zuerst die Liveübertragung.')
+          const input = typeof body.id === 'string' && feed.microphones?.get(body.id)
+          if (!source.record || !input) return finish(400, 'Suche erneut nach Mikrofonen und wähle ein Gerät aus.')
+          if (feed.audio || [...feeds.values()].some(f => f.kind === 'host' && f.microphone?.id === input.id)) {
+            return finish(409, 'Das Mikrofon wird bereits verwendet.')
+          }
+          feed.microphone = input
+          delete feed.audioError
+          const channel = openAudio(feed)
+          try {
+            channel.attach(source.record(input,channel.send,channel.close))
+          } catch {
+            channel.close('Das Mikrofon am Server-PC konnte nicht gestartet werden.')
+          }
+          if (!feed.audio) return finish(503, feed.audioError)
+          return json({ok:true})
+        }
+        case 'mic-off':
+          if (feed?.kind === 'host') feed.audio?.close()
+          return json({ok:true})
         case 'list':
           errors.delete(id)
           try {
@@ -181,6 +271,7 @@ export function createCamera(source = localSource) {
         if (!allowed || publicOnly) return finish(204)
       }
       res.setHeader('ETag', feed.tag!)
+      if (feed.audio?.id) res.setHeader('X-Camera-Audio',feed.audio.id)
       if (req.headers['if-none-match'] === feed.tag) return finish(304)
       res.setHeader('Content-Type', 'image/jpeg')
       return void res.end(feed.jpeg)
@@ -191,7 +282,7 @@ export function createCamera(source = localSource) {
     if (req.method === 'PUT') {
       if (feed) return finish(409, 'Eine andere Kamera überträgt bereits.')
       const key = randomUUID()
-      const timer = setTimeout(() => feeds.delete(id), lifetime).unref()
+      const timer = setTimeout(() => remove(id), lifetime).unref()
       errors.delete(id)
       feeds.set(id, { kind: 'browser', key, expires: Date.now() + lifetime, timer })
       return void res.end(JSON.stringify({ key }))

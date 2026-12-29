@@ -8,6 +8,7 @@ import { EncounterStack } from './EncounterHint'
 import { EloNumber, signed } from './EloMotion'
 import { useMatchBoard } from './goalFeed'
 import { useFeed } from './Camera.tsx'
+import { CameraSound } from './CameraSound'
 import { AppearanceButton } from './appearance'
 import { PlayoffBracket } from './PlayoffBracket'
 import { classicWinner, groupTable, stageName } from './classic'
@@ -271,7 +272,8 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
     document.addEventListener('visibilitychange',update)
     return () => document.removeEventListener('visibilitychange',update)
   },[])
-  const {picture,status} = useFeed('/api/camera/'+encodeURIComponent(t.id)+'?public=1', viewing && !t.finished)
+  const camera = '/api/camera/'+encodeURIComponent(t.id)
+  const {picture,status,audio} = useFeed(camera+'?public=1', viewing && !t.finished)
   const live = !t.finished && status === 'live'
   const {result,dismiss} = useNewResult(matches)
   const last = useMemo(()=>latestResult(matches),[matches])
@@ -299,6 +301,7 @@ function CameraScreen({t,matches,pending,offline}: {t:Tournament,matches:Match[]
       <div className={'tv-feed-state'+(live?' on':'')}>
         {live ? <><i/>Live</> : t.finished ? <><Trophy size={16}/>Turnier beendet</> :
           <><VideoOff size={16}/>{status==='unavailable' ? 'Verbindung unterbrochen' : 'Kamera offline'}</>}
+        {viewing && live && audio && <CameraSound key={audio} url={camera} streamId={audio} dashboard/>}
       </div>
       {featured && <Matchup key={featured.id} t={t} match={featured} number={schedule.indexOf(featured)+1} live={live} paused={paused}/>}
       {viewing && <DashboardPhoto tournamentId={t.id} onVisible={setPhoto}/>}

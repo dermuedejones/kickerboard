@@ -599,7 +599,7 @@ export function createServer({
   const handler: http.RequestListener = async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('Referrer-Policy', 'no-referrer')
-    response.setHeader('Permissions-Policy', 'camera=(self), microphone=()')
+    response.setHeader('Permissions-Policy', 'camera=(self), microphone=(self)')
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('Content-Type', 'application/json; charset=utf-8')
     try {
@@ -875,6 +875,12 @@ export function createServer({
     }
   }
   const server = tls ? httpsServer({key:tls.key,cert:tls.cert,minVersion:'TLSv1.2'},handler) : httpServer(handler)
+  // End live audio responses before waiting for HTTP connections to drain.
+  const close = server.close.bind(server)
+  server.close = callback => {
+    camera.close()
+    return close(callback)
+  }
   server.once('close', () => { camera.close(); db.close() })
   return server
 }

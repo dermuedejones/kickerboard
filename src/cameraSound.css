@@ -1,0 +1,31 @@
+.camera-controls .camera-sound[aria-pressed=true] {
+  background:var(--pale);
+  color:var(--green);
+  border-color:currentColor;
+}
+.camera-sound-error {font-size:13px;color:var(--muted)}
+.tv-camera .tv-feed-state:has(.tv-camera-sound) {padding-block:0;padding-right:0}
+.tv-camera .tv-feed-state .tv-camera-sound {
+  width:clamp(42px,2.7em,64px);
+  height:clamp(40px,2.5em,60px);
+  border-left:1px solid #ffffff36;
+  margin-left:.25em;
+  border-radius:0 7px 7px 0;
+  color:var(--tv-text);
+}
+.tv-camera .tv-feed-state .tv-camera-sound[aria-pressed=true] {color:var(--lime);background:#ffffff12}
+.tv-camera .camera-sound-error {
+  position:absolute;
+  left:0;
+  top:calc(100% + 6px);
+  padding:7px 9px;
+  width:max-content;
+  max-width:min(220px,52cqw);
+  border-radius:7px;
+  background:#061510ed;
+  color:white;
+  text-transform:none;
+  letter-spacing:normal;
+  font-weight:550;
+  line-height:1.35;
+}
