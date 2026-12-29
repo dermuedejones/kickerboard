@@ -147,7 +147,7 @@ test('Mobile registration, profile approval, transfer to a new device and live c
   await submit(phone, 'Abbrechen')
 
   await admin.getByRole('link', { name: 'Spieler', exact: true }).click()
-  await admin.getByRole('button', { name: /Feldhase/ }).click()
+  await admin.getByRole('button', { name: /^Feldhase Nele Wolf/ }).click()
   await button(admin, 'Zugangslink erstellen').click()
   const link = await field(admin, 'Zugangslink').inputValue()
   assert.ok(URL.canParse(link), 'Expected a player access URL')

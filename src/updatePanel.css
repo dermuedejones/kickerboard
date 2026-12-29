@@ -1,3 +1,25 @@
+.manage .update-dot {
+  position:absolute;
+  top:-3px;
+  right:-2px;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#dc302f;
+  box-shadow:0 0 0 2px var(--panel);
+}
+.manage i ~ .update-dot {top:auto;bottom:-3px}
+.updates .updates-polling {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  margin:12px 0 0;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.updates .updates-polling input {flex:none;width:17px;height:17px;min-height:0;margin:2px 0 0;accent-color:var(--green)}
+.updates-polling small {display:block;color:var(--muted);font-size:12px;font-weight:400}
 .updates {
   padding:14px 16px;
   background:var(--soft);

@@ -5,6 +5,7 @@ import { AppearanceProvider } from './appearance'
 import { LayoutProvider } from './LayoutPicker'
 import { GoalFeed } from './goalFeed'
 import { HeaderOptions } from './HeaderOptions'
+import { UpdateNoticeContext, useUpdateNotice } from './useUpdateNotice'
 import { AccountButton, AdminMode } from './account'
 import { forgetAdminKey, rememberAdminLogin } from './AdminQr'
 import { TournamentWelcome } from './TournamentWelcome'
@@ -305,6 +306,7 @@ function App() {
   const selected = useTournamentReturn(data,t,session)
   const tournamentHref = active !== 'turniere' && selected ? linkTo(selected) : '#turniere'
   const elo = useTournamentElo(data,t)
+  const updates = useUpdateNotice(!!data && session.admin && !session.playerId && page !== 'dashboard')
   if (!data) return <div className="loading"><img src={branding.icon || '/mark.svg'} width="46" alt={branding.title}/>{offline ? 'Keine Verbindung zum Server. Neuer Versuch läuft …' : 'Turniere werden geladen …'}</div>
   const onScreen = page === 'dashboard' && !!t
   const compact = narrow && !!t && !onScreen
@@ -319,10 +321,13 @@ function App() {
   const cleared = typeof toast !== 'string' && session.admin && t && t.id === toast.tournamentId &&
     games(t).find(m => m.id === toast.matchId && !m.score && (!m.skipped || m.scoreRemoved))
   const adminMenu = compact && session.canAdmin && session.admin
+  const updateHint = !session.playerId && updates.notice?.available ? 'Update auf Version ' + updates.notice.latest + ' verfügbar' : undefined
   const management = session.admin && <>
-    <button className={adminMenu ? 'manage' : 'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)} title="Einstellungen" aria-label="Einstellungen">
+    <button className={adminMenu ? 'manage' : 'icon-btn manage'+(!session.playerId?' owner-mode':'')} onClick={() => show(<SettingsEditor/>)}
+      title={updateHint ? 'Einstellungen · ' + updateHint : 'Einstellungen'} aria-label="Einstellungen" aria-description={updateHint}>
       {session.requests.length ? <><ShieldCheck size={21}/><i>{session.requests.length}</i></> : <Settings size={21}/>}
       {adminMenu ? 'Einstellungen' : !session.playerId && <span>Admin</span>}
+      {updateHint && <b className="update-dot" aria-hidden="true"/>}
     </button>
     <button className={adminMenu ? undefined : 'btn primary new-cup'} aria-label="Neues Turnier" title="Neues Turnier" onClick={() => show(<Enrollment/>)}><Plus size={19}/><span>Neues Turnier</span></button>
   </>
@@ -352,7 +357,7 @@ function App() {
       {offline && !onScreen && <div role="alert" className="alert"><WifiOff size={17}/>Die Verbindung ist unterbrochen. Die Anzeige wird automatisch aktualisiert.</div>}
       {page === 'spieler' ? <Players/> : page === 'ranglisten' ? <Rankings tournamentId={id}/> : t ? <Dashboard t={t} key={t.id} onScreen={onScreen} offline={offline} compact={compact}/> : <Tournaments compact={narrow}/>}
     </main>
-    {modal}
+    <UpdateNoticeContext.Provider value={updates}>{modal}</UpdateNoticeContext.Provider>
     </ReactionProvider>
     </GoalFeed>
     {elo && !onScreen && !modal && (!notice || notice==='Ergebnis gespeichert') && !elo.dismissed

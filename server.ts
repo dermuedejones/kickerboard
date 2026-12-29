@@ -12,6 +12,10 @@ import { controlRound, needsLateEntry, queued, reconcile, remainingTime, roundDa
 import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
+import { createUpdateCheck } from './src/updateCheck.ts'
+import { createTelegram } from './src/telegramBot.ts'
+import { TelegramRequestError } from './src/telegramStore.ts'
+import type { TelegramAction } from './src/telegramCommands.ts'
 import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
 import { canDeleteGame, canInsertGame, isOpen, nameTaken } from './src/policy.ts'
 import { canAssist } from './src/permissions.ts'
@@ -496,6 +500,8 @@ export function createServer({
   cameraSource = localSource,
   pushSender = undefined as Parameters<typeof createPush>[1],
   updateFetch = fetch,
+  botKey = '',
+  telegramFetch = fetch,
   installer = undefined as ManagedUpdate | undefined,
   adminKey = randomBytes(32).toString('base64url'),
 } = {}) {
@@ -523,6 +529,7 @@ export function createServer({
   // Compare and update in one SQL statement so competing devices cannot overwrite each other.
   const update = db.prepare('UPDATE state SET version = version + 1, payload = ? WHERE version = ?')
   const auth = createAuth(db,adminKey)
+  const updatesCheck = createUpdateCheck(db,updateFetch)
   const branding = createBranding(db)
   const gallery = createGallery(db)
   const liveGoals = createLiveGoals(db)
@@ -538,6 +545,11 @@ export function createServer({
     if (!cached || version.get()!.version !== cached.version) cached = load()
     return cached
   }
+  const telegram = createTelegram(db,adminKey,botKey,telegramFetch,auth.linkedSession,{
+    snapshot:()=>{applyDeadlines();return snapshot()},
+    live:liveGoals.read,
+    apply:telegramAction,
+  })
   // Populate the counters when opening a pre-live-scoring database. Keep the
   // state read and counter initialization together during a concurrent restart.
   db.exec('BEGIN IMMEDIATE')
@@ -563,6 +575,7 @@ export function createServer({
       if (scoreChange) liveGoals.confirm(scoreChange)
       liveGoals.sync(state)
       auth.prune(state)
+      telegram.prune(state)
       const kept = new Set(state.tournaments.map(t=>t.id))
       if (before.tournaments.some(t=>!kept.has(t.id))) gallery.prune(state)
       reactions.prune(state)
@@ -574,6 +587,7 @@ export function createServer({
       throw error
     }
     camera.prune(state)
+    telegram.changed(before,state,scoreChange)
     void push.update(before,state).catch(()=>console.warn('Spielaufruf konnte nicht zugestellt werden.'))
     return payload
   }
@@ -595,6 +609,49 @@ export function createServer({
       }
     }
     if (changed) commit(state)
+  }
+  // Both entry points share scoring, participation, planning and commit
+  // checks. The bot may only submit the current game's initial result.
+  function telegramAction(session:Session,id:string,action:TelegramAction):string {
+    try {
+      const state=load()
+      const t=state.tournaments.find(t=>t.id===id)
+      if(!t || t.finished) throw new RequestError(409,'Dieses Turnier ist nicht mehr aktiv.')
+      let note:string
+      let change:ScoreChange|undefined
+      if(action.kind==='score') {
+        const match=queued(t)[0]
+        const live=liveGoals.read(id)
+        if(!match || match.id!==action.matchId || match.score || live.revision!==action.revision)
+          throw new RequestError(409,'Die Partie hat sich geändert. Prüfe /live.')
+        change={tournamentId:id,match:structuredClone(match),score:action.score,
+          ...(live.goals.length ? {liveRevision:live.revision} : {})}
+        changeScore(state,change,session)
+        note='Ergebnis '+action.score.join(':')+' gespeichert.'
+      } else if(action.kind==='join'||action.kind==='pause'||action.kind==='resume') {
+        const join=action.kind==='join'
+        applyPlayerAction(join?'/api/player/join':'/api/player/pause',state,session,{tournamentId:id,pause:action.kind==='pause'})
+        note=join?'Du bist angemeldet.':action.kind==='pause'?'Du pausierst jetzt.':'Du spielst wieder mit.'
+      } else {
+        if(!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
+        if(action.kind==='registrationOpen'||action.kind==='registrationClose') {
+          if(t.classic?.groups) throw new RequestError(409,'Die Gruppen wurden bereits ausgelost.')
+          t.registration=action.kind==='registrationOpen'
+          note=t.registration?'Anmeldung geöffnet.':'Anmeldung geschlossen.'
+        } else {
+          const pause=action.kind==='pauseQueue'
+          if(!controlRound(t,pause?'pause':'resume')) throw new RequestError(409,'Die laufende Planung kann gerade nicht geändert werden.')
+          note=pause?'Planung pausiert.':'Planung fortgesetzt.'
+        }
+      }
+      validateState(state)
+      if(refresh(state)) validateState(state)
+      commit(state,change)
+      return note
+    } catch (e) {
+      if(e instanceof RequestError || e instanceof LiveGoalError) throw new TelegramRequestError(e.status,e.message)
+      throw e
+    }
   }
   const handler: http.RequestListener = async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff')
@@ -634,6 +691,9 @@ export function createServer({
       const stats = /^\/api\/tournament-stats(?:\/([\w-]{1,100}))?$/.exec(pathname)
       if (stats && !read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
       const install = pathname === '/api/updates/install'
+      const polling = pathname === '/api/updates/polling'
+      if ((polling || pathname==='/api/telegram') && !['GET','POST'].includes(request.method || ''))
+        throw new RequestError(405,'Methode nicht erlaubt.')
       const updates = install || pathname === '/api/updates' || pathname === '/api/updates/download' || pathname === '/api/updates/status'
       if (updates && request.method !== (install ? 'POST' : 'GET')) throw new RequestError(405,'Methode nicht erlaubt.')
       const cam = pathname.startsWith('/api/camera/')
@@ -651,6 +711,18 @@ export function createServer({
       if (live || (!read && (stateRoute || deleteTournament || deleteGame || pathname === '/api/score' || pathname === '/api/round' || pathname === '/api/extra-game'))) applyDeadlines()
       const latest = cam || read || album || reacting || notifications || brandRoute || live ? snapshot() : load()
       const session = auth.identify(request,response,latest)
+      if(pathname==='/api/telegram') {
+        const result=await telegram.settings(auth.current(request),read ? undefined : body)
+        return response.end(JSON.stringify(result))
+      }
+      if(polling) {
+        if(!session.admin || session.playerId) throw new RequestError(403,'Nur die Hauptleitung darf die Update-Suche verwalten.')
+        if(!read) {
+          check(typeof body?.enabled==='boolean')
+          updatesCheck.set(body.enabled)
+        }
+        return response.end(JSON.stringify(await updatesCheck.read(read && url.searchParams.get('check')==='1')))
+      }
       if (live) {
         const id = live[1]
         const tournament = latest.tournaments.find(t=>t.id===id)
@@ -684,7 +756,10 @@ export function createServer({
         const download = pathname === '/api/updates/download'
         if (download && versions.length !== 1) throw new RequestError(400, 'Bitte genau eine Versionsnummer angeben.')
         const result = await getUpdate(download ? versions[0] : undefined, updateFetch)
-        if (!Buffer.isBuffer(result)) return response.end(JSON.stringify(installer ? {...result,installable:true} : result))
+        if (!Buffer.isBuffer(result)) {
+          updatesCheck.remember(result)
+          return response.end(JSON.stringify(installer ? {...result,installable:true} : result))
+        }
         response.setHeader('Content-Type', 'application/zip')
         response.setHeader('Content-Disposition', 'attachment; filename="Kickerboard.zip"')
         response.setHeader('Content-Length', result.length)
@@ -863,7 +938,7 @@ export function createServer({
       response.end(payload)
     } catch (error) {
       request.resume()
-      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError || error instanceof LiveGoalError
+      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError || error instanceof LiveGoalError || error instanceof TelegramRequestError
       if (known || error instanceof URIError) {
         response.statusCode = known ? error.status : 400
         response.end(JSON.stringify({ error: error.message }))
@@ -875,13 +950,15 @@ export function createServer({
     }
   }
   const server = tls ? httpsServer({key:tls.key,cert:tls.cert,minVersion:'TLSv1.2'},handler) : httpServer(handler)
+  server.once('listening',()=>{void telegram.start()})
   // End live audio responses before waiting for HTTP connections to drain.
   const close = server.close.bind(server)
   server.close = callback => {
+    telegram.close()
     camera.close()
     return close(callback)
   }
-  server.once('close', () => { camera.close(); db.close() })
+  server.once('close', () => { telegram.close(); camera.close(); db.close() })
   return server
 }
 
@@ -897,7 +974,7 @@ function startServer(worker:boolean) {
   // Only accept application settings. Explicit environment variables win.
   if (existsSync('.env')) {
     const config = parseEnv(readFileSync('.env','utf8'))
-    for (const name of ['OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT']) {
+    for (const name of ['BOT_KEY','OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT']) {
       if (config[name]) process.env[name] ??= config[name]
     }
   }
@@ -918,7 +995,7 @@ function startServer(worker:boolean) {
   const installer = worker ? managedUpdate(process.cwd(),release=>{
     process.send!({type:'install',...release},(error:Error|null)=>shutdown(error ? 1 : 0))
   }) : undefined
-  const server = createServer({adminKey,tls,root,installer})
+  const server = createServer({adminKey,tls,root,installer,botKey:process.env.BOT_KEY})
   let closing = false
   function shutdown(code:number) {
     if (closing) return

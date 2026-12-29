@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, CheckCircle2, ChevronRight, Download, RefreshCw } from 'lucide-react'
 import { version } from '../package.json'
 import type { UpdateState } from './managedUpdate'
+import { UpdateNoticeContext } from './useUpdateNotice'
 import './updatePanel.css'
 
 type Release = { current:string, latest:string|null, available:boolean, installable?:boolean }
@@ -54,6 +55,7 @@ function description(release:Release) {
 }
 
 export function UpdatePanel() {
+  const updates = useContext(UpdateNoticeContext)
   const [release, setRelease] = useState<Release>()
   const [task, setTask] = useState<Task>()
   const [error, setError] = useState('')
@@ -156,6 +158,7 @@ export function UpdatePanel() {
         if (typeof info?.current !== 'string' || typeof info.available !== 'boolean'
           || (info.latest !== null && typeof info.latest !== 'string')) throw new Error()
         setRelease(info)
+        updates?.record(info)
         return
       }
       const file = await response.blob()
@@ -186,7 +189,8 @@ export function UpdatePanel() {
     : attempt ? 'Version ' + attempt.target + ' wird vorbereitet. Der Download kann bis zu zwei Minuten dauern.'
     : task === 'check' ? 'Suche auf GitHub …' : task === 'download' ? 'ZIP-Datei wird vorbereitet …'
     : downloaded ? 'Download von Version ' + latest + ' gestartet. Die Installation erfolgt manuell.'
-    : release && !confirm && !progress ? description(release) : ''
+    : release && !confirm && !progress ? description(release)
+    : !release && !error && updates?.notice?.available ? 'Version ' + updates.notice.latest + ' ist verfügbar.' : ''
   return <section className="updates" aria-labelledby="updates-title">
     <div className="updates-header">
       <div>
@@ -196,6 +200,17 @@ export function UpdatePanel() {
       <a href="https://github.com/dermuedejones/kickerboard/releases" target="_blank" rel="noopener noreferrer"
         aria-label="Versionen auf GitHub" title="Versionen auf GitHub">GitHub <ArrowUpRight size={16}/></a>
     </div>
+    {updates?.notice && <label className="updates-polling">
+      <input type="checkbox" checked={updates.saving ? !updates.notice.enabled : updates.notice.enabled} aria-label="Automatisch nach Updates suchen"
+        disabled={updates.saving || !!task || !!attempt || confirm}
+        onChange={event => updates.setEnabled(event.target.checked)}/>
+      <span>Automatisch nach Updates suchen
+        <small>Alle 6 Stunden bei aktiver Hauptleitung. Installation nur nach Bestätigung.</small>
+      </span>
+    </label>}
+    {updates?.error && <p className="alert" role="alert">{updates.error}
+      {!updates.notice && <button className="btn outline" type="button" onClick={updates.load}>Erneut versuchen</button>}
+    </p>}
     <div role="status" className="updates-status">
       {attempt && !updated && <RefreshCw size={16} className="checking"/>}
       {(updated || (!task && !attempt && latest && (downloaded || latest === release?.current))) && <CheckCircle2 size={16}/>}
@@ -224,7 +239,7 @@ export function UpdatePanel() {
         {latest && <button type="button" className={'btn ' + (release?.available && !automatic ? 'primary' : 'outline')}
           disabled={!!task} onClick={() => run('download')}><Download size={17}/>Kickerboard.zip herunterladen</button>}
         <button type="button" aria-label="Nach Updates suchen" title="Nach Updates suchen"
-          className="btn outline" disabled={!!task} onClick={() => run('check')}>
+          className="btn outline" disabled={!!task || updates?.saving} onClick={() => run('check')}>
           <RefreshCw size={16} className={task === 'check' ? 'checking' : ''}/>{!latest && 'Nach Updates suchen'}
         </button>
       </div>

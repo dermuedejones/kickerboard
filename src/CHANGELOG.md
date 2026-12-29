@@ -2,6 +2,19 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.0 · 29.12.2026 · Telegram-Bot und Update-Hinweis
+
+### Telegram
+
+- Die Hauptleitung kann einen eigenen Telegram-Bot aktivieren. Gruppen lassen sich jeweils mit einem Turnier verbinden und können den Live-Stand, den Spielplan, die Tabelle und die letzten Ergebnisse abrufen.
+- Im privaten Chat können Spieler einem Turnier beitreten, pausieren, ihre Statistik ansehen und sich zum Spiel rufen lassen. Berechtigte können das Ergebnis der aktuellen Partie nach einer Vorschau bestätigen.
+- Die Hauptleitung kann im privaten Chat die Anmeldung und die laufende Spielplanung steuern. Einmalcodes verbinden die Chats. Private Zugänge enden mit der jeweiligen Sitzung.
+
+### Updates
+
+- Ein roter Punkt am Zahnrad zeigt der Hauptleitung eine neue Version auf GitHub an. Bei sichtbarer App wird höchstens alle sechs Stunden automatisch geprüft.
+- Die automatische Suche lässt sich unter Kickerboard-Updates abschalten. Die manuelle Suche bleibt verfügbar. Für die Installation ist weiterhin eine Bestätigung nötig.
+
 ## v1.8.1 · 29.12.2026 · Mikrofon für die Tischkamera
 
 ### Liveübertragung

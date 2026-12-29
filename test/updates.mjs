@@ -27,6 +27,8 @@ test('only the owner can check, download or install updates and track the restar
   const owner = await browser.newPage({ viewport: { width: 1360, height: 900 }, hasTouch: true })
   const deputy = await browser.newPage()
   const requests = []
+  const checks = []
+  let enabled = true
   const installs = []
   const unexpected = []
   let release = { status: 503, json: { error: 'GitHub ist gerade nicht erreichbar.' } }
@@ -44,6 +46,13 @@ test('only the owner can check, download or install updates and track the restar
         return route.abort()
       }
       if (!target.pathname.startsWith('/api/updates')) return route.continue()
+      if (target.pathname === '/api/updates/polling') {
+        if (page !== owner) unexpected.push('Deputy requested update checks')
+        checks.push(request.method() + target.search)
+        if (request.method() === 'POST') enabled = request.postDataJSON().enabled
+        const available = !!(enabled && target.search)
+        return route.fulfill({ json:{ enabled, available, latest:available ? newer : null } })
+      }
       requests.push(request.method() + ' ' + target.pathname + target.search)
       if (target.pathname === '/api/updates/install') {
         installs.push(request.postDataJSON())
@@ -54,6 +63,9 @@ test('only the owner can check, download or install updates and track the restar
     })
   }
   await owner.goto(url + '/#admin/' + adminKey)
+  const dot = owner.locator('.manage .update-dot')
+  await dot.waitFor()
+  assert.match(await button(owner, 'Einstellungen').getAttribute('title'), /Update auf Version/)
   await button(owner, 'Einstellungen').click()
   const panel = owner.getByRole('region', { name: 'Kickerboard-Updates' })
   const check = button(panel, 'Nach Updates suchen')
@@ -66,8 +78,21 @@ test('only the owner can check, download or install updates and track the restar
   assert.equal(await panel.getByRole('link', { name: 'Versionen auf GitHub' }).getAttribute('href'),
     'https://github.com/dermuedejones/kickerboard/releases')
   await fits()
-  // Even the application's normal session refresh must not initiate an update check.
+  const polling = panel.getByRole('checkbox', { name:'Automatisch nach Updates suchen' })
+  assert.ok(await polling.isChecked())
+  await polling.uncheck()
+  await dot.waitFor({ state:'detached' })
+  assert.equal(enabled,false)
+  await owner.reload()
+  await button(owner, 'Einstellungen').click()
+  await polling.waitFor()
+  assert.equal(await polling.isChecked(),false)
+  // Neither session refreshes nor reloads initiate a check when disabled.
   await owner.waitForResponse(r => r.url() === url + '/api/session')
+  assert.deepEqual(checks,['GET','GET?check=1','POST','GET'])
+  await polling.check()
+  await dot.waitFor()
+  assert.deepEqual(checks.slice(-2),['POST','GET?check=1'])
   assert.deepEqual(requests, [])
   await check.click()
   await panel.getByRole('alert').filter({ hasText: release.json.error }).waitFor()
@@ -76,6 +101,7 @@ test('only the owner can check, download or install updates and track the restar
   release = { json: { current, latest: null, available: false } }
   await check.click()
   await panel.getByText(/noch keine Version veröffentlicht/).waitFor()
+  await dot.waitFor({ state:'detached' })
   assert.ok(await panel.getByRole('alert').isHidden())
   assert.ok(await save.isHidden())
   release = { json: { current, latest: '0.0.1', available: false } }
@@ -102,9 +128,13 @@ test('only the owner can check, download or install updates and track the restar
   await checkZip(current)
 
   await owner.setViewportSize({ width: 320, height: 660 })
+  await polling.uncheck()
   release = { json: { current, latest: newer, available: true } }
   await check.tap()
   await panel.getByText('Version ' + newer + ' ist verfügbar.').waitFor()
+  await dot.waitFor()
+  assert.equal(enabled,false)
+  assert.deepEqual(checks.slice(-1),['POST'])
   assert.ok(await automatic.isHidden())
   assert.ok(await panel.getByText(/Download von Version/).isHidden())
   await fits()

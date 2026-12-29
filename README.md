@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.8.1** · [Mikrofon und Live-Ton](#mikrofon-und-live-ton) · [Spielerrechte und Vorlagen](#spielerrechte-und-vorlagen) · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.0** · [Telegram-Bot](#telegram-bot) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -58,6 +58,12 @@ Der geheime Admin-Schlüssel liegt auf dem Server in `data/admin.key`. Falls er 
 
 Ab dem startfertigen Paket **v1.2.0** kann der Server die nächste Version selbst installieren. Von **v1.1.0 oder älter** wechselst du einmal manuell, wie unten beschrieben. Bei einer Installation aus dem Quellcode bleibt der manuelle Weg verfügbar.
 
+#### Update-Hinweis
+
+Ein **roter Punkt am Zahnrad** zeigt der Hauptleitung eine neuere stabile Version an. Die Suche ist standardmäßig aktiv. Wenn die Hauptleitung die App außerhalb des Dashboards geöffnet und sichtbar hat, prüft der Server höchstens alle sechs Stunden automatisch auf GitHub. Mehrere Geräte teilen sich das Ergebnis. Es werden keine Turnierdaten oder Zugangsschlüssel an GitHub gesendet.
+
+Unter **Einstellungen → Kickerboard-Updates → Automatisch nach Updates suchen** schaltest du die Prüfung für diese Installation aus oder wieder ein. Die Einstellung bleibt beim Neustart erhalten. **Nach Updates suchen** funktioniert weiterhin und kann den Punkt auch bei ausgeschalteter Automatik anzeigen. Jede Installation musst du ausdrücklich bestätigen.
+
 #### Automatisch mit Sicherung und Neustart
 
 1. Warte die letzte Partie ab. Öffne als **Hauptleitung** die **Einstellungen → Kickerboard-Updates → Nach Updates suchen**. Das geht auch am Handy. Spielende mit freigeschaltetem Admin-Modus haben keinen Zugriff auf die Installation.
@@ -65,7 +71,7 @@ Ab dem startfertigen Paket **v1.2.0** kann der Server die nächste Version selbs
 3. Der Server lädt das Paket aus dem offiziellen GitHub-Repository, prüft die SHA-256-Prüfsumme, die Version und den Paketaufbau und entpackt es separat. Erst dann stoppt der laufende Server. Alle Geräte sind für die Sicherung und den Neustart kurz getrennt.
 4. Bei geschlossener Datenbank sichert Kickerboard den gesamten Ordner `data` und die vorhandene `.env` und prüft die gesicherte SQLite-Datei. Der bisherige Startbefehl, die Port-Einstellung und die HTTPS-Optionen bleiben erhalten. Die Einstellungen zeigen nach erfolgreichem Neustart den Sicherungspfad. Die Seite lädt neu. Andere aktive Geräte aktualisieren die App bei der nächsten Synchronisierung, sobald kein Eingabefenster offen ist.
 
-Der Server fragt GitHub nur auf deinen Klick ab. Er sendet keine Turnierdaten oder Zugangsschlüssel. Die Installation vertraut den Veröffentlichungen des Projekts auf GitHub. Eine Prüfsumme bestätigt die Übereinstimmung mit dem veröffentlichten Paket. **Kickerboard.zip herunterladen** bleibt eine separate Option für eine manuelle Installation.
+Die Installation vertraut den Veröffentlichungen des Projekts auf GitHub. Eine Prüfsumme bestätigt die Übereinstimmung mit dem veröffentlichten Paket. **Kickerboard.zip herunterladen** bleibt eine separate Option für eine manuelle Installation.
 
 **Die Ordner bleiben am selben Platz.** Starte weiterhin über die bisherige `Start.ps1`, `Start.cmd`, `Start.sh` oder `node server.ts`. Die Grundinstallation bleibt als Startprogramm erhalten. Welche Version läuft, siehst du unter **⋯ → Über Kickerboard** und im Startfenster. Die Dateien im Hauptordner zeigen weiterhin den Stand der Grundinstallation.
 
@@ -457,6 +463,43 @@ Für Nachrichten bei geschlossenem Tab brauchst du einen Browser mit Web Push, e
 Push-Nachrichten außerhalb der App kannst du über die Mitteilungszentrale deines Geräts wegwischen. Auf unterstützten Geräten gibt es zusätzlich die Aktion **Schließen**. Damit verschwindet nur diese Nachricht, ohne das Turnier zu öffnen. Push bleibt aktiv.
 
 **Hinweis für die Turnierleitung.** Der Server erzeugt die Web-Push-Schlüssel automatisch und sendet verschlüsselte Nachrichten über den Push-Dienst des Browsers. Du kannst in der `.env` mit `PUSH_SUBJECT=mailto:kontakt@example.org` eine eigene Kontaktadresse für diese Dienste hinterlegen. Ersetze die Beispieladresse und starte den Server neu.
+
+## Telegram-Bot
+
+Der Bot ist optional und anfangs ausgeschaltet. Der Server holt Nachrichten direkt über HTTPS bei Telegram ab. Dazu braucht er Internetzugang. Eine öffentliche Adresse, eine Portfreigabe und ein geöffneter Browser sind dafür nicht erforderlich. Manche Befehle und Benachrichtigungen übermitteln Anzeigenamen, Spielstände und Tabellen an Telegram. Verbinde nur Gruppen, in denen alle Mitglieder diese Daten sehen dürfen.
+
+### Bot einrichten
+
+1. Lege bei [@BotFather](https://t.me/BotFather) über `/newbot` einen eigenen Bot für diesen Server an. Erlaube Gruppen und lass den Gruppen-Datenschutz eingeschaltet. Verwende den Bot nur mit einer laufenden Kickerboard-Installation. Ein bestehender Webhook wird nicht überschrieben.
+2. Ergänze auf dem Server-PC in der Datei `.env` neben `server.ts` die Zeile `BOT_KEY=DEIN_BOT_TOKEN`. Ersetze den Platzhalter durch den geheimen Schlüssel. Eine bereits gesetzte Umgebungsvariable hat Vorrang. Behandle auch Sicherungen der Datei vertraulich.
+3. Starte Kickerboard neu und öffne als Hauptleitung **Einstellungen → Telegram-Bot**. Wähle **Verbindung prüfen** und anschließend **Bot aktivieren**. Die Prüfung allein liest keine Chatnachrichten. Nach der Aktivierung startet der Bot bei weiteren Serverstarts mit.
+
+### Chats verbinden
+
+Jeder Code gilt einmalig für fünf Minuten. Gib einen privaten Code nur selbst in Kickerboard ein. Sende niemals den geheimen Admin-Link, einen Spielerlink oder den Bot-Schlüssel an einen Chat.
+
+| Zugang | So verbindest du ihn |
+| --- | --- |
+| Spieler | Öffne **Mein Profil → Telegram**. Sende dem Bot privat `/verbinden` und gib den Code im Profil ein. Auf Wunsch bekommst du eine Nachricht, wenn du am Tisch dran bist. |
+| Hauptleitung | Wähle **Einstellungen → Telegram-Bot → Admin** und nutze einen Code aus deinem eigenen privaten Chat. Für ein zusätzliches Spielerprofil im selben Chat verbindest du die Spielersitzung mit einem zweiten Code. |
+| Gruppe | Wähle **Einstellungen → Telegram-Bot → Gruppe** und ein Turnier. Füge den Bot der Gruppe hinzu. Ein Telegram-Gruppenadmin sendet dort `/verbinden@DeinBot` mit dem tatsächlichen Bot-Namen. Gib als Hauptleitung den Gruppencode in Kickerboard ein. Optional meldet der Bot Spielaufrufe und Ergebnisse. |
+
+Sind schon Verbindungen vorhanden, wähle zuerst **Chat verbinden**. Kann Telegram den Gruppenadmin nicht bestätigen, prüfe, ob er unter seinem eigenen Namen schreibt. Telegram garantiert die Abfrage fremder Mitgliedschaften nur, wenn der Bot selbst Gruppenadmin ist. Gib ihm nur die nötigen Rechte.
+
+### Befehle
+
+Öffne nach dem Verbinden das Menü mit `/start` oder `/hilfe`. In Gruppen kannst du den Bot mit seinem Namen ansprechen, zum Beispiel `/tabelle@DeinBot`.
+
+| Wer | Befehle |
+| --- | --- |
+| Alle verbundenen Chats | `/live` zeigt den Spielstand, `/plan` die nächsten drei Spiele, `/tabelle` die Wertung und `/ergebnisse` die letzten fünf Ergebnisse. Eine Gruppe sieht nur ihr zugeordnetes Turnier. |
+| Privat | Mit `/turniere` wechselst du das Turnier. Mit `/ergebnis` wählst du den Endstand aus oder gibst ihn direkt ein, etwa `/ergebnis 5:3`. Prüfe beide Seiten und tippe auf **Speichern**. Das geht nur für die aktuelle offene Partie mit deinen bestehenden Rechten. Eine laufende Live-Zählung muss zuerst abgeschlossen sein. |
+| Spieler privat | `/ich` zeigt Statistik und nächsten Einsatz. Mit `/beitreten` meldest du dich bei offener Anmeldung an. Mit `/pause` und `/weiter` änderst du deinen Status. |
+| Hauptleitung privat | `/anmeldung auf` und `/anmeldung zu` steuern die Anmeldung. `/planung pause` und `/planung weiter` steuern die laufende Spielplanung. |
+
+Private Verbindungen enden beim Abmelden oder Ablauf der jeweiligen Sitzung. Eine Sitzung der Hauptleitung gilt 24 Stunden, eine Spielersitzung 30 Tage. Der Admin-Modus eines Spielers verleiht dem Bot keine Leitungsrechte. Mit `/trennen` löst du alle Verbindungen des privaten Chats. In der Gruppe darf das nur ein bestätigter Gruppenadmin. Die Hauptleitung kann Verbindungen einzeln in der App lösen oder mit **Bot deaktivieren** alle trennen. Auch ein Wechsel der Bot-Identität oder des Hauptschlüssels erfordert neue Verbindungen. Die SQLite-Datenbank enthält die Verknüpfungen, der JSON-Export lässt sie aus.
+
+**Verbindung testen** · `node scripts/check-telegram.mjs` prüft Bot-Identität und Webhook-Status, ohne Nachrichten zu senden oder abzurufen. In GitHub Actions verwendet der manuell gestartete Workflow **Test Telegram bot** auf `main` dafür das Repository-Secret `BOT_KEY`. Die normalen Tests verwenden simulierte Antworten. Das Secret wird weder ins ZIP eingebaut noch auf deinen Server übertragen.
 
 ## Fotogalerie und Gästebuch
 

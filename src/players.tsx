@@ -18,6 +18,7 @@ import { queueDefaults } from './schedule'
 import { Artwork, PlayerExtraGames, QueueFields, Registration, validQueue, minimum } from './planning'
 import { DrawEditor } from './rounds'
 import { PushPreference } from './notifications'
+import { TelegramProfile } from './Telegram'
 
 async function playerPhoto(file: File) {
   const img = await createImageBitmap(file)
@@ -102,6 +103,7 @@ export function PlayerEditor({player,register,backToWelcome}: {player?:Player,re
             </button>
           </div>}
           <MyPermissions/>
+          {player?.id && player.id===session.playerId && <TelegramProfile/>}
           <PushPreference/>
           <div className="account-actions">
             {!session.canAdmin && <button className="text-button" type="button" onClick={()=>show(<RedeemAdminLink/>)}><ShieldCheck size={16}/>Admin-Link einlösen</button>}

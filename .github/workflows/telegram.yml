@@ -1,0 +1,21 @@
+name: Test Telegram bot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Check identity and webhook status
+        env:
+          BOT_KEY: ${{ secrets.BOT_KEY }}
+        run: node scripts/check-telegram.mjs

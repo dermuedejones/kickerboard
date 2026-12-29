@@ -34,7 +34,7 @@ function mock(...replies: Response[]) {
 }
 
 test('only the primary owner can manually check and download an attachment, with no credential forwarding', async t => {
-  const { calls, request } = mock(Response.json(release()), Response.json(release()),
+  const { calls, request } = mock(Response.json(release()), Response.json(release()), Response.json(release()),
     Response.redirect(storage), new Response(zip))
   const adminKey = 'test-key'
   const server = createServer({ database: ':memory:', demo: true, adminKey, updateFetch: request })
@@ -66,6 +66,8 @@ test('only the primary owner can manually check and download an attachment, with
   await player('auth/redeem', (await owner('auth/link', target)).json())
   const download = 'updates/download?version=' + latest
   for (const visit of [guest, player]) {
+    await visit('updates/polling?check=1', undefined, 403)
+    await visit('updates/polling', {enabled:false}, 403)
     await visit('updates', undefined, 403)
     await visit(download, undefined, 403)
     await visit('updates/install', {version:latest,confirm:true}, 403)
@@ -73,6 +75,8 @@ test('only the primary owner can manually check and download an attachment, with
   }
   await player('auth/redeem-admin', (await owner('auth/admin-link', target)).json())
   assert.equal((await player('session')).json().session.admin, true)
+  await player('updates/polling?check=1', undefined, 403)
+  await player('updates/polling', {enabled:true}, 403)
   await player('updates', undefined, 403)
   await player(download, undefined, 403)
   await player('updates/install', {version:latest,confirm:true}, 403)
@@ -85,13 +89,22 @@ test('only the primary owner can manually check and download an attachment, with
   for (const query of ['', '?version=v1.2.3', '?version=1.2.3&version=1.2.4', '?version=../bad']) {
     await owner('updates/download' + query, undefined, 400)
   }
+  await owner('updates/polling', {enabled:'yes'}, 400)
+  assert.deepEqual((await owner('updates/polling')).json(), { enabled:true, latest:null, available:false })
   assert.equal(calls.length, 0)
+  assert.deepEqual((await owner('updates/polling?check=1')).json(), { enabled:true, latest, available:true })
+  await owner('updates/polling?check=1')
+  assert.equal(calls.length, 1)
+  assert.deepEqual((await owner('updates/polling', {enabled:false})).json(), { enabled:false, latest:null, available:false })
+  await owner('updates/polling?check=1')
+  assert.equal(calls.length, 1)
   assert.deepEqual((await owner('updates')).json(), { current, latest, available: true })
+  assert.deepEqual((await owner('updates/polling?check=1')).json(), { enabled:false, latest, available:true })
   const { res, body } = await owner(download)
   assert.equal(res.getHeader('Content-Type'), 'application/zip')
   assert.equal(res.getHeader('Content-Disposition'), 'attachment; filename="Kickerboard.zip"')
   assert.deepEqual(body, zip)
-  assert.deepEqual(calls.map(c => c.url), [api, api, base + latest + '/Kickerboard.zip', storage])
+  assert.deepEqual(calls.map(c => c.url), [api, api, api, base + latest + '/Kickerboard.zip', storage])
   for (const call of calls) {
     assert.equal(call.credentials, 'omit')
     assert.equal(call.redirect, 'manual')

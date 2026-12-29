@@ -401,5 +401,17 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
     return send()
   }
 
-  return { identify, handle, prune, bind, current }
+  // Telegram links never mint browser credentials. Re-read the original
+  // session and profile permissions before each command or notification.
+  function linkedSession(sid:string):Session|undefined {
+    const grant = lookup.get(sid,Date.now()) as Grant|undefined
+    if (!grant || (grant.role!=='player' && grant.role!=='admin')) return
+    const result:Session={admin:grant.role==='admin',playerId:grant.playerId,pending:null,requests:[]}
+    if (grant.playerId) {
+      const rights=ownPermissions.get(grant.playerId,authority)
+      if (rights) result.permissions=JSON.parse(String(rights.permissions))
+    }
+    return result
+  }
+  return { identify, handle, prune, bind, current, linkedSession }
 }

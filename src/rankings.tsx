@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, ChartNoAxesColumn, ChevronRight, Expand, Info, SlidersHorizontal, Trash2, Database, Globe2, Swords, Trophy } from 'lucide-react'
 import { Approvals, Logout } from './account'
 import { AdminQrButton } from './AdminQr'
+import { TelegramButton } from './Telegram'
 import { BackupEditor } from './backup'
 import { UpdatePanel } from './UpdatePanel'
 import { BrandingEditor } from './BrandingEditor'
@@ -26,7 +27,7 @@ export function SettingsEditor() {
       <img src={branding.icon || '/mark.svg'} alt="" width="34" height="34"/>
       <span>Seitentitel &amp; Symbol<small>{branding.title}</small></span><ChevronRight size={18}/>
     </button>
-    {session.admin && !session.playerId && <><AdminQrButton/><UpdatePanel/></>}
+    {session.admin && !session.playerId && <><AdminQrButton/><TelegramButton back={()=>show(<SettingsEditor/>)}/><UpdatePanel/></>}
     <h3>Gesamtwertung</h3>
     <GlobalScoringForm>
       <div className="demo-settings">
