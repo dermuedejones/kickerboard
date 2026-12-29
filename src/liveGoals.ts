@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { queued } from './schedule.ts'
-import type { ScoreChange, Session, State } from './types.ts'
+import { canRecord } from './scoreAccess.ts'
+import type { ScoreChange, Session, State, Tournament } from './types.ts'
 
 export class LiveGoalError extends Error {
   status:number
@@ -59,7 +60,8 @@ export function createLiveGoals(db:DatabaseSync) {
     return {matchId:row?.matchId ?? null,lineup,goals:row ? [...row.goals] : [],revision:row?.revision ?? 0}
   }
 
-  function change(tournamentId:string, session:Session, body:Record<string,unknown>) {
+  function change(t:Tournament, session:Session, body:Record<string,unknown>) {
+    const tournamentId = t.id
     const {action,revision,matchId} = body ?? {}
     if ((action!=='a' && action!=='b' && action!=='undo') || typeof matchId!=='string' || !Number.isSafeInteger(revision)) {
       throw new LiveGoalError(400,'Ungültige Eingabe für den Live-Spielstand.')
@@ -67,8 +69,8 @@ export function createLiveGoals(db:DatabaseSync) {
     const row = find.get(tournamentId) as Counter|undefined
     if (!row || row.matchId!==matchId || row.revision!==revision) stale()
     const lineup:Lineup = JSON.parse(row.lineup)
-    if (!session.admin && (!session.playerId || !lineup.flat().includes(session.playerId))) {
-      throw new LiveGoalError(403,'Nur die Beteiligten und die Turnierleitung dürfen Tore eintragen.')
+    if (!canRecord(t,session,...lineup)) {
+      throw new LiveGoalError(403,'Du darfst für dieses Spiel keine Tore eintragen.')
     }
     if (action==='undo' && !row.goals) throw new LiveGoalError(409,'Es gibt kein Tor zum Zurücknehmen.')
     if (action!=='undo' && scoreOf(row.goals).includes(5)) {

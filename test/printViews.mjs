@@ -9,7 +9,7 @@ import { createServer } from '../server.ts'
 
 const button = (scope,name) => scope.getByRole('button',{name,exact:true})
 
-test('Only admins can preview certificates, results, rankings and printable tournament sheets',async t=>{
+test('Admins can preview certificates, results, rankings and printable tournament sheets while standard profiles cannot',async t=>{
   const root='scratch/print-ui-dist'
   await build({build:{outDir:root},logLevel:'error'})
   const adminKey=crypto.randomUUID()

@@ -6,6 +6,7 @@ import { DeleteGameButton } from './DeleteGame'
 import { PrintButton } from './PrintButton'
 import { EncounterStack } from './EncounterHint'
 import { scoreLocation } from './gameLocation'
+import { canScore } from './scoreAccess'
 import { displayName, normalized } from './policy'
 import { needsLateEntry, status } from './schedule'
 import { Avatar, Confirm, Dialog, modeName, useApp } from './ui'
@@ -57,6 +58,9 @@ export function ScoreEditor({ t, match }: { t:Tournament, match:Match }) {
   useEffect(()=>{
     if (started) {setCounting(true);setScore(null)}
   },[started])
+  if (!session.admin && !canScore(t,match,session)) return <Dialog title="Ergebniseingabe">
+    <p className="hint">Du kannst für diese Partie kein Ergebnis mehr eintragen.</p>
+  </Dialog>
   const {round,label} = scoreLocation(t,match)
   const hint = label+' · '+modeName(match)
   const earlier = t.classic && round && round !== t.rounds.at(-1)

@@ -46,7 +46,8 @@ jobs:
         run: |
           CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 \
             test/updates.mjs test/encounterViews.mjs test/extraGameViews.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
-            test/eloMotion.mjs test/playerStats.mjs test/printViews.mjs test/qrWelcome.mjs test/themes.mjs
+            test/eloMotion.mjs test/playerStats.mjs test/printViews.mjs test/qrWelcome.mjs test/themes.mjs \
+            test/permissionViews.mjs test/permissionPrint.mjs
       - name: Create and verify the standalone package
         run: |
           node scripts/package.mjs

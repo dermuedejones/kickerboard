@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ArrowLeftRight, BookOpen, CalendarDays, ChartNoAxesColumn, Goal, Images, MonitorPlay, Smile, Swords, Trophy, Users } from 'lucide-react'
 import { Reaction } from './ReactionsPanel'
+import { PrintButton } from './PrintButton'
 import { isOpen } from './policy'
 import { Dialog, kindName, number, prettyDate } from './ui'
 import { scoringName } from './elo'
@@ -58,6 +59,7 @@ export function TournamentDetails({t,onSwitch}:{t:Tournament,onSwitch?:()=>void}
           <Reaction kind="tournament" id={t.id} label={'Turnier '+t.name}/>
         </div>
       </>}
+      <PrintButton job={{kind:'tournament',t}}/>
       {t.image && <img src={t.image} alt="Turnierbild"/>}
       <div className="cup-facts">
         <span><Trophy/>{kindName(t)}</span>

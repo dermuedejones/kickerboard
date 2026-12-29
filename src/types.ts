@@ -1,3 +1,5 @@
+import type { Permission } from './permissions.ts'
+
 export type DrawMode = 'auto' | 'single' | 'mixed' | 'double'
 export type RankingMode = 'all' | 'single' | 'double'
 export type Branding = { title:string, icon:string, revision:number }
@@ -71,6 +73,8 @@ export type Player = {
 }
 export type Session = {
   admin: boolean
+  permissions?: Permission[]
+  permissionGrants?: {playerId:string,permissions:Permission[]}[]
   canAdmin?: boolean
   adminAccess?: { playerId: string, active: boolean, pending: boolean, pendingUntil?: number }[]
   playerId: string | null

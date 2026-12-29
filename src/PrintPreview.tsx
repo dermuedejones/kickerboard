@@ -5,6 +5,7 @@ import { Dialog, games, Select, useApp } from './ui'
 import { noFilter, playerStats } from './playerStats'
 import { demoId, today } from './seed'
 import { displayName } from './policy'
+import { canPrint } from './permissions'
 import { rankings, scoringFor } from './elo'
 import { printGames, printTournament } from './printData'
 import { shuffledSayings } from './printSayings'
@@ -62,7 +63,12 @@ function Preview({pages,title,filename,children}:{pages:Sheet[],title:string,fil
     setFailed(false)
     try {
       const {makePdf}=await import('./printPdf')
-      const url=URL.createObjectURL(await makePdf(pages,title,branding.title))
+      // The session poll can revoke a grant while the PDF code is loading
+      // or a document is being assembled. Never export a dismissed preview.
+      if (!canvas.current) return
+      const pdf=await makePdf(pages,title,branding.title)
+      if (!canvas.current) return
+      const url=URL.createObjectURL(pdf)
       const a=document.createElement('a')
       a.href=url
       a.download=filename.replace(/[^\p{L}\p{N}._]+/gu,'-').slice(0,120)+'-'+today()+'.pdf'
@@ -150,20 +156,21 @@ function CertificatePreview({job,art}:{job:CertJob,art:Art}) {
 }
 
 function TournamentPreview({t,art}:{t:Extract<PrintJob,{kind:'tournament'}>['t'],art:Art}) {
-  const {data,players}=useApp()
+  const {data,players,session}=useApp()
+  const mayPrintTables=canPrint(session,{kind:'ranking'})
   const [only,setOnly]=useState(false)
-  const [include,setInclude]=useState(true)
+  const [include,setInclude]=useState(mayPrintTables)
   const summary=useMemo(()=>printTournament(t),[t])
   const table=useMemo(()=>{
-    if (!include) return
+    if (!mayPrintTables || !include) return
     const {method,settings,encounters}=scoringFor(data.settings,t)
     return {method,rows:rankings(games(t),settings,'all',t.players,method,data.players,encounters)}
-  },[include,t,data])
+  },[mayPrintTables,include,t,data])
   const pages=useMemo(()=>tournamentSheets(art,players,t,summary,only,table),[art,players,t,summary,only,table])
-  return <Preview pages={pages} title={titles.tournament} filename={'Turnierbogen-'+t.name}>
+  return <Preview key={String(mayPrintTables)} pages={pages} title={titles.tournament} filename={'Turnierbogen-'+t.name}>
     <p>{t.name}</p>
     <label><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>Nur Spiele mit Ergebnis</label>
-    <label><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>Tabellen anhängen</label>
+    {mayPrintTables && <label><input type="checkbox" checked={include} onChange={e=>setInclude(e.target.checked)}/>Tabellen anhängen</label>}
   </Preview>
 }
 
@@ -187,15 +194,18 @@ function Document({job,art}:{job:PrintJob,art:Art}) {
 }
 
 export default function PrintPreview({job}:{job:PrintJob}) {
-  const {session,players,branding}=useApp()
+  const {session,players,branding,close}=useApp()
+  const allowed=canPrint(session,job)
   const [art,setArt]=useState<Art>()
+  useEffect(()=>{if (!allowed) close()},[allowed,close])
   useEffect(()=>{
+    if (!allowed) return
     let current=true
     const ids=job.kind==='certificate'?[job.playerId]:job.kind==='match'?[...job.match.a,...job.match.b]:[]
     void prepareArt(branding,ids.map(id=>players.get(id)!)).then(result=>{if(current)setArt(result)})
     return ()=>{current=false}
-  },[job,branding,players])
-  if (!session.admin) return null
+  },[allowed,job,branding,players])
+  if (!allowed) return null
   return <Dialog title="Druckvorschau" wide>
     {art?<Document art={art} job={job}/>:<p className="hint">Vorschau wird vorbereitet …</p>}
   </Dialog>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Camera, ChartNoAxesColumn, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, Trophy, UserPlus } from 'lucide-react'
+import { Camera, ChartNoAxesColumn, Check, ChevronRight, ImagePlus, Pencil, Plus, Search, ShieldCheck, Trash2, Trophy, UserPlus, UserRoundCog } from 'lucide-react'
 import { Actions, Avatar, Confirm, Dialog, Empty, games, linkTo, replace, Selector, uid, useApp } from './ui'
 import { demoId, realTournaments, today } from './seed'
 import { rankings, scoringFor, scoringName, scoringText } from './elo'
@@ -11,6 +11,8 @@ import { Access, AdminLink, Approvals, Logout, RedeemAdminLink } from './account
 import { PlayerLink } from './PlayerLink'
 import { PlayerStats } from './PlayerStats.tsx'
 import { PrintButton } from './PrintButton'
+import { MyPermissions, PermissionManager, ProfilePermissions } from './PermissionManager'
+import { presetName } from './permissions'
 import { TournamentWelcome } from './TournamentWelcome'
 import { queueDefaults } from './schedule'
 import { Artwork, PlayerExtraGames, QueueFields, Registration, validQueue, minimum } from './planning'
@@ -99,6 +101,7 @@ export function PlayerEditor({player,register,backToWelcome}: {player?:Player,re
               <Trophy size={17}/>Willkommensseite
             </button>
           </div>}
+          <MyPermissions/>
           <PushPreference/>
           <div className="account-actions">
             {!session.canAdmin && <button className="text-button" type="button" onClick={()=>show(<RedeemAdminLink/>)}><ShieldCheck size={16}/>Admin-Link einlösen</button>}
@@ -106,6 +109,8 @@ export function PlayerEditor({player,register,backToWelcome}: {player?:Player,re
           </div>
         </>}
       </div>
+      {managing && player && !sharing && <ProfilePermissions player={player}
+        disabled={loading || busy || name!==player.name || nickname!==(player.nickname || '') || image!==player.image}/>}
       {managing && player && <PlayerLink player={player} onExpand={setSharing}/>}
       <div hidden={sharing}>
         {managing && player && !session.playerId && <AdminLink player={player}/>}
@@ -124,6 +129,7 @@ export function Players() {
   const {data, show, session} = useApp()
   const [query, setQuery] = useState('')
   const grants = new Map(session.adminAccess?.map(access=>[access.playerId,access]))
+  const permissions = new Map(session.permissionGrants?.map(g=>[g.playerId,presetName(g.permissions)]))
   const {method, encounters} = scoringFor(data.settings)
   const rows = useMemo(() => new Map(rankings(realTournaments(data.tournaments).flatMap(games), data.settings,'all',[],method,data.players,encounters).map(row => [row.id, row])),[data,method,encounters])
   const record = (id:string) => {
@@ -136,13 +142,18 @@ export function Players() {
   return <>
     <div className="page-title"><h1>Spieler</h1>{session.admin && <button className="btn primary" onClick={() => show(<PlayerEditor/>)}><UserPlus size={18}/>Spieler anlegen</button>}</div>
     <Approvals/>
-    <div className="search"><Search size={18}/><input aria-label="Spieler suchen" value={query} onChange={e => setQuery(e.target.value)} placeholder="Spieler suchen"/></div>
+    <div className="player-filters">
+      <div className="search"><Search size={18}/><input aria-label="Spieler suchen" value={query} onChange={e => setQuery(e.target.value)} placeholder="Spieler suchen"/></div>
+      {session.admin && <button className="btn outline rights-open" aria-label="Rechte verwalten" aria-haspopup="dialog"
+        onClick={()=>show(<PermissionManager/>)}><UserRoundCog size={17}/><span>Rechte<span> verwalten</span></span></button>}
+    </div>
     <div className="player-grid">
       {list.map(p => <div key={p.id} className="panel player-card">
         <button className="player-tile" disabled={!session.admin && !!session.playerId && session.playerId !== p.id} onClick={() => show(session.admin || session.playerId === p.id ? <PlayerEditor player={p}/> : <Access player={p}/>)}>
           <span className="profile"><Avatar player={p} size={52}/>{!p.image && <Camera size={17}/>}</span>
           <span><strong id={'player-name-' + p.id}>{displayName(p)}</strong>{p.nickname && <small>{p.name}</small>}<small>{record(p.id)}</small>
             {grants.has(p.id) && <small className="admin-badge"><ShieldCheck size={13}/>{grants.get(p.id)?.active?'Admin':'Admin-Link offen'}</small>}
+            {session.admin && permissions.has(p.id) && <small className="rights-badge">{permissions.get(p.id)}</small>}
           </span>{(session.admin || session.playerId === p.id) && <Pencil size={16}/>}
         </button>
         <div className="player-shortcuts">

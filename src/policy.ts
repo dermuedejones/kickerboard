@@ -1,8 +1,9 @@
 import type { Tournament, Player, Session, Match } from './types.ts'
 import { demoId } from './seed.ts'
+import { canAssist } from './permissions.ts'
 export const isOpen = (t:Tournament) => !t.finished && !t.classic?.groups && (t.registration ?? t.id === demoId)
 export function canInsertGame(t:Tournament, session:Session) {
-  return !t.finished && (session.admin ||
+  return !t.finished && (canAssist(session,t,'insertGames') ||
     (t.playerExtraGames === true && !!session.playerId && t.players.includes(session.playerId)))
 }
 export function canDeleteGame(t:Tournament, match:Match, session:Session) {

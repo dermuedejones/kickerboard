@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.7.0** · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.8.0** · [Spielerrechte und Vorlagen](#spielerrechte-und-vorlagen) · [Druckvorschau und PDF](#druckvorschau-und-pdf) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -158,9 +158,31 @@ Ein persönlicher Admin-Link ergänzt eine bestehende Spielersitzung. Die Person
 
 Die Berechtigung gilt bis zum Ende der aktuellen Spielersitzung. Durch Abmelden, Profilübernahme auf einem anderen Gerät oder Zurücksetzen des geheimen Admin-Schlüssels erlischt sie. Anschließend ist für die Verwaltung ein neuer persönlicher Admin-Link nötig. Ein normaler **Zugangslink** stellt nur den Spielerzugang wieder her.
 
+### Spielerrechte und Vorlagen
+
+Einzelne Aufgaben kannst du ohne Admin-Link freigeben. Im aktiven Admin-Modus darfst du die Zusatzrechte anderer Spieler bearbeiten.
+
+1. Öffne **Spieler → Rechte verwalten** (auf dem Handy **Rechte**). Suche nach Name oder Spitzname. Über **Mit Zusatzrechten** findest du alle Profile mit Freigaben. Alternativ öffne das Spielerprofil und wähle **Rechte verwalten**.
+2. Wähle eine Vorlage und passe die Schalter nach Bedarf an. Für Zertifikate kannst du zwischen **Keine**, **Eigenes** und **Alle** wählen.
+3. Tippe auf **Rechte speichern**. Die Änderungen erscheinen nach wenigen Sekunden auch auf verbundenen Geräten. Falls jemand die Rechte gleichzeitig geändert hat, prüfe mit **Neu laden** zuerst den neuen Stand.
+
+| Vorlage | Freigaben |
+|---|---|
+| Standard | Entfernt alle Zusatzrechte. Die normalen Spielerrechte und die allgemeinen Freigaben im Turnier bleiben erhalten. |
+| Eigenes Zertifikat | Nur das eigene Spielerzertifikat drucken oder als PDF herunterladen |
+| Druckservice | Alle Zertifikate, Spielergebnisse, Ranglisten und Turnierbögen |
+| Turnierhilfe | Auch fremde offene Partien live zählen und das erste Ergebnis eintragen, Spiele einschieben und Pausen anderer Spieler beenden |
+| Alle Zusatzrechte | Druckservice und Turnierhilfe zusammen. Die Verwaltung von Profilen, Turnieren und Einstellungen bleibt der Turnierleitung vorbehalten. |
+
+Die **Turnierhilfe** gilt in allen laufenden Turnieren, an denen die Person teilnimmt. **Spiele einschieben** funktioniert dort auch dann, wenn die allgemeine Freigabe im Turnier aus ist. Die **Druckrechte** gelten für die gesamte Installation. Wer einem Turnierbogen Tabellen anhängen soll, braucht zusätzlich **Ranglisten**. Die Rechte steuern die Druckvorlagen und PDF-Downloads der App. Öffentlich sichtbare Seiten lassen sich weiterhin über den Browser ausdrucken.
+
+Spieler finden ihre Freigaben unter **Mein Profil → Meine Zusatzrechte**. Sie gelten auch bei ausgeschaltetem Admin-Modus und nach einer erneuten Anmeldung mit demselben Profil. Gib persönliche Zugangslinks und QR-Codes deshalb nur an die richtige Person weiter. Durch **Standard → Rechte speichern** entziehst du alle Zusatzrechte. Ein separater Admin-Zugang bleibt davon unberührt.
+
+Kickerboard speichert die Freigaben in der lokalen Datenbank. Die vollständige Datensicherung enthält sie, der JSON-Export der Turnierdaten enthält sie nicht. Wenn du das Profil löschst oder den geheimen Admin-Schlüssel wechselst, werden die zugehörigen Freigaben entfernt.
+
 ### Wenn die Admin-Funktionen fehlen
 
-Ein Spieler darf den ersten Spielstand einer eigenen offenen Partie eintragen. Zum Ändern oder Entfernen eines gespeicherten Ergebnisses brauchst du den aktiven Admin-Modus.
+Ein Spieler darf den ersten Spielstand einer eigenen offenen Partie eintragen. Mit **Ergebnisse eintragen** gilt das auch für fremde Partien im eigenen Turnier. Zum Ändern oder Entfernen eines gespeicherten Ergebnisses brauchst du den aktiven Admin-Modus.
 
 - **Admin-Schalter sichtbar, aber aus.** Schalte ihn oben wieder ein. Alle Tabs für dieselbe Adresse im selben Browserprofil nutzen dieselbe Sitzung. Auch ein anderer Tab kann den Modus umschalten.
 - **Zahnrad der Hauptleitung verschwunden.** Öffne den geheimen Admin-Link aus dem Startfenster erneut. Prüfe, ob du dieselbe Serveradresse und dasselbe Browserprofil verwendest. Für `localhost` und die LAN-IP speichert der Browser getrennte Cookies.
@@ -170,14 +192,14 @@ Bevor ein Spielerlink den Admin-Zugang ersetzt oder der Hauptleitungslink ein Sp
 
 ## Druckvorschau und PDF
 
-Im **Admin-Modus** öffnet das Druckersymbol zuerst eine A4-Vorschau. Mit der Lupe vergrößerst du die Seite. Bei mehreren Seiten blätterst du mit den Pfeilen. **Drucken** öffnet den Druckdialog des Geräts. **PDF herunterladen** speichert alle Seiten der Vorschau als eine Datei. Die PDF entsteht im Browser auf deinem Gerät, ohne zusätzlichen Dienst.
+Im **Admin-Modus** oder mit dem passenden [Druckrecht](#spielerrechte-und-vorlagen) öffnet das Druckersymbol zuerst eine A4-Vorschau. Mit der Lupe vergrößerst du die Seite. Bei mehreren Seiten blätterst du mit den Pfeilen. **Drucken** öffnet den Druckdialog des Geräts. **PDF herunterladen** speichert alle Seiten der Vorschau als eine Datei. Die PDF entsteht im Browser auf deinem Gerät, ohne zusätzlichen Dienst.
 
 | Dokument | Wo öffnen | Was steht auf dem Ausdruck? |
 |---|---|---|
 | Spielerzertifikat | **Spieler → Zertifikat** oder **Spielerstatistik → Spielerzertifikat** | Aktuelles Datum, Foto oder Initialen, Name, Spitzname, Statistik, Sinnspruch und Platz für eine Unterschrift |
 | Spielergebnis | **Alle Spiele** beim gespeicherten Ergebnis oder **Ergebnis bearbeiten** | Turnier, Runde oder Gruppe, Datum, Teams, Endstand und Unterschriftsfelder |
 | Rangliste | **Ranglisten → Drucken** oder Druckersymbol an der Turniertabelle | Die ausgewählte Wertung mit den aktuellen Filtern für Turnier, Spielform und Zeitraum |
-| Turnierbogen | **Turnieroptionen → Turnierbogen drucken** | Alle Spiele inklusive Zusatzspielen, Tore und Ergebnisse. Offene Spiele haben Platz für handschriftliche Ergebnisse. |
+| Turnierbogen | **Turnierdetails → Turnierbogen drucken**, im Admin-Modus auch in den **Turnieroptionen** | Alle Spiele inklusive Zusatzspielen, Tore und Ergebnisse. Offene Spiele haben Platz für handschriftliche Ergebnisse. |
 
 Beim **Spielerzertifikat** kannst du ein Turnier oder die Gesamtwertung auswählen. Das Beispielturnier zählt nur in seiner eigenen Wertung. **Neuer Spruch** wechselt zufällig durch 50 Kicker-Sprüche. Jeder kommt einmal vor, bevor neu gemischt wird. Mit dem Pfeil daneben holst du den vorherigen Spruch zurück.
 
@@ -209,7 +231,7 @@ Unter **Weitere Optionen → Layout** wählst du die Ansicht für diesen Browser
 
 ### Spieler wieder aktivieren
 
-Im Admin-Modus siehst du oben im **Spielplan**, wer pausiert. Tippe beim gewünschten Namen auf **Aktivieren**. Wenn mehr als zwei Spieler pausieren, öffne zuerst die Liste. Die Änderung gilt sofort für dieses Turnier, auch wenn du als Turnierleitung kein eigenes Spielerprofil hast.
+Im Admin-Modus oder mit dem Zusatzrecht **Pausen beenden** siehst du oben im **Spielplan**, wer pausiert. Tippe beim gewünschten Namen auf **Aktivieren**. Wenn mehr als zwei Spieler pausieren, öffne zuerst die Liste. Die Änderung gilt sofort für dieses Turnier, auch wenn du als Turnierleitung kein eigenes Spielerprofil hast.
 
 Verschobene Partien sind wieder spielbar, sobald alle Beteiligten aktiv sind. Wenn du als Turnierleitung einen Spieler reaktivierst, bleibt ein Spiel mit laufendem Torzähler am Tisch. Dauerhaft übersprungene Spiele bleiben im Verlauf. Unter **Turnieroptionen → Teilnahme verwalten** kannst du weiterhin mehrere Pausen auf einmal ändern und mit **Speichern** bestätigen.
 

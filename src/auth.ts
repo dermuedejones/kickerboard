@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { demoId } from './seed.ts'
+import { effectiveRights, permissionKeys, type Permission } from './permissions.ts'
 import type { Session, State } from './types.ts'
 
 const day = 86_400_000
@@ -12,11 +13,19 @@ const secret = () => randomBytes(32).toString('base64url')
 const digest = (value: string) => createHash('sha256').update(value).digest()
 const routes = new Set([
   'admin', 'claim', 'cancel', 'resolve', 'link', 'show-link', 'revoke-link', 'redeem', 'logout',
-  'admin-link', 'redeem-admin', 'admin-mode', 'revoke-admin',
+  'admin-link', 'redeem-admin', 'admin-mode', 'revoke-admin', 'permissions',
 ])
 
 type Role = 'admin' | 'player' | 'pending' | 'approved'
 type Grant = { role: Role, playerId: string | null }
+
+// Only known, unique rights are accepted. Stable order makes comparisons
+// independent of the order in which the options were selected.
+function permissionList(input:unknown): Permission[] | undefined {
+  if (!Array.isArray(input) || input.length > permissionKeys.length) return
+  const keys = permissionKeys.filter(key => input.includes(key))
+  if (keys.length === input.length) return effectiveRights(keys)
+}
 
 export function createAuth(db: DatabaseSync, adminKey: string) {
   db.exec(`
@@ -36,6 +45,9 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       sid TEXT PRIMARY KEY REFERENCES auth_sessions(sid) ON DELETE CASCADE,
       authority TEXT NOT NULL, enabled INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS auth_player_permissions (
+      playerId TEXT PRIMARY KEY NOT NULL, permissions TEXT NOT NULL, authority TEXT NOT NULL
+    );
     CREATE TRIGGER IF NOT EXISTS forget_admin_invitation AFTER DELETE ON auth_sessions
     WHEN OLD.role = 'player' BEGIN
       DELETE FROM auth_admin_links WHERE playerId = OLD.playerId;
@@ -53,6 +65,7 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
   db.prepare('DELETE FROM auth_links WHERE authority <> ?').run(authority)
   db.prepare('DELETE FROM auth_admin_links WHERE authority <> ?').run(authority)
   db.prepare('DELETE FROM auth_admin_grants WHERE authority <> ?').run(authority)
+  db.prepare('DELETE FROM auth_player_permissions WHERE authority <> ?').run(authority)
   const issued = new WeakMap<IncomingMessage, string>()
   const failures = new Map<string, { count: number, until: number }>()
   const lookup = db.prepare('SELECT role, playerId FROM auth_sessions WHERE sid = ? AND expires > ?')
@@ -61,6 +74,8 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
   const forgetRecovery = db.prepare('DELETE FROM auth_links WHERE playerId = ? AND nonce IS NULL')
   const forgetAdminLink = db.prepare('DELETE FROM auth_admin_links WHERE playerId = ?')
   const delegated = db.prepare('SELECT enabled FROM auth_admin_grants WHERE sid = ? AND authority = ?')
+  const ownPermissions = db.prepare('SELECT permissions FROM auth_player_permissions WHERE playerId = ? AND authority = ?')
+  const grants = db.prepare('SELECT playerId, permissions FROM auth_player_permissions WHERE authority = ? ORDER BY playerId')
   const access = db.prepare(`
     SELECT playerId, MAX(active) AS active, MAX(pendingUntil) AS pendingUntil FROM (
       SELECT s.playerId, 1 AS active, NULL AS pendingUntil FROM auth_admin_grants g
@@ -131,6 +146,7 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         .run(Date.now(), roster)
     }
     db.prepare('DELETE FROM auth_site_welcomes WHERE playerId NOT IN (SELECT value FROM json_each(?))').run(roster)
+    db.prepare('DELETE FROM auth_player_permissions WHERE playerId NOT IN (SELECT value FROM json_each(?))').run(roster)
   }
 
   function qrWelcome(state: State, playerId: string) {
@@ -174,6 +190,8 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
         // one-time approval on that device's next request, before granting access.
         if (grant.role === 'approved') atomic(() => rotate(req, res, 'player', grant.playerId))
         session.playerId = grant.playerId
+        const rights = ownPermissions.get(grant.playerId, authority)
+        if (rights) session.permissions = JSON.parse(String(rights.permissions))
         const access = delegated.get(current(req), authority)
         if (access) {
           session.canAdmin = true
@@ -182,6 +200,10 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       }
     }
     if (session.admin) {
+      const entries = grants.all(authority)
+      if (entries.length) session.permissionGrants = entries.map(row => ({
+        playerId: String(row.playerId), permissions: JSON.parse(String(row.permissions)),
+      }))
       session.requests = db.prepare(`SELECT requestId AS id, playerId, note FROM auth_sessions
         WHERE role = 'pending' AND expires > ? ORDER BY rowid`).all(now) as Session['requests']
     }
@@ -217,7 +239,35 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
     if (['resolve', 'link', 'show-link', 'revoke-link'].includes(action) && !session.admin) {
       return send(403, 'Nur die Turnierleitung kann Zugänge freigeben.')
     }
-    if (action === 'admin-link' || action === 'revoke-admin') {
+    if (action === 'permissions') {
+      if (!session.admin || playerId === session.playerId) {
+        return send(403, 'Nur die Turnierleitung darf die Rechte anderer Spieler ändern.')
+      }
+      if (typeof playerId !== 'string' || !member(playerId)) return send(404, 'Spieler nicht gefunden.')
+      const permissions = permissionList(input.permissions)
+      const previous = permissionList(input.previous)
+      if (!permissions || !previous || Object.keys(input).some(k => !['playerId','permissions','previous'].includes(k))) {
+        return send(400, 'Ungültige Rechteauswahl.')
+      }
+      // These profile grants are independent of session-bound admin access
+      // and the public tournament state. Compare before writing to avoid
+      // restoring rights revoked by another admin while the editor was open.
+      let stale = false
+      atomic(() => {
+        const before = ownPermissions.get(playerId, authority)?.permissions ?? '[]'
+        if (before !== JSON.stringify(previous)) {
+          stale = true
+          return
+        }
+        if (permissions.length) {
+          db.prepare('INSERT OR REPLACE INTO auth_player_permissions (playerId, permissions, authority) VALUES (?, ?, ?)')
+            .run(playerId, JSON.stringify(permissions), authority)
+        } else {
+          db.prepare('DELETE FROM auth_player_permissions WHERE playerId = ?').run(playerId)
+        }
+      })
+      if (stale) return send(409, 'Die Rechte wurden inzwischen geändert. Öffne die Rechteverwaltung erneut.')
+    } else if (action === 'admin-link' || action === 'revoke-admin') {
       if (!session.admin || session.playerId) return send(403, 'Nur die Hauptleitung darf Admin-Zugänge verwalten.')
       if (typeof playerId !== 'string' || !member(playerId)) return send(404, 'Spieler nicht gefunden.')
       if (action === 'admin-link') {

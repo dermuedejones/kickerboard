@@ -14,6 +14,8 @@ import { BrandingError, createBranding } from './src/branding.ts'
 import { current as appVersion, getUpdate, UpdateError } from './src/updates.ts'
 import { managedUpdate, type ManagedUpdate, type UpdateState } from './src/managedUpdate.ts'
 import { canDeleteGame, canInsertGame, isOpen, nameTaken } from './src/policy.ts'
+import { canAssist } from './src/permissions.ts'
+import { canRecord } from './src/scoreAccess.ts'
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import http, { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -83,9 +85,9 @@ function changeScore(state: State, change: ScoreChange, session: Session) {
       || !isDeepStrictEqual(actual.score, match.score)) {
     throw new RequestError(409, 'Die Partie wurde inzwischen geändert. Bitte prüfe den aktuellen Stand.')
   }
-  if (!session.admin && (tournament.finished || actual.skipped || lateEntry || !session.playerId
-      || ![...actual.a,...actual.b].includes(session.playerId) || actual.score || !score)) {
-    throw new RequestError(403, 'Du kannst nur offene Ergebnisse deiner eigenen Spiele eintragen.')
+  if (!session.admin && (tournament.finished || actual.skipped || lateEntry || actual.score || !score
+      || !canRecord(tournament,session,actual.a,actual.b))) {
+    throw new RequestError(403, 'Du darfst für diese Partie kein Ergebnis speichern.')
   }
   // Old versions saved cleared results as cancellations. Only a fresh,
   // explicit admin action may score a game that was already inactive.
@@ -129,8 +131,8 @@ function applyPlayerAction(path: string, state: State, session: Session, body: R
   check(body && typeof body === 'object')
   const t = state.tournaments.find(t => t.id === body.tournamentId)
   if (path === '/api/player/resume') {
-    if (!session.admin) throw new RequestError(403, 'Nur die Turnierleitung kann andere Spieler aktivieren.')
     if (!t || t.finished) throw new RequestError(403, 'Turnier nicht aktiv.')
+    if (!canAssist(session,t,'resumePlayers')) throw new RequestError(403, 'Du darfst hier keine Spieler aktivieren.')
     const id = body.playerId
     check(typeof id === 'string' && t.players.includes(id), 'Bitte einen Teilnehmer dieses Turniers wählen.')
     t.paused = (t.paused ?? []).filter(p=>p!==id)
@@ -651,8 +653,9 @@ export function createServer({
       const session = auth.identify(request,response,latest)
       if (live) {
         const id = live[1]
-        if (!latest.tournaments.some(t=>t.id===id)) throw new RequestError(404,'Turnier nicht gefunden.')
-        const counter = read ? liveGoals.read(id) : liveGoals.change(id,session,body)
+        const tournament = latest.tournaments.find(t=>t.id===id)
+        if (!tournament) throw new RequestError(404,'Turnier nicht gefunden.')
+        const counter = read ? liveGoals.read(id) : liveGoals.change(tournament,session,body)
         return response.end(JSON.stringify(counter))
       }
       if (brandRoute) {
@@ -844,9 +847,9 @@ export function createServer({
       } else throw new RequestError(404, 'Unbekannte API.')
       validateState(state)
       if (stateRoute) preserveScoring(latest, state)
-      // Reinstating a postponed fixture from the admin shortcut or roster
+      // Reinstating a postponed fixture from the shortcut or roster
       // must not discard a live counter, even in a one-game rolling window.
-      if (session.admin && (stateRoute || pathname==='/api/player/resume')) {
+      if (stateRoute || pathname==='/api/player/resume') {
         const previous = new Map(snapshot().tournaments.map(t=>[t.id,t.paused]))
         for (const t of state.tournaments) {
           if (!previous.get(t.id)?.some(id=>!t.paused?.includes(id))) continue

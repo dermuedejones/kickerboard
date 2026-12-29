@@ -140,6 +140,12 @@ try {
   assert.equal(user.status,200)
   cookie = user.headers['set-cookie'][0].split(';')[0]
   assert.equal((await status('ready')).current,original)
+  // Profile grants live outside the public state and must also survive rollback.
+  const grant = {playerId:state.players[0].id,permissions:['printOwnCertificate','scoreGames']}
+  const readGrants = async () => JSON.parse((await api('/api/session')).data).session.permissionGrants
+  assert.equal(await readGrants(),undefined)
+  assert.equal((await api('/api/auth/permissions',{...grant,previous:[]})).status,200)
+  assert.deepEqual(await readGrants(),[grant])
   const files = readdirSync(base)
   prepare(newer(1))
   const installing = install(newer(1))
@@ -164,6 +170,7 @@ try {
   await stop()
   start()
   assert.equal((await status('updated',newer(1))).current,newer(1))
+  assert.deepEqual(await readGrants(),[grant])
   // A failed backup must restart the unchanged application without running the candidate.
   prepare(newer(2),true)
   mkdirSync(join(base,'backups-disabled'))
@@ -193,6 +200,7 @@ try {
   start()
   assert.equal((await status('rollback',newer(2))).current,newer(1))
   assert.deepEqual(JSON.parse((await api('/api/state')).data),state)
+  assert.deepEqual(await readGrants(),[grant])
   console.log('Packaged update, HTTPS restart, persistence, failed backup and rollback checks passed.')
 } finally {
   await stop()

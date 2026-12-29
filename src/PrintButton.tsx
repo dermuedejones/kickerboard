@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react'
 import type { StatsFilter } from './playerStats'
 import type { Match, RankingRow, ScoringMode, Tournament } from './types'
 import { displayName } from './policy'
+import { canPrint } from './permissions'
 import { Dialog, useApp } from './ui'
 
 export type PrintJob =
@@ -17,7 +18,7 @@ export function PrintButton({job,compact,label,className=''}:{
   job:PrintJob,compact?:boolean,label?:string,className?:string
 }) {
   const {session,players,show,busy} = useApp()
-  if (!session.admin || (job.kind==='match' && !job.match.score)) return null
+  if (!canPrint(session,job) || (job.kind==='match' && !job.match.score)) return null
   const side = (ids:string[])=>ids.map(id=>displayName(players.get(id)!)).join(' & ')
   const caption = job.kind==='certificate' ? 'Spielerzertifikat für '+side([job.playerId])
     : job.kind==='match' ? 'Spielergebnis drucken · '+side(job.match.a)+' gegen '+side(job.match.b)

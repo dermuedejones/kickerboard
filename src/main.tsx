@@ -12,6 +12,7 @@ import { PlayerStats } from './PlayerStats.tsx'
 import { EloToast, useTournamentElo } from './EloMotion'
 import { AppContext, Confirm, games, linkTo, useApp } from './ui'
 import { Enrollment, Players } from './players'
+import { PermissionManager } from './PermissionManager'
 import { EnlargedTable, Rankings, SettingsEditor } from './rankings'
 import { Dashboard, TournamentBar, TournamentControls, Tournaments } from './tournament'
 import { TurnCalls } from './notifications'
@@ -157,8 +158,9 @@ function App() {
   useEffect(() => {
     // Keep access current even inside forms, but preserve the data the form is editing.
     if (busy) return
-    const viewing = isValidElement(modal) &&
-      (modal.type === EnlargedTable || modal.type === TournamentWelcome || modal.type === PlayerStats)
+    const managingRights = isValidElement(modal) && modal.type === PermissionManager
+    const viewing = managingRights || (isValidElement(modal) &&
+      (modal.type === EnlargedTable || modal.type === TournamentWelcome || modal.type === PlayerStats))
     const editing = data && modal && !viewing
     let cancelled = false
     let running = false
@@ -187,7 +189,8 @@ function App() {
         const next = access.session
         if (!next.admin || next.playerId) forgetAdminKey()
         if (access.branding) setBranding(old=>old.revision === access.branding.revision ? old : access.branding)
-        if ((editing && session.admin !== next.admin) || (data && modal && session.playerId !== next.playerId)) close()
+        if (((editing || managingRights) && session.admin !== next.admin) ||
+            (data && modal && session.playerId !== next.playerId)) close()
         if (next.admin) setAccessNotice('')
         else if (session.admin && next.canAdmin) {
           setAccessNotice('Der Admin-Modus wurde in einem anderen Tab ausgeschaltet. Über „Admin“ oben kannst du ihn wieder einschalten.')

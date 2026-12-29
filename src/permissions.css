@@ -1,0 +1,71 @@
+.player-filters {display:flex;align-items:center;gap:12px;margin:0 0 22px}
+.player-filters .search {margin:0;min-width:0;flex:1}
+.player-filters .rights-open {color:var(--admin-ink);border-color:var(--admin-line);background:var(--admin-panel);min-height:44px}
+.player-tile .rights-badge,.rights-row .granted {
+  width:fit-content;padding:3px 7px;background:var(--pale);color:var(--green);font-size:11px;font-weight:650;border-radius:6px
+}
+.rights-link,.my-permissions {
+  width:100%;margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;font-size:14px;font-weight:650
+}
+.rights-link,.rights-row,.rights-person,.rights-editor h3,.rights-switch,.rights-help {display:flex;gap:10px;align-items:center}
+.rights-link:hover,.rights-row:enabled:hover {background:var(--soft)}
+.rights-link>svg:first-child {color:var(--green)}
+.rights-link>svg:last-child {margin-left:auto;color:var(--muted)}
+.my-permissions summary {cursor:pointer}
+.my-permissions>div {margin-top:13px;font-size:13px}
+.my-permissions p {line-height:1.55;margin-top:3px;color:var(--muted);font-weight:450}
+.rights-list {padding-bottom:18px}
+.rights-list .search {margin:0 0 10px;max-width:none}
+.rights-list .segmented {margin-bottom:10px}
+.rights-list .segmented button {font-size:13px;flex:auto}
+.rights-list>.hint {text-align:center;padding:15px 0}
+.rights-row {width:100%;padding:11px 6px;border-bottom:1px solid var(--line);font-size:14px;font-weight:620;overflow-wrap:anywhere}
+.rights-row:last-child {border-bottom:0}
+.rights-row>span:not(.avatar),.rights-person>div {min-width:0;flex:1}
+.rights-row>small,.rights-row>svg {color:var(--muted)}
+.rights-row>small {max-width:37%;font-size:12px}
+.rights-person {border-radius:12px;background:var(--soft);padding:12px;gap:12px;overflow-wrap:anywhere}
+.rights-person .icon-btn {margin-left:-7px}
+.rights-person strong {font:800 17px var(--display);letter-spacing:-.03em}
+.rights-person label {display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:560}
+.rights-person .select {width:178px;color:var(--ink)}
+.rights-person select {height:39px;font-weight:630}
+.rights-person small,.rights-link small,.rights-row span small,.rights-switch small,.rights-heading small {
+  display:block;margin-top:3px;font-size:12px;color:var(--muted);font-weight:450;line-height:1.4
+}
+.rights-editor fieldset {margin:19px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0;border:0;min-width:0}
+.rights-editor section {min-width:0}
+.rights-editor h3 {font-size:16px;margin:0;gap:7px}
+.rights-editor h3 svg {color:var(--green)}
+.rights-heading {margin-bottom:10px}
+.rights-certs,.rights-switch {width:100%;font-size:14px;font-weight:590;min-height:46px;line-height:1.35;padding:10px 0;border-top:1px solid var(--line)}
+.rights-certs .segmented {margin-top:7px}
+.rights-certs .segmented button {min-width:0;font-size:13px;padding:0 3px;min-height:32px}
+.rights-switch {justify-content:space-between}
+.rights-switch:enabled:hover {color:var(--green)}
+.rights-switch i {flex:none;background:var(--muted);border-radius:20px;padding:3px;width:36px}
+.rights-switch i:after {content:"";display:block;width:16px;height:16px;background:#fff;border-radius:50%}
+.rights-switch[aria-checked=true] i {background:var(--solid)}
+.rights-switch[aria-checked=true] i:after {transform:translateX(14px)}
+.rights-help,.rights-admin {font-size:13px;color:var(--muted);line-height:1.45;margin:13px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft)}
+.rights-admin {background:var(--admin-panel);color:var(--admin-ink)}
+.rights-editor .actions {margin-top:15px}
+.rights-editor .alert {flex-wrap:wrap}
+@media (max-width:620px) {
+  .player-filters {gap:8px;margin-bottom:15px}
+  .player-filters .rights-open {font-size:13px;gap:6px;padding:0 10px}
+  .player-filters .rights-open>span>span {display:none}
+  .rights-editor fieldset {grid-template-columns:1fr;gap:15px;margin-top:16px}
+  .rights-person {flex-wrap:wrap;gap:9px;padding:10px}
+  .rights-person label {width:100%;justify-content:space-between}
+  .rights-person .select {width:min(190px,72%)}
+  .rights-person .select select {font-size:14px}
+  .rights-help {font-size:12px;margin-top:8px;padding:8px 10px}
+  .rights-row {gap:6px;padding-inline:0}
+  .rights-row>small {font-size:11px}
+  .rights-list .segmented button {font-size:12px;padding:0 4px}
+  .rights-switch,.rights-certs {padding:7px 0;min-height:44px}
+  .rights-heading {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;justify-content:space-between;margin-bottom:7px}
+  .rights-heading small {margin-top:0}
+  .rights-editor .actions {margin-top:10px;padding-block:10px 12px}
+}

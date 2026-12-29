@@ -10,6 +10,7 @@ import { Dialog, Empty, games, number, RankingTable, Select, useApp } from './ui
 import { rankings, scoringFor, scoringName } from './elo'
 import { EncounterList } from './EncounterList'
 import { PrintButton } from './PrintButton'
+import { canPrint } from './permissions'
 import { noFilter } from './playerStats'
 import { useRatingMotion } from './EloMotion'
 import { demoId, realTournaments, today } from './seed'
@@ -138,13 +139,13 @@ export function Rankings({tournamentId = ''}: {tournamentId?:string}) {
           <strong>{selected ? selected.name : year ? 'Jahresrangliste ' + year : 'Ewige Rangliste'}</strong>
           <span className="rank-method">{scoringName(method)}</span>
         </div>
-        {session.admin && <div>
+        {(session.admin || (!!rows.length && canPrint(session,{kind:'ranking'}))) && <div>
           {!!rows.length && <PrintButton job={{kind:'ranking',rows,method,tournamentId:selected?.id,filter:{mode,year,until}}} label="Drucken"/>}
-          <button className="btn outline" onClick={() => show(selected
+          {session.admin && <button className="btn outline" onClick={() => show(selected
             ? <TournamentScoringEditor t={selected}/>
             : <Dialog title="Gesamtwertung"><GlobalScoringForm/></Dialog>)}>
             <SlidersHorizontal size={16}/>{selected ? 'Turnierwertung' : 'Gesamtwertung'}
-          </button>
+          </button>}
         </div>}
       </div>}
       {history ? <EncounterList matches={matches} mode={mode}/> : <>

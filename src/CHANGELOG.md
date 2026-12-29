@@ -2,6 +2,15 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.8.0 · 29.12.2026 · Spielerrechte und Vorlagen
+
+### Rechteverwaltung
+
+- Unter Spieler kann die Turnierleitung Profile suchen, nach Zusatzrechten filtern und Berechtigungen mit fünf Vorlagen oder einzeln vergeben. Die Vorlage Standard entfernt alle Zusatzrechte.
+- Druck und PDF lassen sich für das eigene Zertifikat, alle Zertifikate, Spielergebnisse, Ranglisten und Turnierbögen getrennt freigeben.
+- Wer bei einem Turnier mitspielt, kann dort je nach Freigabe fremde Spiele live zählen und Ergebnisse eintragen, Spiele einschieben oder Pausen beenden.
+- Zusatzrechte bleiben beim Spielerprofil. Unter Mein Profil siehst du deine Freigaben. Bei gleichzeitig geänderten Rechten schützt eine Warnung vor dem Überschreiben.
+
 ## v1.7.0 · 29.12.2026 · Druckvorschau und PDF
 
 ### Dokumente für die Turnierleitung

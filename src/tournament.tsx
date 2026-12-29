@@ -15,6 +15,7 @@ import { PrintButton } from './PrintButton'
 import { Actions, Confirm, Dialog, Empty, Person, games, kindName, linkTo, prettyDate, replace, useApp } from './ui'
 import { demoId } from './seed'
 import { canInsertGame, displayName, isOpen } from './policy'
+import { canAssist } from './permissions'
 import { TournamentScoringEditor } from './Scoring'
 import { TournamentEditor } from './planning'
 import { StatsUnavailable, TournamentDetails, TournamentSummary, useTournamentStats } from './TournamentSummary'
@@ -174,8 +175,10 @@ export function TournamentControls({t,compact=false}:{t:Tournament,compact?:bool
 
 function PlanActions({t}:{t:Tournament}) {
   const {session,busy,show,action,players} = useApp()
-  if (!canInsertGame(t,session)) return null
-  const paused = session.admin ? t.paused ?? [] : []
+  if (t.finished) return null
+  const insert = canInsertGame(t,session)
+  const paused = canAssist(session,t,'resumePlayers') ? t.paused ?? [] : []
+  if (!insert && !paused.length) return null
   const resume = paused.map(id=>{
     const name = displayName(players.get(id)!)
     return <button key={id} className="resume-player" disabled={busy} aria-label={name+' wieder aktivieren'}
@@ -184,9 +187,9 @@ function PlanActions({t}:{t:Tournament}) {
     </button>
   })
   return <div className="plan-actions">
-    <button className="btn primary insert-match" aria-haspopup="dialog" disabled={busy} onClick={()=>show(<ExtraGameDialog t={t}/>)}>
+    {insert && <button className="btn primary insert-match" aria-haspopup="dialog" disabled={busy} onClick={()=>show(<ExtraGameDialog t={t}/>)}>
       <ListPlus size={20}/>Spiel einschieben
-    </button>
+    </button>}
     {paused.length>2 ? <details className="resume-group">
       <summary>{paused.length} Spieler pausieren</summary>
       <div className="resume-list">{resume}</div>
