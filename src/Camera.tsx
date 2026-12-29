@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, Monitor, Radio, Search, Square, Video, VideoOff } from 'lucide-react'
 import { CameraSound } from './CameraSound'
 import { BrowserMicrophone } from './BrowserMicrophone'
+import { BroadcastVolume } from './BroadcastVolume'
 import { Select, useApp } from './ui'
 import type { Tournament } from './types'
 import './camera.css'
@@ -502,6 +503,8 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
     </div>}
     {phase==='live' && publisher && <BrowserMicrophone key={publisher} url={url} publisher={publisher} onMic={setBrowserMic}/>}
     {serverLive && host.info?.allowed && <ServerMicrophone host={host} audible={!!audio}/>}
+    {admin && ((browserMic && phase==='live' && publisher) || (serverLive && host.info?.allowed && host.info.microphone)) &&
+      <BroadcastVolume key={'gain-'+publisher} url={url} publisher={publisher} visible={visible && active}/>}
     {!t.finished && (local || watching || admin) && <p className="camera-note">{audio || browserMic ? 'Ton verfügbar' : 'Ohne Ton'} · Keine Aufzeichnung</p>}
   </section>
 }

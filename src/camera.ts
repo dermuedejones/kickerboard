@@ -15,7 +15,7 @@ export const localSource: CameraSource = {
   list: listHostCameras, capture: captureHostCamera,
   microphones: listHostMicrophones, record: captureHostMicrophone,
 }
-type Frame = { jpeg?: Buffer, tag?: string, audio?: CameraAudio }
+type Frame = { jpeg?: Buffer, tag?: string, audio?: CameraAudio, gain?: number }
 type BrowserFeed = Frame & {
   kind: 'browser'
   key: string
@@ -89,7 +89,7 @@ export function createCamera(source = localSource) {
         delete feed.microphone
         feed.audioError = reason
       }
-    })
+    }, feed.gain)
     feed.audio = channel
     return channel
   }
@@ -143,7 +143,7 @@ export function createCamera(source = localSource) {
     function json(result: object) {
       res.end(JSON.stringify(result))
     }
-    const route = /^\/api\/camera\/([\w-]{1,100})(\/host|\/audio)?$/.exec(path)
+    const route = /^\/api\/camera\/([\w-]{1,100})(\/host|\/audio|\/gain)?$/.exec(path)
     if (!route) return finish(404, 'Unbekannte Kamera.')
     const id = route[1]
     const tournament = state.tournaments.find(t => t.id === id)
@@ -155,6 +155,22 @@ export function createCamera(source = localSource) {
     if (previous?.kind === 'browser' && previous.expires <= Date.now()) remove(id)
     const feed = feeds.get(id)
     const allowed = session.admin && directLocalRequest(req)
+    if (route[2] === '/gain') {
+      if (!session.admin || (feed?.kind === 'host' && !allowed) ||
+        (feed?.kind === 'browser' && req.headers['x-camera-key'] !== feed.key))
+        return finish(403, 'Nur die sendende Turnierleitung kann die Lautstärke einstellen.')
+      if (!feed?.audio) return finish(409, 'Das Mikrofon ist ausgeschaltet.')
+      if (req.method === 'GET') return json(feed.audio.controls())
+      if (req.method !== 'POST') return finish(405, 'Methode nicht erlaubt.')
+      // Discard delayed changes when the microphone was stopped or replaced.
+      if (body?.id !== feed.audio.controls().id) return finish(409, 'Die Tonübertragung hat gewechselt.')
+      const gain = body.gain
+      if (typeof gain !== 'number' || !Number.isInteger(gain) || gain < 0 || gain > 400)
+        return finish(400, 'Die Sendelautstärke muss zwischen 0 und 400 % liegen.')
+      feed.gain = gain
+      feed.audio.setGain(gain)
+      return json(feed.audio.controls())
+    }
     if (route[2] === '/audio') {
       const channel = feed?.audio
       if (req.method === 'GET') {

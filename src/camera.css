@@ -101,6 +101,40 @@
 .camera-mic .select {width: min(230px,100%); min-width: 0}
 .camera-mic .mic-label p {font-size: 13px; margin: 3px 0 0}
 .camera-mic .alert {width: 100%; margin: 0}
+.broadcast-volume {
+  margin-top: 12px;
+  padding: 8px 14px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.broadcast-title,.broadcast-level,.broadcast-scale {display:flex;align-items:center;gap:8px}
+.broadcast-title > svg,.broadcast-title output {color:var(--green)}
+.broadcast-title output {margin-left:auto;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.broadcast-title button {width:36px;height:36px;flex:none;margin-right:-6px}
+.broadcast-volume input[type=range] {
+  width:100%;height:34px;padding:0;display:block;margin:0;
+  border:none;box-shadow:none;background:transparent;accent-color:var(--green);cursor:pointer
+}
+.broadcast-scale,.broadcast-level,.broadcast-volume p {font-size:12px;color:var(--muted)}
+.broadcast-scale {position:relative;justify-content:space-between;font-variant-numeric:tabular-nums}
+.broadcast-scale span:nth-child(2) {position:absolute;left:calc(25% + 4px);transform:translateX(-50%)}
+.broadcast-level {margin-top:10px}
+.broadcast-level [role=meter] {flex:1;background:var(--line);border-radius:4px;overflow:hidden}
+.broadcast-level [role=meter] div {height:7px;background:var(--green);border-radius:4px}
+.broadcast-level:has(strong) [role=meter] div {background:#d34439}
+.broadcast-level strong {color:#b83129}
+html[data-theme=dark] .broadcast-level strong {color:#ffac9e}
+.camera-panel .broadcast-volume p {margin-top:5px;font-size:12px}
+@media (prefers-reduced-motion:no-preference) {
+  .broadcast-level [role=meter] div {transition:width .18s ease-out}
+}
+@media (max-width:380px) {
+  .broadcast-volume {padding-inline:10px}
+  .broadcast-title {gap:5px;font-size:13px}
+  .broadcast-title > svg {display:none}
+}
 @media (max-width: 640px) {
   .camera-panel .camera-sources button {font-size: 13px; padding-inline: 5px}
   .camera-controls {gap: 9px}

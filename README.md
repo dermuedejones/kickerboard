@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.1** · [Telegram per QR-Code verbinden](#chats-verbinden) · [Telegram-Bot](#telegram-bot) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.2** · [Sendelautstärke einstellen](#mikrofon-und-live-ton) · [Telegram per QR-Code verbinden](#chats-verbinden) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -609,6 +609,13 @@ Die private Vorschau und jede neue Übertragung starten **ohne Ton**. Informiere
 3. **Browser** · Klicke auf dem sendenden Gerät **Mikrofon einschalten** und erlaube den Mikrofonzugriff. Verwende HTTPS oder `localhost`. Manche Browser zeigen weitere Eingänge erst nach der ersten Freigabe. Schalte dann das Mikrofon aus, wähle den gewünschten Eingang und schalte es wieder ein. Lass den Tab mit dem Turnier geöffnet. Ein rotes Mikrofon am Kamerareiter zeigt auch im Spielplan, dass der Ton läuft.
 4. **Zuhören** · Zuschauer tippen in der Tischkamera auf **Ton einschalten** oder im Dashboard auf das Lautsprechersymbol neben **Live**. Der Schalter für Torjubel und andere Effekte ist davon unabhängig. Am sendenden Server-PC heißt die Taste **Hier mithören**. Verwende dafür Kopfhörer, um Rückkopplungen zu vermeiden.
 5. **Mikrofon ausschalten** beendet die Tonübertragung und lässt das Bild weiterlaufen. **Übertragung beenden** stoppt beides. Wenn du das Mikrofon wieder einschaltest, entscheiden Zuschauer erneut, ob sie zuhören möchten.
+
+**Sendelautstärke einstellen** · Sobald das Mikrofon eingeschaltet ist, erscheint der Regler in der Tischkamera. Bei einer Browser-Kamera regelst du den Ton im sendenden Tab, bei einer Server-Kamera als Turnierleitung über `localhost` am Server-PC. Alle Zuschauer in der Tischkamera und im Dashboard hören die Änderung sofort. Die Lautstärke der Tor- und Jubelgeräusche bleibt unverändert.
+
+- **100 %** entspricht dem Originalpegel. Mit dem Pfeil neben der Prozentangabe kehrst du jederzeit zu diesem Wert zurück. Für leise Mikrofone kannst du die Verstärkung bis **400 %** erhöhen. Beginne mit 150 % und beobachte den Pegel, während jemand am Tisch spricht.
+- Kickerboard begrenzt laute Spitzen bei der Verstärkung. Siehst du häufig **Spitzen begrenzt**, ziehe den Regler etwas zurück. Bei starkem Rauschen hilft es, das Mikrofon näher an den Tisch zu stellen.
+- **0 %** sendet Stille. Das Mikrofon bleibt dabei aktiv. Um die Aufnahme am Gerät zu beenden, wähle **Mikrofon ausschalten**.
+- Der Wert bleibt während der laufenden Kameraübertragung erhalten, auch bei einer Mikrofonpause. Beim nächsten Start einer Kameraübertragung gilt wieder 100 %.
 
 Wenn das Mikrofon fehlt, prüfe die Mikrofonfreigabe in den Systemeinstellungen für den Browser bzw. FFmpeg. Unter Windows muss auch der Zugriff für Desktop-Apps erlaubt sein. Bei gesperrtem Mikrofon bleibt das Livebild verfügbar.
 

@@ -704,7 +704,7 @@ export function createServer({
       const testPush = pathname === '/api/push/test'
       const notifications = testPush || pathname === '/api/push'
       if (testPush && request.method !== 'POST') throw new RequestError(405,'Methode nicht erlaubt.')
-      const cameraAction = cam && pathname.endsWith('/host') && request.method === 'POST'
+      const cameraAction = cam && (pathname.endsWith('/host') || pathname.endsWith('/gain')) && request.method === 'POST'
       const noBody = (album || notifications) && request.method === 'DELETE'
       // A replacement may include both the original and new 250,000-character photo.
       const limit = stateRoute ? 32*1024*1024 : brandRoute ? 2200000 : album ? 1510000

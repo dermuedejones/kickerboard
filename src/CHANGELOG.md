@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.2 · 29.12.2026 · Sendelautstärke der Tischkamera
+
+### Liveübertragung
+
+- Die sendende Turnierleitung kann das Mikrofon im Browser und am Server-PC während der Übertragung von 0 bis 400 % regeln. Die Änderung gilt für alle Zuhörer in der Tischkamera und im Dashboard.
+- Eine Pegelanzeige macht laute Spitzen sichtbar. Kickerboard begrenzt sie beim Verstärken. Ein Klick setzt den Regler auf 100 % zurück.
+- Der Wert bleibt bei einer Mikrofonpause erhalten. Jede neue Kameraübertragung beginnt mit ausgeschaltetem Mikrofon und 100 % Sendelautstärke.
+
 ## v1.9.1 · 29.12.2026 · Telegram per QR-Code verbinden
 
 ### Telegram

@@ -30,7 +30,7 @@ async function setup(t:TestContext) {
   })
   const server=createServer(async (req,res)=>{
     const parts:Buffer[]=[]
-    if(req.url?.endsWith('/host')) for await(const part of req) parts.push(part)
+    if(req.url?.endsWith('/host') || req.url?.endsWith('/gain')) for await(const part of req) parts.push(part)
     await service(req.url!,req,res,state,{admin:req.headers.authorization==='admin'},
       parts.length?JSON.parse(Buffer.concat(parts).toString()):{})
   })
@@ -45,8 +45,111 @@ async function setup(t:TestContext) {
     body:data && new Uint8Array(data),signal:AbortSignal.timeout(6000),
   })
   const command=(action:string,id?:string,headers?:Record<string,string>)=>call('/host','POST','',Buffer.from(JSON.stringify({action,id})),headers)
-  return {state,service,call,command,url,send:(b:Buffer)=>samples(b),fail:()=>disconnect('Mikrofon belegt'),count:()=>count}
+  const setGain=(id:string,gain:unknown,key='',headers?:Record<string,string>)=>
+    call('/gain','POST',key,Buffer.from(JSON.stringify({id,gain})),{'content-type':'application/json',...headers})
+  return {state,service,call,command,setGain,url,send:(b:Buffer)=>samples(b),fail:()=>disconnect('Mikrofon belegt'),count:()=>count}
 }
+
+// 40 ms of signed samples with both polarities, like a server microphone packet.
+function packet(positive:number,negative=-positive) {
+  const b=Buffer.alloc(1280)
+  for(let i=0;i<b.length;i+=4) {
+    b.writeInt16LE(positive,i)
+    b.writeInt16LE(negative,i+2)
+  }
+  return b
+}
+
+test('local broadcast gain applies once for all listeners, limits peaks, and survives a microphone restart only on the same feed',async t=>{
+  const {call,command,setGain,send,count}=await setup(t)
+  const open=async()=>{
+    await command('list')
+    await command('preview','usb')
+    await command('publish')
+    const {devices:[{id}]}=await (await command('microphones')).json()
+    assert.equal((await command('mic-on',id)).status,200)
+    send(packet(1000))
+    return id
+  }
+  assert.equal((await call('/gain')).status,409)
+  const mic=await open()
+  const read=async()=> (await call('/gain')).json()
+  const {id,gain,limited}=await read()
+  assert.ok(id)
+  assert.equal(gain,100)
+  assert.equal(limited,false)
+  const restricted:Record<string,string>[]=[{authorization:'guest'},{'x-forwarded-for':'192.168.1.4'}]
+  for(const headers of restricted) {
+    assert.equal((await call('/gain','GET','',undefined,headers)).status,403)
+    assert.equal((await setGain(id,300,'',headers)).status,403)
+  }
+  for(const value of [-1,401,12.5,'100',null,false,undefined]) {
+    assert.equal((await setGain(id,value)).status,400)
+  }
+  assert.equal((await read()).gain,100)
+
+  const listeners=await Promise.all([call('/audio'),call('/audio')])
+  const quiet=packet(1000)
+  const hot=packet(32767,-32768)
+  send(hot) // The default gain must leave even full-scale samples untouched.
+  assert.equal((await read()).limited,false)
+  assert.equal((await (await setGain(id,400)).json()).gain,400)
+  send(quiet) // Settle the short gain ramp.
+  send(quiet)
+  send(hot)
+  const meter=await read()
+  assert.equal(meter.limited,true)
+  assert.ok(meter.peak>90 && meter.peak<=100)
+  assert.equal(count(),1)
+  await command('mic-off')
+  const received=await Promise.all(listeners.map(async r=>Buffer.from(await r.arrayBuffer())))
+  assert.deepEqual(received[1],received[0])
+  const out=received[0], size=quiet.length
+  assert.equal(out.length,4*size)
+  assert.deepEqual(quiet,packet(1000))
+  assert.deepEqual(hot,packet(32767,-32768))
+  assert.deepEqual(out.subarray(0,size),hot)
+  assert.ok(out.readInt16LE(size+160)>1000 && out.readInt16LE(size+160)<4000)
+  assert.deepEqual(out.subarray(2*size,3*size),packet(4000))
+  assert.ok(out.readInt16LE(3*size)>30000 && out.readInt16LE(3*size+2)<-30000)
+
+  assert.equal((await setGain(id,200)).status,409)
+  await command('mic-on',mic)
+  send(quiet)
+  assert.notEqual((await read()).id,id)
+  assert.equal((await setGain(id,200)).status,409)
+  assert.equal((await read()).gain,400)
+  await command('stop')
+  await open()
+  assert.equal((await read()).gain,100)
+})
+
+test('browser gain requires the publishing admin and video key, attenuates audio and silences immediately',async t=>{
+  const {call,setGain}=await setup(t)
+  const {key}=await (await call('','PUT')).json()
+  await call('','POST',key,jpeg)
+  const {key:audio}=await (await call('/audio','PUT',key)).json()
+  const upload=async()=>assert.equal((await call('/audio','POST',audio,packet(1000))).status,204)
+  await upload()
+  const {id}=await (await call('/gain','GET',key)).json()
+  assert.ok(id && id!==key && id!==audio)
+  for(const invalid of ['',audio,'wrong',id]) {
+    assert.equal((await call('/gain','GET',invalid)).status,403)
+    assert.equal((await setGain(id,40,invalid)).status,403)
+  }
+  const guest={authorization:'guest'}
+  assert.equal((await call('/gain','GET',key,undefined,guest)).status,403)
+  assert.equal((await setGain(id,50,key,guest)).status,403)
+  assert.equal((await setGain(id,50,key)).status,200)
+  await upload()
+  const listener=await call('/audio')
+  await upload()
+  assert.equal((await setGain(id,0,key)).status,200)
+  await upload()
+  assert.equal((await call()).headers.get('x-camera-audio'),listener.headers.get('x-camera-audio'))
+  await call('/audio','DELETE',audio)
+  assert.deepEqual(Buffer.from(await listener.arrayBuffer()),Buffer.concat([packet(500),packet(0)]))
+})
 
 test('server microphone requires published video, local admin and discovered input, closes listeners independently',async t=>{
   const {call,command,url,state,service,count,send,fail}=await setup(t)
