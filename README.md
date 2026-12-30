@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.2** · [Sendelautstärke einstellen](#mikrofon-und-live-ton) · [Telegram per QR-Code verbinden](#chats-verbinden) · [Update-Hinweis](#update-hinweis) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.3** · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [HTTPS mit einem Gerätenamen](#https-mit-einem-gerätenamen) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -43,6 +43,44 @@ Bei einer systemweiten Node-Installation ab Version 24 kannst du auch auf **Star
 ### macOS und Linux
 
 Öffne ein Terminal im entpackten Kickerboard-Ordner und prüfe mit `node --version`, ob Node.js ab Version 24 aktiv ist. Starte die App mit `sh Start.sh` oder direkt mit `node server.ts`.
+
+### Raspberry Pi und Debian
+
+Auf Raspberry Pi OS oder Debian mit systemd kann Kickerboard beim Hochfahren starten und nach einem Absturz neu starten. Verwende möglichst ein 64-Bit-System. Entpacke die ZIP als normaler Benutzer. Nutze das Konto, dem der Kickerboard-Ordner gehört und das darin schreiben darf. Aktiviere Node.js ab Version 24, bei Bedarf mit `fnm install 24` und `fnm use 24`. Beende einen bereits von Hand gestarteten Server mit **Strg+C**.
+
+Im entpackten Ordner zeigt `--dry-run` zunächst die geplante Konfiguration. Der nächste Aufruf installiert und startet `kickerboard.service`. Das Skript ruft für die Systemänderungen selbst `sudo` auf.
+
+```bash
+cd ~/Kickerboard
+node --version
+bash scripts/install-systemd.sh --dry-run
+bash scripts/install-systemd.sh
+systemctl status kickerboard.service --no-pager
+bash scripts/install-systemd.sh --admin-url
+```
+
+**Bei einer älteren Grundinstallation** bleiben neue Skripte nach einem In-App-Update im Versionsordner. Fehlt das Skript neben deinen bisherigen Startdateien, lade es im bisherigen Kickerboard-Ordner einzeln herunter und prüfe es vor dem Ausführen. Benutze dann bei allen Befehlen `install-systemd.sh` anstelle von `scripts/install-systemd.sh`.
+
+```bash
+curl -fL https://raw.githubusercontent.com/dermuedejones/kickerboard/v1.9.3/scripts/install-systemd.sh -o install-systemd.sh
+less install-systemd.sh
+bash install-systemd.sh
+bash install-systemd.sh --admin-url
+```
+
+**Admin-Zugang.** Nur `--admin-url` zeigt den geheimen Link im privaten Terminal. Der Dienst verwirft die normale Startausgabe, damit der Link nicht ins Systemprotokoll gelangt. Auf einem Pi ohne Bildschirm kannst du am PC mit `ssh -L 3000:127.0.0.1:3000 benutzer@kickertisch` eine Verbindung zum Pi öffnen. Ersetze Benutzer, Rechnername und gegebenenfalls den Port. Lass die Sitzung offen und öffne den ausgegebenen `localhost`-Link am PC. Bei einem eigenen Zertifikat verwendet der Link dessen DNS-Namen.
+
+**Betrieb.** Der Dienst arbeitet unter deinem Benutzerkonto mit dem ursprünglichen Startprogramm. In-App-Updates, Backups, `data/`, `.kickerboard/` und `.env` bleiben am selben Platz. Trage dauerhafte Einstellungen wie `PORT`, `HTTPS_HOST` und `BOT_KEY` in die vorhandene `.env` neben `server.ts` ein. Starte nach Änderungen den Dienst neu. Für FFmpeg benötigt das Dienstkonto auch Zugriff auf die jeweiligen Kamera- und Audiogeräte.
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Neustart | `sudo systemctl restart kickerboard.service` |
+| Bis zum nächsten Start anhalten | `sudo systemctl stop kickerboard.service` |
+| Wieder starten | `sudo systemctl start kickerboard.service` |
+| Letzte Fehlermeldungen | `sudo journalctl -u kickerboard.service -n 50 --no-pager` |
+| Dienst und Autostart entfernen, alle App-Daten behalten | `bash scripts/install-systemd.sh --uninstall` |
+
+Der Installer speichert den absoluten Node-Pfad, damit der Start ohne Anmeldung und ohne fnm-Shell funktioniert. Führe ihn nach einem Wechsel des Node-Pfads oder nach einem Umzug der App erneut aus. Mit `--dir "$HOME/Kickerboard"` und `--node "$(command -v node)"` kannst du beide Pfade vorgeben. Wenn du das Skript als root aufrufst, gib mit `--user` ein normales Dienstkonto an. Ein fremder Dienst gleichen Namens bleibt geschützt.
 
 ### Erster Start und WLAN
 
@@ -432,17 +470,30 @@ Wenn ein lokaler DNS-Dienst vorhanden ist, kannst du weiterhin einen Namen wie `
 
 Bei einem Update mit bestehender lokaler CA und bisherigem automatischem FRITZ!Box-Namen bleibt der alte Name im Zertifikat erhalten. Setze ihn ausdrücklich als `HTTPS_HOST`, wenn du ihn weiterhin für neue Links verwenden möchtest.
 
+### HTTPS mit einem Gerätenamen
+
+Die Datei `/etc/hostname` legt den Namen des Pi fest. Bei der Adressvergabe per DHCP kann der Pi diesen Namen an den Router melden. Liefert `nslookup kickertisch` auf einem zweiten Gerät den Router als DNS-Server und die LAN-Adresse des Pi aus `hostname -I` als Antwort, löst der Router den Namen auf. Mit Avahi ist auf Geräten mit mDNS oft auch `kickertisch.local` erreichbar. Der aufgerufene Name muss genau zum Zertifikat passen.
+
+Für den **kurzen Namen** trage `HTTPS_HOST=kickertisch` mit deinem tatsächlichen Gerätenamen in die vorhandene `.env` ein. Lass `HTTPS_CERT` und `HTTPS_KEY` weg. Starte den Dienst mit `sudo systemctl restart kickerboard.service` neu. Vergleiche den Fingerabdruck über `openssl x509 -in data/https/Kickerboard-CA.crt -noout -fingerprint -sha256` und richte auf jedem Gerät das [Vertrauen in die lokale CA](#einmalig-das-lokale-zertifikat-einrichten) ein. Öffne dann `https://kickertisch:3000`. Bei einem Wechsel von HTTP auf HTTPS musst du Push auf dieser Adresse neu aktivieren.
+
 ### Eigene Zertifikate
 
-Für Gäste, die keine lokale CA installieren möchten, eignet sich ein eigener Domainname mit einem öffentlich vertrauenswürdigen Zertifikat. Dieses kannst du mit einer DNS-Prüfung für deine eigene Domain erhalten und den Namen im Heimnetz auf den PC auflösen lassen. Hinterlege dafür den Namen und die Pfade zum Zertifikat mit Zwischenzertifikaten und zum zugehörigen Schlüssel im PEM-Format in der `.env`.
+Mit einem eigenen Zertifikat hinterlegst du in der `.env` den vollständigen Namen und die Pfade zur Zertifikatskette und zum zugehörigen Schlüssel im PEM-Format.
 
 ```dotenv
 HTTPS_HOST=kicker.example.org
-HTTPS_CERT=C:/Kicker-Zertifikate/fullchain.pem
-HTTPS_KEY=C:/Kicker-Zertifikate/privkey.pem
+HTTPS_CERT=/etc/kickerboard/tls/fullchain.pem
+HTTPS_KEY=/etc/kickerboard/tls/privkey.pem
 ```
 
-Eigene Zertifikate erneuerst du selbst. Starte danach den Server neu. Für die Steuerung der direkt angeschlossenen Serverkamera brauchst du lokalen Zugriff über `localhost`. Dafür eignet sich die automatische lokale CA oder ein HTTPS-Reverse-Proxy vor dem lokalen HTTP-Server. Beim Proxy leite den ursprünglichen Host und `X-Forwarded-Proto: https` weiter.
+**Für Gäste ohne Zertifikatsinstallation** eignet sich ein Name unter einer Domain, deren DNS-Einträge du verwalten kannst. Öffentliche Zertifizierungsstellen stellen keine Zertifikate für kurze Gerätenamen oder private LAN-Adressen aus.
+
+1. Reserviere dem Pi eine feste LAN-Adresse. Richte für die gewählte Subdomain im Heimnetz einen DNS-Eintrag auf diese Adresse ein. Teste ihn im WLAN eines Teilnehmers. Falls der Router private Antworten aus dem öffentlichen DNS als Schutz vor DNS-Rebinding sperrt, verwende einen lokalen DNS-Eintrag, etwa mit Pi-hole. Lasse den Schutz eingeschaltet.
+2. Besorge das Zertifikat beispielsweise über [Let's Encrypt mit DNS-01](https://letsencrypt.org/de/docs/challenge-types/#dns-01-challenge). Ein ACME-Client wie Certbot mit passendem DNS-Plugin setzt bei deinem Anbieter vorübergehend einen öffentlichen TXT-Eintrag. Der Webserver braucht dafür keine Portfreigabe. Der Zertifikatsname wird öffentlich protokolliert.
+3. Passe die Beispielpfade an. Unter Windows kannst du etwa `C:/Kicker-Zertifikate/fullchain.pem` und `C:/Kicker-Zertifikate/privkey.pem` verwenden. Der Dienst muss beide PEM-Dateien lesen können. Schütze den privaten Schlüssel vor anderen Nutzern. Automatisiere die Erneuerung mit dem ACME-Client, aktualisiere beide Dateien und starte danach den Dienst mit `sudo systemctl restart kickerboard.service` neu.
+4. Öffne auf den Geräten den vollständigen Namen mit Port, im Beispiel `https://kicker.example.org:3000`. Prüfe, dass keine Warnung erscheint. Erstelle QR-Codes für diese Adresse neu.
+
+Für die Steuerung der direkt angeschlossenen Serverkamera brauchst du lokalen Zugriff über `localhost`. Dafür eignet sich die automatische lokale CA oder ein HTTPS-Reverse-Proxy vor dem lokalen HTTP-Server. Beim Proxy leite den ursprünglichen Host und `X-Forwarded-Proto: https` weiter.
 
 ## Spielaufruf und Push-Nachrichten
 

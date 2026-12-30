@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.3 · 30.12.2026 · Autostart auf Raspberry Pi und Debian
+
+### Installation
+
+- Mit scripts/install-systemd.sh startet Kickerboard beim Hochfahren als systemd-Dienst unter einem normalen Benutzerkonto. Der Dienst verwendet die gewählte Node-Version auch bei einer Installation mit fnm.
+- Der Installer zeigt auf Wunsch zuerst die Konfiguration. Der geheime Admin-Link lässt sich separat im Terminal abrufen. Beim Entfernen des Dienstes bleiben App, Einstellungen, Turnierdaten und Sicherungen erhalten.
+- Die Anleitung erklärt den Betrieb ohne Bildschirm und die Einrichtung von HTTPS mit einem lokalen Gerätenamen oder einem eigenen Zertifikat.
+
 ## v1.9.2 · 29.12.2026 · Sendelautstärke der Tischkamera
 
 ### Liveübertragung
