@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.3** · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [HTTPS mit einem Gerätenamen](#https-mit-einem-gerätenamen) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.4** · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -59,10 +59,18 @@ systemctl status kickerboard.service --no-pager
 bash scripts/install-systemd.sh --admin-url
 ```
 
-**Bei einer älteren Grundinstallation** bleiben neue Skripte nach einem In-App-Update im Versionsordner. Fehlt das Skript neben deinen bisherigen Startdateien, lade es im bisherigen Kickerboard-Ordner einzeln herunter und prüfe es vor dem Ausführen. Benutze dann bei allen Befehlen `install-systemd.sh` anstelle von `scripts/install-systemd.sh`.
+**Nach einem In-App-Update** liegen die neuen Skripte in einem versteckten Versionsordner. Der ursprüngliche Startordner bleibt erhalten. So findest du aus dem Kickerboard-Ordner heraus die aktive Version und prüfst den enthaltenen Installer, auch wenn bereits mehrere Updates vorliegen.
 
 ```bash
-curl -fL https://raw.githubusercontent.com/dermuedejones/kickerboard/v1.9.3/scripts/install-systemd.sh -o install-systemd.sh
+active=$(node -p "require('./.kickerboard/state.json').active")
+ls ".kickerboard/versions/$active/scripts/"
+bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
+```
+
+**Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
+
+```bash
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.4/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
@@ -81,6 +89,29 @@ bash install-systemd.sh --admin-url
 | Dienst und Autostart entfernen, alle App-Daten behalten | `bash scripts/install-systemd.sh --uninstall` |
 
 Der Installer speichert den absoluten Node-Pfad, damit der Start ohne Anmeldung und ohne fnm-Shell funktioniert. Führe ihn nach einem Wechsel des Node-Pfads oder nach einem Umzug der App erneut aus. Mit `--dir "$HOME/Kickerboard"` und `--node "$(command -v node)"` kannst du beide Pfade vorgeben. Wenn du das Skript als root aufrufst, gib mit `--user` ein normales Dienstkonto an. Ein fremder Dienst gleichen Namens bleibt geschützt.
+
+### WLAN-Adresse mit Avahi
+
+Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Netz bekannt. Wenn der Speedport den Gerätenamen des Pi noch zur Ethernet-Adresse auflöst, kannst du für Kickerboard eine zweite Adresse einrichten. Standardmäßig verweist `kickerboard.local` auf die aktuelle IPv4-Adresse von `wlan0`. Der bisherige Gerätename, der Router, die WLAN-Verbindung und die `.env` bleiben unverändert.
+
+1. Verbinde den Pi mit dem WLAN. Prüfe mit `ip -br -4 addr`, wie der WLAN-Adapter heißt. Für einen Adapter wie `wlan1` ergänze bei Vorschau und Installation `--interface wlan1`. Mit `--name tisch-2` wählst du stattdessen den Namen `tisch-2.local`. Verwende pro Pi einen eigenen Namen.
+2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
+
+```bash
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.4/setup-avahi.sh
+less setup-avahi.sh
+bash setup-avahi.sh --dry-run
+bash setup-avahi.sh
+bash setup-avahi.sh --status
+```
+
+3. Öffne auf einem zweiten Gerät im gleichen WLAN bei Standardkonfiguration **http://kickerboard.local:3000**. Bei aktiviertem HTTPS passe zuerst den Namen wie unten beschrieben an. Auf Linux kannst du mit `avahi-resolve -4 -n kickerboard.local` testen. Ein normales `nslookup` fragt meist nur den DNS-Server ab und kann trotz funktionierendem mDNS scheitern.
+
+Der separate Dienst `kickerboard-mdns.service` startet beim Hochfahren. Er prüft die Adresse regelmäßig, zieht den Eintrag bei Verbindungsverlust zurück und übernimmt bei erneuter Verbindung die neue Adresse. Er wechselt dabei nicht auf Ethernet. Die gewählte Netzwerkkarte bestimmt die IP-Adresse für den Namen. Avahi kann ihn auf allen für Avahi freigegebenen Schnittstellen bekannt machen. Die Auswahl beschränkt den Serverzugriff nicht. Gastnetze mit Client-Isolation, gesperrtes Multicast und Geräte ohne mDNS-Unterstützung können die Verbindung verhindern.
+
+**HTTPS und QR-Codes.** Für das eingebaute lokale HTTPS setze `HTTPS_HOST=kickerboard.local` in der bestehenden `.env` neben `server.ts`. Lass `HTTPS_KEY` und `HTTPS_CERT` weg. Starte Kickerboard mit `sudo systemctl restart kickerboard.service` oder von Hand neu. Richte auf jedem Gerät das [Vertrauen in die lokale CA](#einmalig-das-lokale-zertifikat-einrichten) ein und öffne **https://kickerboard.local:3000**. Erstelle QR-Codes für diese Adresse neu und aktiviere Push bei Bedarf erneut. Öffentliche Zertifikate gibt es nur für geeignete [öffentliche Namen](#eigene-zertifikate).
+
+**Wartung.** Bei einem Namenskonflikt prüfe zuerst frühere Einträge in `/etc/avahi/hosts` oder verwende einen freien Namen. Eine erneute Installation mit anderen Optionen aktualisiert den Dienst. Details liefert `sudo journalctl -u kickerboard-mdns.service -n 30 --no-pager`. Mit `bash setup-avahi.sh --uninstall` entfernst du den Zusatzdienst und seinen Helfer. Kickerboard, Avahi und die Daten bleiben erhalten. Passe eine manuell geänderte `HTTPS_HOST`-Einstellung anschließend wieder an.
 
 ### Erster Start und WLAN
 

@@ -50,6 +50,8 @@ jobs:
             test/permissionViews.mjs test/permissionPrint.mjs test/host.mjs test/cameraAudio.mjs
       - name: Create and verify the standalone package
         run: |
+          bash -n scripts/install-systemd.sh
+          bash -n scripts/setup-avahi.sh
           node scripts/package.mjs
           node scripts/check-package.mjs
           node scripts/check-install.mjs
@@ -60,6 +62,8 @@ jobs:
           path: |
             Kickerboard.zip
             Kickerboard.zip.sha256
+            scripts/install-systemd.sh
+            scripts/setup-avahi.sh
             LICENSE
           if-no-files-found: error
           retention-days: 7
@@ -97,8 +101,8 @@ jobs:
             echo "::error::The tag already exists. Run this workflow on the matching tag."
             exit 1
           fi
-          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE \
+          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE scripts/install-systemd.sh scripts/setup-avahi.sh \
             --target "$GITHUB_SHA" --title "Kickerboard $TAG" \
-            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. [Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
+            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. Für [Raspberry Pi und Debian](https://github.com/$GH_REPO/blob/$TAG/README.md#raspberry-pi-und-debian) gibt es **install-systemd.sh** und **setup-avahi.sh** auch einzeln. [Update-Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
             --generate-notes
           echo "[Kickerboard $TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

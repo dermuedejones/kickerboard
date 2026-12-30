@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.4 · 30.12.2026 · Eigener WLAN-Name mit Avahi
+
+### Raspberry Pi und Debian
+
+- Mit scripts/setup-avahi.sh erhält Kickerboard einen eigenen Namen wie kickerboard.local im Heimnetz. Der bestehende Gerätename bleibt erhalten. Der Zusatzdienst folgt der IPv4-Adresse des ausgewählten Netzwerkadapters auch nach einem Wechsel der WLAN-Adresse.
+- Das Skript bietet eine Vorschau, eine Prüfung der Namensauflösung und eine Deinstallation. Die Anleitung erklärt die Verwendung mit HTTPS und QR-Codes.
+- Beide Linux-Skripte gibt es auch einzeln auf der GitHub-Seite der Version. Die Anleitung zeigt, wo sie nach einem In-App-Update liegen.
+
 ## v1.9.3 · 30.12.2026 · Autostart auf Raspberry Pi und Debian
 
 ### Installation
