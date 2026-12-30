@@ -825,7 +825,9 @@ export function createServer({
       }
       if (read && pathname === '/api/network') {
         if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
-        return response.end(JSON.stringify(networkInfo().sharing))
+        const info = networkInfo()
+        const adminQr = !session.playerId && request.headers['x-kickerboard-admin-qr'] === '1'
+        return response.end(JSON.stringify(adminQr ? info.adminSharing : info.sharing))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {

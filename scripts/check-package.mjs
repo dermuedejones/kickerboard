@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const root = resolve(import.meta.dirname, '..')
@@ -29,8 +29,27 @@ try {
   for (const file of ['Start.cmd','Start.ps1','Start.sh','dist/index.html','dist/mark.svg','README.md','server.ts']) {
     assert.ok(statSync(join(dir,file)).size > 0, 'Missing or empty file: '+file)
   }
-  for (const file of ['package.json','LICENSE','src/CHANGELOG.md','scripts/install-systemd.sh','scripts/setup-avahi.sh','scripts/kickerboard.mjs','public/THIRD_PARTY_LICENSES.txt']) {
-    assert.deepEqual(readFileSync(join(dir,file)), readFileSync(join(root,file)))
+  for (const file of ['package.json','LICENSE','src/CHANGELOG.md','scripts/install-systemd.sh','scripts/setup-avahi.sh','scripts/init-kb.sh','scripts/kickerboard.mjs','scripts/kb-remote.mjs','public/THIRD_PARTY_LICENSES.txt']) {
+    const expected = readFileSync(join(root,file))
+    assert.deepEqual(readFileSync(join(dir,file)), expected)
+    assert.deepEqual(readFileSync(join(second,file)), expected)
+  }
+  const remoteHelp = execFileSync(process.execPath,[join(second,'scripts/kb-remote.mjs'),'--help'],{encoding:'utf8'})
+  assert.match(remoteHelp,/kb-remote.mjs setup/)
+  if (process.platform === 'linux' && process.getuid() !== 0 && process.geteuid() !== 0) {
+    // Keep the installed shortcut and shell configuration isolated from the real login.
+    const home = mkdtempSync(join(temp,'test home-'))
+    const bin = join(home,'.local','bin')
+    const env = { HOME:home, TMPDIR:home, PATH:[home,bin,dirname(process.execPath),'/usr/bin','/bin'].join(':') }
+    const options = { cwd:home, env, encoding:'utf8', timeout:15_000 }
+    writeFileSync(join(home,'sudo'), '#!/bin/sh\ntouch "$HOME/unexpected-sudo"\nexit 1\n', {mode:0o700})
+    writeFileSync(join(home,'.bashrc'), '# keep this file\n')
+    execFileSync('bash', [join(dir,'scripts/init-kb.sh'),'--install','--dir',dir], options)
+    const help = execFileSync(join(bin,'kb'), ['--help'], options)
+    assert.match(help, /\bstatus\b/)
+    assert.match(help, /\badmin-url\b/)
+    assert.equal(readFileSync(join(home,'.bashrc'),'utf8'), '# keep this file\n')
+    assert.deepEqual(readdirSync(home).sort(), ['.bashrc','.local','sudo'])
   }
   const {createServer} = await import(pathToFileURL(join(dir,'server.ts')).href)
   const server = createServer({database:':memory:', root:join(dir,'dist'), demo:false})

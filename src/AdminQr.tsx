@@ -1,23 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, QrCode, ShieldAlert } from 'lucide-react'
-import { AddressPicker, shareAddresses } from './AccessUrl'
+import { useEffect, useState } from 'react'
+import { Ban, ChevronRight, QrCode, ShieldAlert } from 'lucide-react'
+import { shareAdminAddresses } from './AccessUrl'
 import { LoginCard } from './LoginCard'
-import { Dialog, useApp } from './ui'
+import { Dialog, Select, useApp } from './ui'
 
-// Only a tab that just logged in with the startup URL can reuse its fragment.
-// Never put it in session data, browser storage or a QR service URL.
-let recentKey = ''
-let timer:number | undefined
-export function forgetAdminKey() {
-  recentKey = ''
-  window.clearTimeout(timer)
-  window.removeEventListener('pagehide', forgetAdminKey)
+type OwnerCode = { id:string, token:string, fromQr:boolean }
+
+async function request<T>(action:string, body:object, signal?:AbortSignal):Promise<T> {
+  const timeout = AbortSignal.timeout(10000)
+  const response = await fetch('/api/auth/'+action,{
+    method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body), signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.error || 'Der QR-Code ist nicht verfügbar.')
+  return data
 }
-export function rememberAdminLogin(key:string) {
-  forgetAdminKey()
-  recentKey = key
-  timer = window.setTimeout(forgetAdminKey, 5 * 60_000)
-  window.addEventListener('pagehide', forgetAdminKey)
+
+function message(error:unknown) {
+  return error instanceof Error && !(error instanceof TypeError || error instanceof DOMException)
+    ? error.message : 'Bitte prüfe die Verbindung zum Server.'
 }
 
 export function AdminQrButton() {
@@ -31,17 +33,18 @@ export function AdminQrButton() {
 
 function AdminQr() {
   const {session,close} = useApp()
+  const owner = session.admin && !session.playerId
   const [addresses,setAddresses] = useState<string[]>([])
   const [origin,setOrigin] = useState('')
-  const [key,setKey] = useState('')
-  const field = useRef<HTMLInputElement>(null)
-  const [paste,setPaste] = useState(!recentKey)
+  const [code,setCode] = useState<OwnerCode>()
   const [error,setError] = useState('')
-  const [busy,setBusy] = useState(false)
-  const owner = session.admin && !session.playerId
+  const [attempt,setAttempt] = useState(0)
+  const [confirming,setConfirming] = useState(false)
+  const [revoking,setRevoking] = useState(false)
+  const [revoked,setRevoked] = useState(false)
 
   useEffect(()=>{
-    // Hide an unattended code. This does not revoke a saved copy.
+    // Hide an unattended code without revoking saved copies.
     const hide = () => { if (document.hidden) close() }
     document.addEventListener('visibilitychange',hide)
     const timeout = window.setTimeout(close, 5 * 60_000)
@@ -51,77 +54,117 @@ function AdminQr() {
     }
   },[])
 
-  async function reveal() {
-    if (!owner || busy) return
+  useEffect(()=>{
+    if (!owner) return
+    const controller = new AbortController()
+    const {signal} = controller
+    async function load() {
+      setError('')
+      setRevoked(false)
+      setConfirming(false)
+      try {
+        const current = await request<OwnerCode>('owner-qr',{},signal)
+        if (signal.aborted) return
+        setCode(current)
+        // Keep revocation available even if no network address can be shared.
+        const choices = await shareAdminAddresses()
+        if (signal.aborted) return
+        setAddresses(choices)
+        setOrigin(choices[0])
+      } catch (e) {
+        if (!signal.aborted) setError(message(e))
+      }
+    }
+    void load()
+    return () => controller.abort()
+  },[owner,attempt])
+
+  function clearCode() {
+    setCode(undefined)
+    setOrigin('')
+    setAddresses([])
     setError('')
-    const input = field.current
-    let value = recentKey
-    if (input) {
-      // Only accept the startup URL. Never follow or encode a pasted origin.
-      const url = URL.canParse(input.value.trim()) ? new URL(input.value.trim()) : null
-      const match = url && /^#admin\/([a-zA-Z0-9_-]{32,100})$/.exec(url.hash)
-      if (!url || !match || !['http:','https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search) {
-        setError('Füge den vollständigen geheimen Admin-Link aus dem Startfenster ein.')
-        return
-      }
-      if (url.origin !== location.origin && !['localhost','127.0.0.1','[::1]'].includes(url.hostname)) {
-        setError('Verwende den Admin-Link dieses Servers aus dem Startfenster.')
-        return
-      }
-      value = match[1]
+    setConfirming(false)
+    setRevoked(true)
+  }
+
+  // A different admin device can revoke this code while it is on screen.
+  // Read only its status here, so polling never issues a replacement.
+  useEffect(()=>{
+    if (!code || !owner || revoking) return
+    const controller = new AbortController()
+    const {signal} = controller
+    let timer:number
+    async function check() {
+      try {
+        const state = await request<{id:string|null}>('owner-qr',{statusOnly:true},signal)
+        if (signal.aborted) return
+        if (state.id !== code?.id) return clearCode()
+      } catch { /* The regular session check handles logout and loss of connectivity. */ }
+      if (!signal.aborted) timer = window.setTimeout(check,5000)
     }
-    if (!value) {
-      setPaste(true)
-      return
-    }
-    setBusy(true)
+    timer = window.setTimeout(check,5000)
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  },[code,owner,revoking])
+
+  async function revoke() {
+    if (!code || revoking) return
+    setRevoking(true)
+    setError('')
     try {
-      const networks = await shareAddresses()
-      if (['localhost','127.0.0.1','[::1]'].includes(new URL(networks[0]).hostname)) {
-        throw new Error('Keine Netzwerkadresse gefunden. Verbinde den Server mit dem WLAN oder LAN.')
-      }
-      if (input) {
-        const response = await fetch('/api/auth/admin',{
-          method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(10000),
-          body:JSON.stringify({key:value,verifyOnly:true})
-        })
-        if (!response.ok) throw new Error((await response.json()).error)
-        input.value = ''
-      }
-      forgetAdminKey()
-      setAddresses(networks)
-      setOrigin(networks[0])
-      setKey(value)
-    } catch (e) {
-      setError(e instanceof Error && !(e instanceof TypeError || e instanceof DOMException)
-        ? e.message : 'Bitte prüfe die Verbindung und versuche es erneut.')
-    } finally {setBusy(false)}
+      await request('revoke-owner-qr',{id:code.id})
+      if (code.fromQr) close()
+      else clearCode()
+    } catch (e) { setError(message(e)) }
+    finally { setRevoking(false) }
   }
 
   if (!owner) return null
   return <Dialog title="Admin-QR-Code">
     <div className="admin-qr">
-      <div className="admin-qr-warning">
-        <ShieldAlert size={20}/>
-        <div><strong>Geheimer Zugang zur Hauptleitung</strong>
-          <p>Wer diesen Code scannt, erhält vollen Admin-Zugriff. Er bleibt gültig, bis du den Admin-Schlüssel wechselst.</p>
-        </div>
-      </div>
-      {key ? <>
-        <AddressPicker addresses={addresses} origin={origin} onChange={setOrigin} title="Admin-QR-Code"/>
-        {addresses.length === 1 && <p className="hint small">Server im Netzwerk <strong>{origin}</strong></p>}
-        <LoginCard key={origin} kind="owner" url={origin+'/#admin/'+key} name="Admin" expiresAt={null}/>
-        <p className="hint small">Nur für deine eigenen Geräte. Bewahre die PNG-Datei wie ein Passwort auf.</p>
-      </> : <>
-        <p className="hint">Scanne den Code mit deinem zweiten Gerät im selben Netzwerk. Für Mitspieler erstellst du einen persönlichen Admin-Link im Spielerprofil.</p>
-        {paste && <label className="field">Geheimer Admin-Link
-          <input ref={field} type="password" autoComplete="off" spellCheck={false} placeholder="Link aus dem Startfenster einfügen"/>
-        </label>}
-        {error && <p className="alert" role="alert">{error}</p>}
-        <button type="button" className="btn primary" disabled={busy} onClick={reveal}>
-          <QrCode size={18}/>{busy ? 'Wird vorbereitet …' : 'QR-Code anzeigen'}
+      {revoked ? <>
+        <p role="status">Dieser QR-Code wurde widerrufen. Gespeicherte Kopien sind ungültig.</p>
+        <button type="button" className="btn primary" onClick={()=>setAttempt(n=>n+1)}>
+          <QrCode size={18}/>Neuen QR-Code erstellen
         </button>
+      </> : confirming && code ? <>
+        <div className="admin-qr-warning">
+          <ShieldAlert size={20}/>
+          <div><strong>QR-Code für alle Adressen widerrufen?</strong>
+            <p>Alle Kopien dieses Codes werden ungültig. Geräte, die sich damit angemeldet haben, werden abgemeldet.</p>
+            {code.fromQr && <p><strong>Auch dieses Gerät wird abgemeldet.</strong> Halte den ursprünglichen Admin-Link bereit.</p>}
+          </div>
+        </div>
+        <p className="hint small">Der ursprüngliche Admin-Link und ältere QR-Codes mit diesem Link bleiben gültig. Auf dem Server zeigt <code>kb admin-url</code> den Link an.</p>
+        <div className="actions">
+          <button type="button" className="btn quiet" disabled={revoking} onClick={()=>{
+            setConfirming(false)
+            setError('')
+            if (!origin) setAttempt(n=>n+1)
+          }}>Abbrechen</button>
+          <button type="button" className="btn danger" disabled={revoking} onClick={revoke}>Jetzt widerrufen</button>
+        </div>
+      </> : <>
+        <div className="admin-qr-warning">
+          <ShieldAlert size={20}/>
+          <div><strong>Vollzugriff auf die Hauptleitung</strong>
+            <p>Nur für deine eigenen Geräte. Der Code bleibt bis zum Widerruf gültig.</p>
+          </div>
+        </div>
+        {code && origin ? <>
+          <label className="field">Adresse für diesen QR-Code
+            <Select value={origin} onChange={setOrigin} label="Netzwerkadresse für Admin-QR-Code">
+              {addresses.map(address=><option key={address} value={address}>{address}</option>)}
+            </Select>
+          </label>
+          <LoginCard key={code.id+origin} kind="owner" url={origin+'/#adminqr/'+code.token} name="Admin" expiresAt={null}/>
+        </> : !error && <p className="hint" role="status">QR-Code wird vorbereitet …</p>}
+        {code && <button type="button" className="btn outline" onClick={()=>{setError('');setConfirming(true)}}>
+          <Ban size={17}/>QR-Code widerrufen
+        </button>}
       </>}
+      {error && <p className="alert" role="alert">{error}</p>}
+      {error && !confirming && <button type="button" className="btn outline" onClick={()=>setAttempt(n=>n+1)}>Erneut versuchen</button>}
     </div>
   </Dialog>
 }

@@ -9,7 +9,8 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { checkServerIdentity } from 'node:tls'
 import { parseArgs, parseEnv } from 'node:util'
 
-const usage = `node kickerboard.mjs [command] [--dir PATH] [--port N]
+const usage = `kb [command] [--port N]
+node kickerboard.mjs [command] [--dir PATH] [--port N]
   status                Web server, database, systemd and mDNS services
   health [--json]       Test the local server and SQLite, exit 1 if unavailable
   urls                  Public addresses, preferred one first

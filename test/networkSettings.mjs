@@ -17,10 +17,11 @@ test('Owner can save a hostname, share it by admin QR and restore automatic addr
   await once(server,'listening')
   t.after(()=>server.close())
 
-  // Reach an ephemeral loopback port through an ordinary port-80 hostname.
+  // Reach the same ephemeral loopback port through both port-80 hostnames.
+  const loopback = '127.0.0.1:'+server.address().port
   const browser = await chromium.launch({
     executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
-    args:['--no-proxy-server','--host-resolver-rules=MAP table.test 127.0.0.1:'+server.address().port+', MAP * ~NOTFOUND'],
+    args:['--no-proxy-server',`--host-resolver-rules=MAP table.test ${loopback}, MAP kickerboard.local ${loopback}, MAP * ~NOTFOUND`],
   })
   t.after(()=>browser.close())
   const reader = await createQrReader(browser)
@@ -43,10 +44,27 @@ test('Owner can save a hostname, share it by admin QR and restore automatic addr
   await page.getByText('Hauptadresse gespeichert').waitFor()
   await tap('Einstellungen')
   await tap('Admin-QR-Code')
-  await tap('QR-Code anzeigen')
   await page.locator('img.login-qr').waitFor()
   const decoded = await scanDownload(page,reader)
-  assert.ok(decoded === 'http://kickerboard.local/#admin/'+adminKey, 'The QR must match the preview and startup credentials')
+  const shared = new URL(decoded)
+  assert.equal(shared.origin,'http://kickerboard.local')
+  assert.ok(shared.hash.startsWith('#adminqr/') && !shared.hash.includes(adminKey))
+  const picker = page.getByLabel('Netzwerkadresse für Admin-QR-Code')
+  assert.equal(await picker.inputValue(),shared.origin)
+  await picker.selectOption('http://table.test')
+  await page.locator('img.login-qr').waitFor()
+  assert.ok(await scanDownload(page,reader)==='http://table.test/'+shared.hash)
+
+  // On the main address itself, the picker must still offer the other hostname.
+  await page.goto(decoded).catch(()=>assert.fail('QR login on the main hostname failed'))
+  await tap('Einstellungen')
+  await tap('Admin-QR-Code')
+  await page.locator('img.login-qr').waitFor()
+  await picker.waitFor({state:'visible'})
+  assert.equal(await picker.inputValue(),shared.origin)
+  await picker.selectOption('http://table.local')
+  await page.locator('img.login-qr').waitFor()
+  assert.ok(await scanDownload(page,reader)==='http://table.local/'+shared.hash)
 
   await page.reload()
   await open()

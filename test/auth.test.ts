@@ -575,3 +575,72 @@ test('delegated recovery links and approvals cannot transfer a pending admin inv
   visit(admin, 'resolve', { id: visit(admin).session.requests[0].id, approve: true })
   assert.equal(visit(direct, 'redeem-admin', { token: third }).status, 200)
 })
+
+test('only the main admin can manage the reusable owner QR and status never issues a secret', t => {
+  const { db, visit, admin, invite, state } = setup(t)
+  const delegate = visit('', 'bind', { playerId: 'a' }).cookie
+  const player = visit('', 'bind', { playerId: 'b' }).cookie
+  assert.equal(visit(delegate, 'redeem-admin', { token: invite() }).status, 200)
+  const status = { statusOnly: true }
+  assert.deepEqual(visit(admin, 'owner-qr', status).data, { id: null, fromQr: false })
+  const rows = () => db.prepare('SELECT * FROM auth_owner_qr').all()
+  assert.equal(rows().length, 0)
+  const code = visit(admin, 'owner-qr').data
+  assert.ok('id' in code && typeof code.id === 'string' && code.id && code.token)
+  const { id, token } = code
+  assert.deepEqual(code, { id, token, fromQr: false })
+  assert.deepEqual(visit(admin, 'owner-qr', status).data, { id, fromQr: false })
+  for (const cookie of ['', player, delegate]) {
+    assert.equal(visit(cookie, 'owner-qr').status, 403)
+    assert.equal(visit(cookie, 'owner-qr', status).status, 403)
+    assert.equal(visit(cookie, 'revoke-owner-qr', { id }).status, 403)
+  }
+  assert.equal(visit('', 'admin', { key: token }).status, 403)
+  assert.equal(visit('', 'redeem-owner-qr', { token: key }).status, 410)
+  assert.equal(visit(player, 'redeem-owner-qr', { token }).status, 409)
+  assert.equal(visit(player, 'redeem-owner-qr', { token, confirmSwitch: 'true' }).status, 409)
+  assert.equal(visit(player).session.playerId, 'b')
+  const scan = visit(player, 'redeem-owner-qr', { token, confirmSwitch: true })
+  assert.equal(scan.status, 200)
+  assert.deepEqual(visit(player).session, guest)
+  assert.equal(visit(scan.cookie).session.admin, true)
+  assert.equal(visit(scan.cookie).session.playerId, null)
+  assert.deepEqual(visit(scan.cookie, 'owner-qr', status).data, { id, fromQr: true })
+  assert.equal(rows().length, 1)
+  const sessions = ['', admin, delegate, scan.cookie].map(cookie => visit(cookie).session)
+  const stored = JSON.stringify([state, sessions, rows(), scan.data])
+  assert.ok(!stored.includes(token) && !stored.includes(key))
+})
+
+test('owner QR survives restart and rescans, revocation signs out only QR logins and key changes invalidate links', t => {
+  const { db, visit, admin } = setup(t)
+  const code = visit(admin, 'owner-qr').data
+  assert.ok('id' in code && code.id && code.token)
+  const { id, token } = code
+  const first = visit('', 'redeem-owner-qr', { token })
+  assert.equal(first.status, 200)
+  assert.equal(visit(admin, 'redeem-owner-qr', { token }).cookie, admin)
+  const restarted = createAuth(db, key)
+  assert.deepEqual(visit(admin, 'owner-qr', {}, restarted).data, code)
+  assert.deepEqual(visit(first.cookie, 'owner-qr', {}, restarted).data, { ...code, fromQr: true })
+  const second = visit('', 'redeem-owner-qr', { token }, restarted)
+  assert.equal(second.status, 200)
+  const rescan = visit(second.cookie, 'redeem-owner-qr', { token }, restarted)
+  assert.equal(rescan.status, 200)
+  assert.equal(visit(rescan.cookie).session.admin, true)
+  assert.equal(visit(first.cookie, 'revoke-owner-qr', { id }).status, 200)
+  for (const cookie of [first.cookie, second.cookie, rescan.cookie]) assert.deepEqual(visit(cookie).session, guest)
+  assert.equal(visit('', 'redeem-owner-qr', { token }).status, 410)
+  assert.equal(visit(admin).session.admin, true)
+  assert.deepEqual(visit(admin, 'owner-qr', { statusOnly: true }).data, { id: null, fromQr: false })
+  assert.equal(visit('', 'admin', { key }).status, 200)
+  const next = visit(admin, 'owner-qr').data.token
+  assert.ok(next && next !== token)
+  assert.equal(visit(admin, 'revoke-owner-qr', { id }).status, 409)
+  const login = visit('', 'redeem-owner-qr', { token: next })
+  assert.equal(login.status, 200)
+  const changed = createAuth(db, 'changed-key')
+  assert.deepEqual(visit(login.cookie, '', {}, changed).session, guest)
+  assert.equal(visit('', 'redeem-owner-qr', { token: next }, changed).status, 410)
+  assert.equal(visit('', 'admin', { key: 'changed-key' }, changed).status, 200)
+})

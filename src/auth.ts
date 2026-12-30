@@ -14,6 +14,7 @@ const digest = (value: string) => createHash('sha256').update(value).digest()
 const routes = new Set([
   'admin', 'claim', 'cancel', 'resolve', 'link', 'show-link', 'revoke-link', 'redeem', 'logout',
   'admin-link', 'redeem-admin', 'admin-mode', 'revoke-admin', 'permissions',
+  'owner-qr', 'redeem-owner-qr', 'revoke-owner-qr',
 ])
 
 type Role = 'admin' | 'player' | 'pending' | 'approved'
@@ -45,6 +46,12 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       sid TEXT PRIMARY KEY REFERENCES auth_sessions(sid) ON DELETE CASCADE,
       authority TEXT NOT NULL, enabled INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS auth_owner_qr (
+      slot INTEGER PRIMARY KEY CHECK(slot=1), id TEXT NOT NULL, authority TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS auth_owner_qr_sessions (
+      sid TEXT PRIMARY KEY REFERENCES auth_sessions(sid) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS auth_player_permissions (
       playerId TEXT PRIMARY KEY NOT NULL, permissions TEXT NOT NULL, authority TEXT NOT NULL
     );
@@ -66,6 +73,19 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
   db.prepare('DELETE FROM auth_admin_links WHERE authority <> ?').run(authority)
   db.prepare('DELETE FROM auth_admin_grants WHERE authority <> ?').run(authority)
   db.prepare('DELETE FROM auth_player_permissions WHERE authority <> ?').run(authority)
+  // One reusable owner QR for every advertised address. A separate credential
+  // keeps the permanent server key off the client and makes the QR revocable.
+  const ownerQr = db.prepare('SELECT id FROM auth_owner_qr WHERE slot=1 AND authority=?')
+  const qrSession = db.prepare('SELECT 1 FROM auth_owner_qr_sessions WHERE sid=?')
+  function ownerQrToken(id:string) {
+    return createHmac('sha256',key).update('kickerboard:owner-qr:'+id).digest('base64url')
+  }
+  function clearOwnerQr() {
+    db.exec(`DELETE FROM auth_sessions WHERE sid IN (SELECT sid FROM auth_owner_qr_sessions);
+      DELETE FROM auth_owner_qr_sessions;
+      DELETE FROM auth_owner_qr;`)
+  }
+  if (db.prepare('SELECT 1 FROM auth_owner_qr WHERE authority <> ?').get(authority)) atomic(clearOwnerQr)
   const issued = new WeakMap<IncomingMessage, string>()
   const failures = new Map<string, { count: number, until: number }>()
   const lookup = db.prepare('SELECT role, playerId FROM auth_sessions WHERE sid = ? AND expires > ?')
@@ -239,7 +259,41 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
     if (['resolve', 'link', 'show-link', 'revoke-link'].includes(action) && !session.admin) {
       return send(403, 'Nur die Turnierleitung kann Zugänge freigeben.')
     }
-    if (action === 'permissions') {
+    if (action === 'owner-qr' || action === 'revoke-owner-qr') {
+      if (!enabled || !session.admin || session.playerId || lookup.get(current(req),now)?.role !== 'admin')
+        return send(403, 'Nur die Hauptleitung darf diesen QR-Code verwalten.')
+      const fromQr = !!qrSession.get(current(req))
+      if (action === 'revoke-owner-qr') {
+        let revoked = false
+        atomic(() => {
+          if (typeof id !== 'string' || ownerQr.get(authority)?.id !== id) return
+          clearOwnerQr()
+          revoked = true
+        })
+        if (!revoked) return send(409, 'Dieser QR-Code ist nicht mehr aktiv.')
+        if (fromQr) setCookie(req,res,'kicker_session','',0)
+        return send()
+      }
+      if (input.statusOnly === true) return send(200,{id:ownerQr.get(authority)?.id ?? null,fromQr})
+      db.prepare('INSERT OR IGNORE INTO auth_owner_qr (slot,id,authority) VALUES (1,?,?)').run(randomUUID(),authority)
+      const qrId = String(ownerQr.get(authority)!.id)
+      return send(200,{id:qrId,token:ownerQrToken(qrId),fromQr})
+    } else if (action === 'redeem-owner-qr') {
+      const qr = ownerQr.get(authority)
+      if (!enabled || !qr || typeof token !== 'string' ||
+          !timingSafeEqual(digest(token),digest(ownerQrToken(String(qr.id))))) {
+        return send(410, 'Der Admin-QR-Code ist ungültig oder wurde widerrufen.')
+      }
+      if (session.playerId && input.confirmSwitch !== true)
+        return send(409, 'Die Hauptleitung ersetzt deinen Spielerzugang in allen Tabs dieses Browsers. Für beides gleichzeitig nutze einen persönlichen Admin-Link oder ein separates Browserprofil.')
+      // Scanning on a device already signed in via the original admin link
+      // must not turn its independent session into a QR-derived session.
+      if (session.admin && !session.playerId) return send()
+      atomic(() => {
+        rotate(req,res,'admin')
+        db.prepare('INSERT INTO auth_owner_qr_sessions (sid) VALUES (?)').run(current(req))
+      })
+    } else if (action === 'permissions') {
       if (!session.admin || playerId === session.playerId) {
         return send(403, 'Nur die Turnierleitung darf die Rechte anderer Spieler ändern.')
       }

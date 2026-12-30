@@ -2,6 +2,20 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.7 · 30.12.2026 · Admin-QR-Code und Fernsteuerung per SSH
+
+### Hauptleitung
+
+- Der Admin-QR-Code erscheint direkt in den Einstellungen ohne erneutes Einfügen des geheimen Links. Die Liste der Netzwerkadressen bleibt auch beim Aufruf über die Hauptadresse sichtbar.
+- Der neue Code lässt sich mehrfach verwenden und separat widerrufen. Der Widerruf sperrt alle Kopien und meldet die über diesen Code angemeldeten Geräte ab. Der ursprüngliche Admin-Link und ältere Ausdrucke mit diesem Link bleiben gültig.
+
+### Raspberry Pi und Debian
+
+- Das neue Menü in kb-remote.mjs steuert Kickerboard vom PC über SSH. Du kannst Status, Adressen und Protokolle abrufen, den Dienst neu starten oder den Kurzbefehl kb auf dem Pi einrichten.
+- Mit scripts/init-kb.sh richtest du den Befehl kb einmalig für dein Benutzerkonto ein. Er funktioniert aus jedem Ordner und folgt beim Aktualisieren der aktiven Version.
+- Der Kurzbefehl behält den vollständigen Pfad zur aktuellen Node-Version auch nach dem Ende der fnm-Sitzung. Vorschau und Deinstallation sind enthalten. Das Skript gibt es auch einzeln auf GitHub.
+- Mit kb admin-url zeigt der Server den ursprünglichen Admin-Link im privaten Terminal an.
+
 ## v1.9.6 · 30.12.2026 · Tischkamera im Heimnetz
 
 ### Raspberry Pi und Server-PC

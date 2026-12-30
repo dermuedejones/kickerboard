@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.6** · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [Kommandozeile](#kommandozeile) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.7** · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -70,7 +70,7 @@ bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
 **Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/install-systemd.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
@@ -116,20 +116,77 @@ Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Im Automati
 
 ### Kommandozeile
 
-Die Datei `scripts/kickerboard.mjs` läuft direkt mit Node.js 24 auf dem Server. Du findest sie auch als [Einzeldownload](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/kickerboard.mjs). Nach einem Update verwende für `scripts` den Versionsordner [aus dem Beispiel oben](#port-80-und-hauptadresse).
+Mit dem Kurzbefehl **kb** erreichst du die Verwaltung in Bash aus jedem Ordner. Das Skript richtet ihn auf dem Raspberry Pi oder unter Debian für dein Benutzerkonto ein. Verwende das normale Konto, dem die Installation gehört, und aktiviere Node.js 24 oder neuer, bei Bedarf mit `fnm use 24`.
 
-| Befehl im Kickerboard-Ordner | Ausgabe |
+**In einer frisch entpackten ZIP** öffnest du den Ordner mit der ursprünglichen `server.ts` und führst die folgenden Befehle aus.
+
+```bash
+cd ~/Kickerboard
+source scripts/init-kb.sh --install
+kb status
+```
+
+**Nach dem In-App-Update auf v1.9.7** findest du das Skript im aktiven Versionsordner. Die Einrichtung ist nur einmal nötig.
+
+```bash
+cd ~/Kickerboard
+active=$(node -p "require('./.kickerboard/state.json').active")
+source ".kickerboard/versions/$active/scripts/init-kb.sh" --install
+kb status
+```
+
+**Für eine vorhandene Installation ab v1.9.5** genügt auch der [Einzeldownload von init-kb.sh](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/init-kb.sh). Lade ihn herunter, prüfe ihn vor der Ausführung und gib den bisherigen Startordner an.
+
+```bash
+source ~/Downloads/init-kb.sh --install --dir "$HOME/Kickerboard"
+```
+
+Das Skript legt `~/.local/bin/kb` an. Es benötigt kein sudo und verändert weder den Dienst noch `.env` oder die Startdateien deiner Shell. Mit `source` ist der Befehl sofort in der aktuellen Bash verfügbar. Bei einer neuen SSH-Anmeldung fügt das Standardprofil von Debian ein vorhandenes `~/.local/bin` zum Suchpfad hinzu. Fehlt der Ordner in deinem Profil, verwende `~/.local/bin/kb` direkt oder ergänze in deiner `~/.bashrc` die Zeile `export PATH="$HOME/.local/bin:$PATH"`. Falls eine frühere temporäre Funktion den Befehl verdeckt, prüfe `type -a kb` und entferne diese Funktion mit `unset -f kb`.
+
+| Befehl | Ausgabe |
 | --- | --- |
-| `node "$scripts/kickerboard.mjs" status` | Serverversion, Laufzeit, SQLite und Adressen. Auf systemd-Systemen zusätzlich Dienststatus und Autostart für Kickerboard, mDNS und Avahi. |
-| `node "$scripts/kickerboard.mjs" urls` | Netzwerkadressen des laufenden Servers, Hauptadresse zuerst |
-| `node "$scripts/kickerboard.mjs" health` | Lokaler Test von Server und Datenbank, bei Ausfall Rückgabewert 1 |
-| `node "$scripts/kickerboard.mjs" health --json` | Derselbe Test für die automatische Überwachung |
-| `node "$scripts/kickerboard.mjs" admin-url` | Geheimer Zugang aus der lokalen Schlüsseldatei, auch bei gestopptem Server |
-| `node "$scripts/kickerboard.mjs" admin-url --network` | Geheimer Zugang mit der ersten Netzwerkadresse des laufenden Servers |
+| `kb --help` | Übersicht aller Befehle |
+| `kb status` | Serverversion, Laufzeit, SQLite und Adressen. Auf systemd-Systemen zusätzlich Dienststatus und Autostart für Kickerboard, mDNS und Avahi. |
+| `kb urls` | Netzwerkadressen des laufenden Servers, Hauptadresse zuerst |
+| `kb health` | Lokaler Test von Server und Datenbank, bei Ausfall Rückgabewert 1 |
+| `kb health --json` | Derselbe Test für die automatische Überwachung |
+| `kb admin-url` | Geheimer Zugang aus der lokalen Schlüsseldatei, auch bei gestopptem Server |
+| `kb admin-url --network` | Geheimer Zugang mit der ersten Netzwerkadresse des laufenden Servers |
+
+Der Kurzbefehl speichert den absoluten Node-Pfad und den ursprünglichen App-Ordner. Auch nach einem Update oder einer Rückkehr zur vorherigen Version verwendet er automatisch die aktive CLI. Wenn du die App verschiebst oder die gewählte Node-Version entfernst, führe die Einrichtung erneut aus. Mit `--node /pfad/zu/node` kannst du die ausführbare Datei auswählen. Mit `bash scripts/init-kb.sh --dry-run` prüfst du die Pfade ohne Installation. Mit `bash scripts/init-kb.sh --uninstall` entfernst du nur den Kurzbefehl. Passe den Skriptpfad bei Bedarf wie oben an.
+
+Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im entpackten Ordner ausführen. Nach einem Update verwende `node ".kickerboard/versions/$active/scripts/kickerboard.mjs" status`. Die [CLI gibt es auch einzeln](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/kickerboard.mjs).
 
 **Geheime Links nur im privaten Terminal anzeigen.** Wer den Link hat, bekommt die Rechte der Hauptleitung. Prüfe vor dem Öffnen die Zieladresse. Teile den Link und Screenshots davon mit niemandem. Die Statusabfrage sendet keinen Schlüssel. Sie prüft über die lokale Schnittstelle, ob die App und ihre Datenbank antworten. Die Erreichbarkeit im WLAN prüfst du separat von einem anderen Gerät.
 
 Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI berücksichtigt einen mit dem Installer gesetzten Port. Bei einem abweichenden Startport kannst du ihn mit `--port 80` ausdrücklich angeben. Verwende für dauerhaftes HTTPS die Einstellungen der `.env`.
+
+### Fernsteuerung per SSH
+
+Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.
+
+Öffne auf dem PC den Ordner mit dem Skript. Ersetze `user` durch dein Konto auf dem Pi. Prüfe bei der ersten Verbindung den SSH-Fingerabdruck.
+
+```sh
+node kb-remote.mjs setup user@kickerboard.local
+node kb-remote.mjs status
+node kb-remote.mjs
+```
+
+Der letzte Aufruf öffnet das Auswahlmenü. Die Einrichtung speichert nur Ziel und Ordner auf diesem PC in `~/.config/kickerboard/remote.json`. Passwörter und Schlüssel verwaltet weiterhin SSH. Wenn die Namensauflösung nicht klappt, geht auch `user@192.168.1.40` mit der tatsächlichen IP oder ein Host-Alias aus der SSH-Konfiguration. Der Standardordner ist `~/Kickerboard` auf dem Pi. Bei einer anderen Installation ergänze beim Einrichten z. B. `--dir /srv/Kickerboard`. Verwende den ursprünglichen Startordner. Die aktive Version wird bei jedem Aufruf ermittelt.
+
+| Direktaufruf auf dem PC | Funktion |
+| --- | --- |
+| `node kb-remote.mjs init` | Richtet ab v1.9.7 den lokalen Befehl `kb` auf dem Pi ein. Die Fernsteuerung funktioniert auch ohne diesen Schritt. |
+| `node kb-remote.mjs status` | Zeigt Dienststatus, Serverversion und Adressen. |
+| `node kb-remote.mjs health --json` | Prüft Server und Datenbank, auch für Skripte. |
+| `node kb-remote.mjs urls` | Zeigt die öffentlichen Netzwerkadressen. |
+| `node kb-remote.mjs admin-url` | Zeigt den **geheimen** ursprünglichen Admin-Link für das Netzwerk. Mit `--local` erhältst du auch bei gestopptem Server einen Link für den Pi selbst. |
+| `node kb-remote.mjs logs` | Zeigt die letzten 80 Journalzeilen, soweit das SSH-Konto sie lesen darf. |
+| `node kb-remote.mjs follow` | Zeigt laufende Meldungen bis Strg+C. |
+| `node kb-remote.mjs restart` | Startet den Dienst neu. Auch `start` und `stop` sind verfügbar. Direkte Befehle werden sofort ausgeführt. |
+
+Für Start, Stopp und Neustart prüft das Skript den Arbeitsordner von `kickerboard.service`. Diese drei Aktionen benötigen sudo-Rechte für den Dienst. Die anderen Befehle laufen als SSH-Benutzer. Die Fernsteuerung nutzt die Node-Version des von Kickerboard eingerichteten Dienstes, alternativ Node aus dem Suchpfad oder die fnm-Standardversion. Für Status und Links reicht Kickerboard ab v1.9.5. Mit `node kb-remote.mjs --help` siehst du alle Optionen.
 
 ### WLAN-Adresse mit Avahi
 
@@ -139,7 +196,7 @@ Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Ne
 2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/setup-avahi.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/setup-avahi.sh
 less setup-avahi.sh
 bash setup-avahi.sh --dry-run
 bash setup-avahi.sh
@@ -269,12 +326,14 @@ Pro Profil gilt jeweils ein Link. Er lässt sich bis zum Ablauf auf dem Server m
 
 **Dieser QR-Code gewährt vollen Admin-Zugriff.** Nutze ihn ausschließlich für deine eigenen Geräte. Für andere Personen gibt es [persönliche Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten).
 
-1. Öffne am Server-PC den geheimen Admin-Link aus dem Startfenster. Wähle **Einstellungen → Admin-QR-Code → QR-Code anzeigen**.
-2. In den ersten fünf Minuten nach der Anmeldung kannst du den Link einmal direkt verwenden. Danach, nach dem Neuladen oder nach der ersten Anzeige füge bei Bedarf den vollständigen Link aus dem Startfenster ein. Kickerboard prüft ihn beim eigenen Server. Den QR-Code erzeugt der Browser lokal.
-3. Wähle bei mehreren Netzwerkadressen die des gemeinsamen WLANs. Scanne den Code mit deinem zweiten Gerät. Nutze ein vertrauenswürdiges Netzwerk und möglichst [HTTPS](#https-im-heimnetz-ohne-dns). Bei einem eigenen Zertifikat muss das zweite Gerät diesem bereits vertrauen.
-4. Über **QR-Code speichern** erhältst du eine PNG-Datei. Verwahre sie wie ein Passwort. Der Dialog schließt sich beim Verlassen des Tabs oder nach fünf Minuten. Eine gespeicherte Kopie bleibt gültig, solange die Adresse erreichbar ist und der Schlüssel unverändert bleibt.
+1. Öffne als angemeldete Hauptleitung **Einstellungen → Admin-QR-Code**. Der Code erscheint sofort, auch nach dem Neuladen und ohne erneute Eingabe des Startlinks. Auf einem neuen Gerät brauchst du zur ersten Anmeldung den QR-Code oder den ursprünglichen Admin-Link. Auf dem Pi kannst du den Link mit [`kb admin-url`](#kommandozeile) im privaten Terminal abrufen.
+2. Unter **Adresse für diesen QR-Code** ist die Hauptadresse vorausgewählt. Die Liste bleibt sichtbar, auch wenn du die App schon über diese Adresse geöffnet hast. Wähle zum Beispiel `kickerboard.local` oder die WLAN-Adresse des Pi. Bei HTTPS muss das Zertifikat die gewählte Adresse abdecken. Die Auswahl ändert nur den angezeigten Code. Die gespeicherte Hauptadresse bleibt erhalten.
+3. Scanne den Code mit einem zweiten Gerät im vertrauten Netzwerk. Verwende möglichst [HTTPS](#https-im-heimnetz-ohne-dns). Das Gerät erhält eine Sitzung für 24 Stunden. Ist bereits ein Spielerprofil angemeldet, fragt Kickerboard vor dem Wechsel nach.
+4. Über **QR-Code speichern** erhältst du eine PNG-Datei. Verwahre sie wie ein Passwort. Der Dialog schließt sich beim Verlassen des Tabs oder nach fünf Minuten. Der Code bleibt für weitere Anmeldungen gültig, solange seine Adresse erreichbar ist und du ihn oder den Admin-Schlüssel nicht widerrufst.
 
-Die Hauptleitung bekommt auf dem zweiten Gerät eine eigene Sitzung für 24 Stunden. Ist dort schon ein Spielerprofil angemeldet, fragt Kickerboard vor dem Wechsel nach. Um alle Kopien des Hauptleitungs-QR-Codes ungültig zu machen, [wechsle den Admin-Schlüssel](#erster-start-und-wlan).
+**QR-Code widerrufen → Jetzt widerrufen** sperrt sämtliche Kopien dieses Codes auf allen Adressen. Bereits darüber angemeldete Geräte werden abgemeldet, gegebenenfalls auch dein aktuelles Gerät. Sitzungen über den ursprünglichen Startlink bleiben bestehen. Mit **Neuen QR-Code erstellen** erzeugst du einen neuen Zugang. Der Browser rendert die QR-Bilder lokal. Der Server sendet den ursprünglichen Admin-Schlüssel dafür nie an den Browser.
+
+**Wichtig bei älteren Ausdrucken** · Bis einschließlich v1.9.6 enthielten Admin-QR-Codes den ursprünglichen Admin-Link. Diese Kopien funktionieren nach dem Widerruf des neuen QR-Codes weiter. Um sie ungültig zu machen, [wechsle den Admin-Schlüssel](#erster-start-und-wlan). Das beendet auch alle Admin-Sitzungen und macht persönliche Zugangslinks ungültig.
 
 ### Mitspielen und gleichzeitig verwalten
 

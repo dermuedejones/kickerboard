@@ -9,7 +9,7 @@ import { createQrReader, scanDownload } from './scanDownload.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact:true })
 
-test('Only the main admin can render a startup QR, switch networks and reopen a validated URL', async t => {
+test('Main admin QR opens without a pasted key, supports repeated scans and revokes across addresses', async t => {
   const root = 'scratch/admin-qr-dist'
   await build({build:{outDir:root},logLevel:'error'})
   const adminKey = randomBytes(32).toString('base64url')
@@ -34,67 +34,66 @@ test('Only the main admin can render a startup QR, switch networks and reopen a 
   })
   const access = button(owner,'Admin-QR-Code')
   const image = owner.locator('img.login-qr')
-  const show = button(owner,'QR-Code anzeigen')
-  const input = owner.getByLabel('Geheimer Admin-Link',{exact:true})
+  const picker = owner.getByLabel('Netzwerkadresse für Admin-QR-Code')
   const open = async () => {
     await button(owner,'Einstellungen').tap()
     await access.tap()
-    await show.waitFor()
-    assert.ok(await image.isHidden())
+    await image.waitFor()
+    assert.equal(await owner.getByLabel('Geheimer Admin-Link').count(),0)
+    assert.ok(await picker.isVisible())
   }
   await owner.goto(startup)
   await open()
   assert.equal(new URL(owner.url()).hash,'')
-  assert.ok(await input.isHidden())
-  await show.tap()
-  await image.waitFor()
   const decoded = new URL(await scanDownload(owner,reader))
   assert.equal(decoded.origin,lan)
-  assert.equal(decoded.hash,'#admin/'+adminKey)
+  assert.ok(/^#adminqr\/[A-Za-z0-9_-]+$/.test(decoded.hash) && !decoded.hash.includes(adminKey))
   for (const width of [320,390,768,1280]) {
     await owner.setViewportSize({width,height:width===320 ? 568 : 844})
     assert.ok(await owner.locator('dialog').evaluate(el=>el.clientWidth>=el.scrollWidth))
-    if (width===390 && process.env.ADMIN_QR_SHOTS) {
-      await owner.screenshot({path:'scratch/release151/owner-qr.png',animations:'disabled'})
-    }
   }
-  await owner.getByLabel('Netzwerkadresse für Admin-QR-Code').selectOption(https)
+  await picker.selectOption(https)
   await image.waitFor()
-  assert.equal(await scanDownload(owner,reader),https+decoded.pathname+decoded.hash)
+  assert.ok(await scanDownload(owner,reader)===https+decoded.pathname+decoded.hash)
+  const privateData = [adminKey,decoded.hash.split('/')[1]]
+  assert.equal(await owner.evaluate(secrets=>secrets.some(value=>
+    JSON.stringify([localStorage,sessionStorage,document.body.innerText]).includes(value)),privateData),false)
   assert.deepEqual(leaked,[])
-  assert.equal(await owner.evaluate(key=>JSON.stringify([localStorage,sessionStorage,document.body.innerText]).includes(key),adminKey),false)
 
-  // Simulate the scanning phone by mapping the selected LAN host back to this isolated server.
-  const phone = await browser.newPage({baseURL,viewport:{width:320,height:568}})
-  phone.setDefaultTimeout(10000)
-  decoded.hostname = '127.0.0.1'
-  await phone.goto(decoded.href)
-  await button(phone,'Einstellungen').waitFor()
-  assert.equal(new URL(phone.url()).hash,'')
-  assert.equal((await (await phone.request.get('/api/session')).json()).session.admin,true)
-  await owner.keyboard.press('Escape')
-  await image.waitFor({state:'hidden'})
+  // A refresh retains the authenticated owner session without the original key.
+  // Leave the dropdown visible even if there is just one possible address.
   await owner.reload()
+  origins.pop()
   await open()
-  await input.fill(lan+'/#mitadmin/'+adminKey)
-  await show.tap()
-  await owner.getByRole('alert').waitFor()
-  assert.ok(await image.isHidden())
-  await input.fill(baseURL+'/#admin/'+'Z'.repeat(43))
-  await show.tap()
-  await owner.getByText('Der Admin-Schlüssel ist ungültig.').waitFor()
-  assert.ok(await image.isHidden())
-  origins.length = 0
-  await input.fill(startup)
-  await show.tap()
-  await owner.getByText(/Keine Netzwerkadresse gefunden/).waitFor()
-  assert.ok(await image.isHidden())
-  origins.push(lan)
-  const cookies = await owner.context().cookies()
-  await show.tap()
+  assert.equal(await picker.locator('option').count(),1)
+  assert.ok(await scanDownload(owner,reader)===decoded.href)
+  decoded.hostname = '127.0.0.1'
+  async function scan() {
+    const phone = await browser.newPage({baseURL,viewport:{width:320,height:568}})
+    phone.setDefaultTimeout(10000)
+    await phone.goto(decoded.href).catch(()=>assert.fail('Unable to open scanned URL'))
+    await button(phone,'Einstellungen').waitFor()
+    assert.equal(new URL(phone.url()).hash,'')
+    return phone
+  }
+  const signedIn = async page=>(await (await page.request.get('/api/session')).json()).session.admin
+  const phones = [await scan(),await scan()]
+  for (const phone of phones) assert.ok(await signedIn(phone))
+  await button(owner,'QR-Code widerrufen').click()
+  await button(owner,'Abbrechen').click()
   await image.waitFor()
-  assert.equal(await scanDownload(owner,reader),lan+'/#admin/'+adminKey)
-  assert.deepEqual(await owner.context().cookies(), cookies)
+  assert.ok(await signedIn(phones[0]))
+  await button(owner,'QR-Code widerrufen').click()
+  await button(owner,'Jetzt widerrufen').click()
+  await button(owner,'Neuen QR-Code erstellen').waitFor()
+  assert.ok(await signedIn(owner))
+  for (const phone of phones) assert.equal(await signedIn(phone),false)
+  const blocked = await phones[0].request.post('/api/auth/redeem-owner-qr',{data:{token:privateData[1]}})
+  assert.equal(blocked.status(),410)
+  await button(owner,'Neuen QR-Code erstellen').click()
+  await image.waitFor()
+  const fresh = new URL(await scanDownload(owner,reader))
+  assert.ok(fresh.hash!==decoded.hash && !fresh.hash.includes(adminKey))
   await owner.context().clearCookies()
   await image.waitFor({state:'hidden'})
   assert.ok(await access.isHidden())

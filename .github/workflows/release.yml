@@ -47,12 +47,14 @@ jobs:
           CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 \
             test/updates.mjs test/telegramViews.mjs test/telegramQr.mjs test/encounterViews.mjs test/extraGameViews.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
             test/eloMotion.mjs test/playerStats.mjs test/printViews.mjs test/qrWelcome.mjs test/themes.mjs \
-            test/permissionViews.mjs test/permissionPrint.mjs test/host.mjs test/cameraAudio.mjs test/networkSettings.mjs
+            test/permissionViews.mjs test/permissionPrint.mjs test/host.mjs test/cameraAudio.mjs test/networkSettings.mjs test/adminQr.mjs
       - name: Create and verify the standalone package
         run: |
           bash -n scripts/install-systemd.sh
           bash -n scripts/setup-avahi.sh
+          bash -n scripts/init-kb.sh
           node --check scripts/kickerboard.mjs
+          node --check scripts/kb-remote.mjs
           node scripts/package.mjs
           node scripts/check-package.mjs
           node scripts/check-install.mjs
@@ -65,7 +67,9 @@ jobs:
             Kickerboard.zip.sha256
             scripts/install-systemd.sh
             scripts/setup-avahi.sh
+            scripts/init-kb.sh
             scripts/kickerboard.mjs
+            scripts/kb-remote.mjs
             LICENSE
           if-no-files-found: error
           retention-days: 7
@@ -103,8 +107,8 @@ jobs:
             echo "::error::The tag already exists. Run this workflow on the matching tag."
             exit 1
           fi
-          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE scripts/install-systemd.sh scripts/setup-avahi.sh scripts/kickerboard.mjs \
+          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE scripts/install-systemd.sh scripts/setup-avahi.sh scripts/init-kb.sh scripts/kickerboard.mjs scripts/kb-remote.mjs \
             --target "$GITHUB_SHA" --title "Kickerboard $TAG" \
-            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. Für [Raspberry Pi und Debian](https://github.com/$GH_REPO/blob/$TAG/README.md#raspberry-pi-und-debian) gibt es **install-systemd.sh**, **setup-avahi.sh** und **kickerboard.mjs** auch einzeln. Die Hauptleitung kann die [Tischkamera am Server](https://github.com/$GH_REPO/blob/$TAG/README.md#kamera-am-server-pc-mit-ffmpeg) jetzt direkt im Heimnetz steuern, auch über **kickerboard.local**. Das Server-Mikrofon bleibt auf localhost beschränkt. Die [Kommandozeile](https://github.com/$GH_REPO/blob/$TAG/README.md#kommandozeile) zeigt Status, Adressen und auf Wunsch den privaten Admin-Link. [Update-Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
+            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. Für [Raspberry Pi und Debian](https://github.com/$GH_REPO/blob/$TAG/README.md#raspberry-pi-und-debian) gibt es **install-systemd.sh**, **setup-avahi.sh**, **init-kb.sh** und **kickerboard.mjs** auch einzeln. Neu ist **kb-remote.mjs** für die [Fernsteuerung per SSH](https://github.com/$GH_REPO/blob/$TAG/README.md#fernsteuerung-per-ssh) vom PC aus. Mit dem Menü kannst du den Dienst steuern, Logs lesen und den Kurzbefehl auf dem Pi einrichten. Unter **Einstellungen → Admin-QR-Code** erscheint der wiederverwendbare QR-Code sofort mit Adressauswahl. Der Widerruf meldet die darüber angemeldeten Geräte ab. Ältere Ausdrucke mit dem ursprünglichen Admin-Link bleiben gültig. [Details zum QR-Code](https://github.com/$GH_REPO/blob/$TAG/README.md#qr-code-für-die-hauptleitung). Neu ist der Kurzbefehl **kb** für die [Kommandozeile](https://github.com/$GH_REPO/blob/$TAG/README.md#kommandozeile). Mit **source scripts/init-kb.sh --install** richtest du ihn im entpackten Kickerboard-Ordner ohne sudo für dein Benutzerkonto ein. Das Skript legt **~/.local/bin/kb** an und lässt deine Shell-Startdateien unverändert. **kb --help** zeigt die Befehle für Status, Adressen und den privaten Admin-Link. [Update-Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
             --generate-notes
           echo "[Kickerboard $TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

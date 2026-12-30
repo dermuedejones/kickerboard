@@ -7,7 +7,6 @@ import { GoalFeed } from './goalFeed'
 import { HeaderOptions } from './HeaderOptions'
 import { UpdateNoticeContext, useUpdateNotice } from './useUpdateNotice'
 import { AccountButton, AdminMode } from './account'
-import { forgetAdminKey, rememberAdminLogin } from './AdminQr'
 import { TournamentWelcome } from './TournamentWelcome'
 import { PlayerStats } from './PlayerStats.tsx'
 import { EloToast, useTournamentElo } from './EloMotion'
@@ -53,20 +52,20 @@ function SwitchAccess({warning,resource,body,message}:LinkConflict) {
 }
 
 async function authenticate():Promise<string|LinkConflict|Welcome> {
-  const access = /^#(admin|zugang|mitadmin)\/([A-Za-z0-9_-]+)$/.exec(location.hash)
+  const access = /^#(admin|adminqr|zugang|mitadmin)\/([A-Za-z0-9_-]+)$/.exec(location.hash)
   if (!access) return ''
   history.replaceState(null,'',location.pathname)
   const admin = access[1] === 'admin'
+  const ownerQr = access[1] === 'adminqr'
   const invite = access[1] === 'mitadmin'
-  const body = admin ? {key:access[2]} : invite ? {token:access[2]} : {token:access[2],welcome:true}
-  const resource = 'auth/' + (admin ? 'admin' : invite ? 'redeem-admin' : 'redeem')
+  const body = admin ? {key:access[2]} : invite || ownerQr ? {token:access[2]} : {token:access[2],welcome:true}
+  const resource = 'auth/' + (admin ? 'admin' : ownerQr ? 'redeem-owner-qr' : invite ? 'redeem-admin' : 'redeem')
   const res = await fetch('/api/'+resource, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
   if (invite) return res.ok ? 'Admin-Modus aktiviert. Du bleibst mit deinem Spielerprofil verbunden.' : (await res.json()).error
-  const message = admin ? 'Turnierleitung angemeldet' : 'Spielerprofil verbunden'
+  const message = admin || ownerQr ? 'Turnierleitung angemeldet' : 'Spielerprofil verbunden'
   if (res.status === 409) return {warning:(await res.json()).error,resource,body,message}
   if (!res.ok) return 'Zugangslink ungültig oder abgelaufen. Bitte fordere einen neuen Link an.'
-  if (admin) rememberAdminLogin(access[2])
-  return admin ? message : (await res.json()).welcome ?? message
+  return admin || ownerQr ? message : (await res.json()).welcome ?? message
 }
 let startup:ReturnType<typeof authenticate>|null = authenticate()
 type Notice = string | {message:string, tournamentId:string, matchId:string}
@@ -143,7 +142,7 @@ function App() {
   },[welcome,data,session.playerId])
   useEffect(() => {
     const navigate = () => {
-      if (/^#(admin|zugang|mitadmin)\//.test(location.hash)) {location.reload(); return}
+      if (/^#(admin|adminqr|zugang|mitadmin)\//.test(location.hash)) {location.reload(); return}
       setHash(location.hash)
       close()
       window.scrollTo(0,0)
@@ -188,7 +187,6 @@ function App() {
           return
         }
         const next = access.session
-        if (!next.admin || next.playerId) forgetAdminKey()
         if (access.branding) setBranding(old=>old.revision === access.branding.revision ? old : access.branding)
         if (((editing || managingRights) && session.admin !== next.admin) ||
             (data && modal && session.playerId !== next.playerId)) close()
@@ -277,8 +275,6 @@ function App() {
       else if (!resource.startsWith('auth/') && resource !== 'network/settings') setData(updated)
       if (!['state','score','extra-game','game/delete','tournament/delete','branding','network/settings'].includes(resource)) {
         const next = (await getSession()).session
-        if (!next.admin || next.playerId) forgetAdminKey()
-        else if (resource === 'auth/admin') rememberAdminLogin((body as {key:string}).key)
         if (next.admin || resource === 'auth/logout') setAccessNotice('')
         setSession(next)
       }

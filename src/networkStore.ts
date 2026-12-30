@@ -69,10 +69,20 @@ export function createNetworkSettings(db:DatabaseSync, tls:TLS, configured?:stri
     // If the operator later switches to a different certificate, don't send a
     // QR code to a name outside that certificate. Keep the saved preference.
     const preferred = saved.hostname && covered(saved.hostname) ? saved.hostname : !tls ? configured || alias : undefined
-    const origins = unique([preferred,...auto]).map(origin)
+    const sharing = {
+      origins:unique([preferred,...auto]).map(origin),
+      ...(preferred ? {preferredOrigin:origin(preferred)} : {}),
+    }
+    // Explicit HTTPS_HOST normally limits links to one name. The owner can also
+    // choose an active alias or interface IP covered by the same certificate.
+    const qrPreferred = preferred || (tls && !tls.lanHosts ? tls.host : undefined)
+    const adminSharing = tls ? {
+      origins:unique([qrPreferred,...auto,alias,...addresses()]).filter(covered).map(origin),
+      ...(qrPreferred ? {preferredOrigin:origin(qrPreferred)} : {}),
+    } : sharing
     const suggestions = unique([installed,configured,localName(),'kickerboard.local',...auto]).filter(covered)
     return {
-      sharing:{ origins, ...(preferred ? {preferredOrigin:origin(preferred)} : {}) },
+      sharing,adminSharing,
       settings:{...saved,protocol,port,automaticOrigin:auto.length ? origin(auto[0]) : '',
         automaticPreferred: !tls && !!(configured || alias),suggestions},
       hint: !tls && !alias && !configured && !saved.hostname && existsSync('/run/avahi-daemon/socket') ? installed || localName() : undefined,
