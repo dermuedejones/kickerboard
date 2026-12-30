@@ -1,0 +1,21 @@
+.network-settings-open svg:first-child {margin:0 5px}
+.network-settings {overflow-wrap:anywhere}
+.network-label,.network-suggestions,.network-preview {display:flex;align-items:center}
+.network-label {justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:650;margin-bottom:5px}
+.network-label .text-button {font-size:13px;gap:5px;min-height:32px}
+.network-suggestions {flex-wrap:wrap;gap:7px;margin-top:9px}
+.network-suggestions button {
+  min-width:0;max-width:100%;padding:7px 10px;min-height:33px;border-radius:10px;border:1px solid var(--line);
+  font-size:12px;font-weight:580;line-height:1.35;color:var(--ink);background:var(--soft)
+}
+.network-suggestions button:hover,.network-suggestions button[aria-pressed=true] {
+  border-color:var(--green);background:var(--pale);color:var(--green)
+}
+.network-preview {margin-top:19px;border-radius:12px;padding:13px 15px;gap:12px;background:var(--pale);color:var(--green)}
+.network-preview span {display:block;font-size:12px;font-weight:590}
+.network-preview output {display:block;font-size:16px;font-weight:700;line-height:1.35;margin-top:3px}
+.network-settings .actions {margin-top:17px}
+@media (max-width:600px) {
+  .network-settings input:not([type=checkbox]) {font-size:16px}
+  .network-suggestions button {min-height:38px}
+}

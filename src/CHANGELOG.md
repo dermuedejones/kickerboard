@@ -2,6 +2,19 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.5 · 30.12.2026 · Hauptadresse, Port 80 und Kommandozeile
+
+### Zugangslinks und QR-Codes
+
+- Die Hauptleitung kann unter Einstellungen → Hauptadresse einen Hostnamen für neue Links und QR-Codes festlegen. Eine Vorschau zeigt die vollständige Adresse. Die App prüft bei HTTPS, ob das Zertifikat zum Namen passt.
+- Beim Start erscheinen die Netzwerkadressen mit dem gewählten Namen. Die Standardports 80 für HTTP und 443 für HTTPS entfallen in den Links.
+
+### Raspberry Pi und Debian
+
+- Der systemd-Installer unterstützt mit --port 80 einen Aufruf ohne Portangabe. Kickerboard läuft weiter unter dem normalen Benutzerkonto. Bestehende Dienste lassen sich mit dem neuen Installer aktualisieren.
+- Der Avahi-Helfer verwendet den laufenden Dienst und prüft vor der Installation, ob die Namensabfrage auch aus einem temporären Dienst funktioniert. Bei D-Bus-Problemen lässt sich ein festes Benutzerkonto wählen.
+- Die Kommandozeile scripts/kickerboard.mjs zeigt Dienststatus, Erreichbarkeit, Datenbankzustand und Adressen. Der geheime Admin-Link erscheint nur auf ausdrückliche Anforderung im privaten Terminal.
+
 ## v1.9.4 · 30.12.2026 · Eigener WLAN-Name mit Avahi
 
 ### Raspberry Pi und Debian

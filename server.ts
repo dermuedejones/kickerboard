@@ -7,7 +7,9 @@ import { createTournamentStats } from './src/tournamentStats.ts'
 import { validEncounterSettings } from './src/encounters.ts'
 import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
-import { createCamera, localSource } from './src/camera.ts'
+import { createNetworkSettings, NetworkError } from './src/networkStore.ts'
+import { httpHost, webOrigin } from './src/networkUrls.ts'
+import { createCamera, directLocalRequest, localSource } from './src/camera.ts'
 import { controlRound, needsLateEntry, queued, reconcile, remainingTime, roundDate } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
@@ -24,7 +26,6 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath } from 'node:fs/promises'
 import http, { createServer as httpServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createServer as httpsServer } from 'node:https'
-import { networkInterfaces } from 'node:os'
 import { dirname, extname, resolve, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual, parseEnv } from 'node:util'
@@ -496,6 +497,7 @@ export function createServer({
   database = 'data/kicker.sqlite',
   root = 'dist',
   tls = undefined as ReturnType<typeof localHttps>,
+  httpHostname = undefined as string | undefined,
   demo = process.env.DEMO !== '0',
   cameraSource = localSource,
   pushSender = undefined as Parameters<typeof createPush>[1],
@@ -531,6 +533,11 @@ export function createServer({
   const auth = createAuth(db,adminKey)
   const updatesCheck = createUpdateCheck(db,updateFetch)
   const branding = createBranding(db)
+  const network = createNetworkSettings(db, tls, httpHostname)
+  function networkInfo() {
+    const address = server.address()
+    return network.info(address && typeof address !== 'string' ? address.port : 3000)
+  }
   const gallery = createGallery(db)
   const liveGoals = createLiveGoals(db)
   const reactions = createReactions(db)
@@ -673,6 +680,13 @@ export function createServer({
       if (['cross-site', 'same-site'].includes(request.headers['sec-fetch-site'] || '')) {
         throw new RequestError(403, 'Zugriff von einer anderen Seite ist nicht erlaubt.')
       }
+      if (pathname === '/api/health') {
+        if (!directLocalRequest(request)) throw new RequestError(403, 'Nur direkt auf dem Server verfügbar.')
+        if (!read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
+        if (!version.get()) throw new RequestError(503, 'Datenbank nicht bereit.')
+        return response.end(JSON.stringify({app:'kickerboard',status:'ok',version:appVersion,
+          database:'ok',uptimeSeconds:Math.floor(process.uptime()),...networkInfo().sharing}))
+      }
       if (read && (pathname === '/api/version' || pathname === '/api/state')) applyDeadlines()
       if (read && pathname === '/api/version') return response.end(JSON.stringify(version.get()))
       if (request.headers.origin && !read) {
@@ -802,12 +816,15 @@ export function createServer({
         if (refresh(latest)) commit(latest)
         return response.end(JSON.stringify({version:latest.version,session,branding:branding.read(),...(installer ? {appVersion} : {})}))
       }
-      if (read && pathname === '/api/network' && session.admin) {
-        const address = server.address()
-        const port = address && typeof address !== 'string' ? address.port : 3000
-        const origins = tls ? (tls.lanHosts ?? [tls.host]).map(host => 'https://' + host + ':' + port) :
-          Object.values(networkInterfaces()).flat().filter(n => n?.family === 'IPv4' && !n.internal).map(n => 'http://' + n!.address + ':' + port)
-        return response.end(JSON.stringify({origins}))
+      if (pathname === '/api/network/settings') {
+        if (!session.admin || session.playerId) throw new RequestError(403,'Nur die Hauptleitung darf die Hauptadresse verwalten.')
+        if (!read && request.method !== 'POST') throw new RequestError(405,'Nur GET und POST sind möglich.')
+        if (!read) network.update(body)
+        return response.end(JSON.stringify(networkInfo().settings))
+      }
+      if (read && pathname === '/api/network') {
+        if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
+        return response.end(JSON.stringify(networkInfo().sharing))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {
@@ -941,7 +958,7 @@ export function createServer({
       response.end(payload)
     } catch (error) {
       request.resume()
-      const known = error instanceof RequestError || error instanceof UpdateError || error instanceof BrandingError || error instanceof LiveGoalError || error instanceof TelegramRequestError
+      const known = error instanceof RequestError || error instanceof NetworkError || error instanceof UpdateError || error instanceof BrandingError || error instanceof LiveGoalError || error instanceof TelegramRequestError
       if (known || error instanceof URIError) {
         response.statusCode = known ? error.status : 400
         response.end(JSON.stringify({ error: error.message }))
@@ -962,7 +979,7 @@ export function createServer({
     return close(callback)
   }
   server.once('close', () => { telegram.close(); camera.close(); db.close() })
-  return server
+  return Object.assign(server,{networkInfo})
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {
@@ -977,7 +994,7 @@ function startServer(worker:boolean) {
   // Only accept application settings. Explicit environment variables win.
   if (existsSync('.env')) {
     const config = parseEnv(readFileSync('.env','utf8'))
-    for (const name of ['BOT_KEY','OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT']) {
+    for (const name of ['BOT_KEY','OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTP_HOST','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT']) {
       if (config[name]) process.env[name] ??= config[name]
     }
   }
@@ -987,8 +1004,9 @@ function startServer(worker:boolean) {
     if (typeof http.setGlobalProxyFromEnv === 'function') http.setGlobalProxyFromEnv()
     else if (process.env.NODE_USE_ENV_PROXY !== '1') console.warn('Für den HTTPS-Proxy bitte Node.js aktualisieren oder mit --use-env-proxy starten.')
   }
-  const port = Number(process.env.PORT ?? 3000)
+  const listenPort = Number(process.env.PORT ?? 3000)
   const tls = localHttps()
+  const httpHostname = tls ? undefined : httpHost(process.env.HTTP_HOST)
   mkdirSync('data',{recursive:true})
   const file = 'data/admin.key'
   if (!existsSync(file)) writeFileSync(file,randomBytes(32).toString('base64url'),{flag:'wx',mode:0o600})
@@ -998,7 +1016,7 @@ function startServer(worker:boolean) {
   const installer = worker ? managedUpdate(process.cwd(),release=>{
     process.send!({type:'install',...release},(error:Error|null)=>shutdown(error ? 1 : 0))
   }) : undefined
-  const server = createServer({adminKey,tls,root,installer,botKey:process.env.BOT_KEY})
+  const server = createServer({adminKey,tls,httpHostname,root,installer,botKey:process.env.BOT_KEY})
   let closing = false
   function shutdown(code:number) {
     if (closing) return
@@ -1014,18 +1032,23 @@ function startServer(worker:boolean) {
       if (message.type === 'activate' && !closing) installer.activate(message.state)
     })
   }
-  server.listen(port, '0.0.0.0', () => {
+  server.listen(listenPort, '0.0.0.0', () => {
     if (installer) {
       // The server can read the existing database, loaded its dependencies and TLS
       // credentials, and has bound the real port. Verify the web build as well.
       if (!readFileSync(resolve(root,'index.html'),'utf8').includes('/assets/')) throw new Error('Web-Build fehlt.')
       process.send!({type:'ready',version:appVersion})
     }
-    const local = tls ? 'https://' + (tls.rootPath ? 'localhost' : tls.host) : 'http://localhost'
-    console.log(`\nKickerboard im Browser öffnen → ${local}:${port}`)
+    const {settings:{port}, sharing:{origins}, hint} = server.networkInfo()
+    const local = webOrigin(tls ? 'https' : 'http',tls && !tls.rootPath ? tls.host : 'localhost',port)
+    console.log(`\nKickerboard im Browser öffnen → ${local}`)
+    // The managed service discards stdout to keep the private URL out of the
+    // journal. Send only public addresses to its journal stream.
+    const printAddress = process.env.KICKERBOARD_SERVICE === '1' ? console.error : console.log
+    for (const origin of origins) printAddress('Handy oder PC im selben Netzwerk → ' + origin)
+    if (hint) printAddress('Per mDNS erreichbar, falls Avahi den Gerätenamen veröffentlicht → ' + webOrigin('http',hint,port))
     if (tls) {
       const hosts = tls.lanHosts ?? [tls.host]
-      for (const host of hosts) console.log(`Handy oder PC im selben Netzwerk → https://${host}:${port}`)
       if (!hosts.length) {
         console.warn('Keine private IPv4-Adresse gefunden. Verbinde den PC mit dem WLAN oder LAN und starte Kickerboard neu.')
       } else if (hosts.length > 1) {
@@ -1037,18 +1060,9 @@ function startServer(worker:boolean) {
         console.log('Anleitung zur Einrichtung in der README.md. Private Schlüssel niemals weitergeben.')
       }
       if (hosts.length) console.log('Für Push die HTTPS-Adresse ohne Zertifikatswarnung öffnen und im Profil „Push aktivieren“ wählen.')
-    } else {
-      try {
-        for (const net of Object.values(networkInterfaces()).flat()) {
-          if (net?.family === 'IPv4' && !net.internal) {
-            console.log(`Handy oder PC im selben Netzwerk → http://${net.address}:${port}`)
-          }
-        }
-      } catch {
-        console.log('Die Netzwerkadresse konnte nicht automatisch ermittelt werden.')
-      }
-    }
-    console.log(`\nGeheimer Admin-Zugang (nicht weitergeben) → ${local}:${port}/#admin/${adminKey}`)
+    } else if (!origins.length) console.log('Die Netzwerkadresse konnte nicht automatisch ermittelt werden.')
+    if (process.env.KICKERBOARD_SERVICE === '1') return
+    console.log(`\nGeheimer Admin-Zugang (nicht weitergeben) → ${local}/#admin/${adminKey}`)
     console.log('Bitte nur in einem vertrauten Netzwerk nutzen. Dieses Fenster offen lassen.')
     console.log('Zum Beenden Strg+C drücken.\n')
   })

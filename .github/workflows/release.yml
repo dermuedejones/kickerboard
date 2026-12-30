@@ -47,11 +47,12 @@ jobs:
           CHROMIUM="$(command -v google-chrome)" node --test --test-concurrency=1 \
             test/updates.mjs test/telegramViews.mjs test/telegramQr.mjs test/encounterViews.mjs test/extraGameViews.mjs test/tournamentScoring.mjs test/header.mjs test/branding.mjs \
             test/eloMotion.mjs test/playerStats.mjs test/printViews.mjs test/qrWelcome.mjs test/themes.mjs \
-            test/permissionViews.mjs test/permissionPrint.mjs test/host.mjs test/cameraAudio.mjs
+            test/permissionViews.mjs test/permissionPrint.mjs test/host.mjs test/cameraAudio.mjs test/networkSettings.mjs
       - name: Create and verify the standalone package
         run: |
           bash -n scripts/install-systemd.sh
           bash -n scripts/setup-avahi.sh
+          node --check scripts/kickerboard.mjs
           node scripts/package.mjs
           node scripts/check-package.mjs
           node scripts/check-install.mjs
@@ -64,6 +65,7 @@ jobs:
             Kickerboard.zip.sha256
             scripts/install-systemd.sh
             scripts/setup-avahi.sh
+            scripts/kickerboard.mjs
             LICENSE
           if-no-files-found: error
           retention-days: 7
@@ -101,8 +103,8 @@ jobs:
             echo "::error::The tag already exists. Run this workflow on the matching tag."
             exit 1
           fi
-          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE scripts/install-systemd.sh scripts/setup-avahi.sh \
+          gh release create "$TAG" Kickerboard.zip Kickerboard.zip.sha256 LICENSE scripts/install-systemd.sh scripts/setup-avahi.sh scripts/kickerboard.mjs \
             --target "$GITHUB_SHA" --title "Kickerboard $TAG" \
-            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. Für [Raspberry Pi und Debian](https://github.com/$GH_REPO/blob/$TAG/README.md#raspberry-pi-und-debian) gibt es **install-systemd.sh** und **setup-avahi.sh** auch einzeln. [Update-Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
+            --notes "Lade **Kickerboard.zip** für die startfertige App mit Node.js 24 herunter. Bis einschließlich v1.1.0 ist ein manueller Wechsel mit Sicherung von **data** und **.env** nötig. Ab v1.2.0 kann die Hauptleitung künftige Updates mit Sicherung und Neustart direkt in den Einstellungen installieren. Für [Raspberry Pi und Debian](https://github.com/$GH_REPO/blob/$TAG/README.md#raspberry-pi-und-debian) gibt es **install-systemd.sh**, **setup-avahi.sh** und **kickerboard.mjs** auch einzeln. Der Installer unterstützt Port 80, der Avahi-Helfer prüft D-Bus vor der Installation. Die Hauptadresse für QR-Codes ist einstellbar. Die neue [Kommandozeile](https://github.com/$GH_REPO/blob/$TAG/README.md#kommandozeile) zeigt Status, Adressen und auf Wunsch den privaten Admin-Link. [Update-Anleitung](https://github.com/$GH_REPO/blob/$TAG/README.md#bisherige-installation-aktualisieren) · [Kickerboard Community Licence 1.0](https://github.com/$GH_REPO/blob/$TAG/LICENSE)" \
             --generate-notes
           echo "[Kickerboard $TAG](https://github.com/$GH_REPO/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

@@ -190,7 +190,7 @@ export function AdminLink({player}:{player:Player}) {
     try {
       const addresses = await shareAddresses()
       setOrigins(addresses)
-      setOrigin(current=>addresses.includes(current) ? current : addresses[0])
+      setOrigin(addresses[0])
       const res = await fetch('/api/auth/admin-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({playerId:player.id})})
       const link = await res.json()
       if (!res.ok) throw new Error(link.error)

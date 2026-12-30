@@ -36,7 +36,7 @@ type HostFeed = Frame & {
 type Feed = BrowserFeed | HostFeed
 
 // A LAN or proxy client must never be able to turn on a physical host camera.
-function directLocalRequest(req: IncomingMessage) {
+export function directLocalRequest(req: IncomingMessage) {
   return ['::1', '::ffff:127.0.0.1', '127.0.0.1'].includes(req.socket.remoteAddress ?? '')
     && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.headers.host || '')
     && !Object.keys(req.headers).some(key => /^(forwarded$|x-forwarded-|x-real-ip$|via$)/i.test(key))

@@ -3,10 +3,17 @@ import { Check, Copy } from 'lucide-react'
 import { Select } from './ui'
 
 export async function shareAddresses() : Promise<string[]> {
-  if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return [location.origin]
-  const result = await fetch('/api/network',{signal:AbortSignal.timeout(10000)})
+  const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const result = await fetch('/api/network',{cache:'no-store',signal:AbortSignal.timeout(10000)})
   if (!result.ok) throw new Error('Netzwerkadressen konnten nicht geladen werden.')
-  const addresses:string[] = (await result.json()).origins
+  const {origins:addresses,preferredOrigin}:{origins:string[],preferredOrigin?:string} = await result.json()
+  if (!local) {
+    if (!preferredOrigin) return [location.origin]
+    // Behind an HTTPS reverse proxy keep its transport and external port.
+    const primary = new URL(location.origin)
+    primary.hostname = new URL(preferredOrigin).hostname
+    return [...new Set([primary.origin,location.origin])]
+  }
   if (!addresses.length && location.protocol==='https:') {
     throw new Error('Keine Netzwerkadresse gefunden. Verbinde den Server mit dem WLAN oder LAN und starte ihn neu.')
   }

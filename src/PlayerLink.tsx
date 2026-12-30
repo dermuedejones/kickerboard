@@ -84,7 +84,7 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
         return
       }
       setAddresses(origins)
-      setOrigin(current=>origins.includes(current) ? current : origins[0])
+      setOrigin(origins[0])
       setReplacing(false)
       setToken(data.token)
       onExpand(true)

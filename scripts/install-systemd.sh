@@ -9,12 +9,13 @@ fail() { printf 'Kickerboard: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
 Run as the normal account that owns Kickerboard. Stop any manually started server first.
-  bash install-systemd.sh [--dir PATH] [--node PATH] [--user NAME] [--dry-run]
-  bash install-systemd.sh --admin-url [--dir PATH] [--node PATH] [--user NAME]
+  bash install-systemd.sh [--dir PATH] [--node PATH] [--user NAME] [--port N] [--dry-run]
+  bash install-systemd.sh --admin-url [--dir PATH] [--node PATH] [--user NAME] [--port N]
   bash install-systemd.sh --uninstall
   --dir PATH    Existing Kickerboard folder containing server.ts and dist
   --node PATH   Node.js 24+ executable (default: active node, including fnm)
   --user NAME   Non-root service account (default: caller or sudo user)
+  --port N      Override PORT for this service (1-65535, default: .env or 3000)
   --dry-run     Print the unit without changing the system
   --admin-url   Show the private admin URL in this terminal
   --uninstall   Stop, disable and remove only the managed unit, keeping all data
@@ -24,15 +25,17 @@ HELP
 mode=install
 app=''
 node=''
+port=''
 account=${SUDO_USER:-$(id -un)}
 while (($#)); do
   case $1 in
-    --dir|--node|--user)
+    --dir|--node|--user|--port)
       [[ -n ${2:-} ]] || fail "Missing value for $1."
       case $1 in
         --dir) app=$2 ;;
         --node) node=$2 ;;
         --user) account=$2 ;;
+        --port) port=$2 ;;
       esac
       shift 2 ;;
     --dry-run|--admin-url|--uninstall)
@@ -115,19 +118,32 @@ node=$(realpath -e -- "$node") || fail 'Cannot resolve the Node.js executable.'
 version=$(as_service "$node" --version) || fail "$account could not run Node.js."
 [[ $version =~ ^v([0-9]+)\. && ${BASH_REMATCH[1]} -ge 24 ]] || fail "Node.js 24+ required. Found $version. Activate Node 24 and run the installer again."
 
-if [[ $mode == --admin-url ]]; then
-  # Read only Kickerboard's settings. Never source .env as shell code.
-  as_service "$node" --input-type=module - "$app" <<'JS'
+# Parse .env just like the server. Never load it as shell code or embed its
+# other settings in the world-readable unit. A lookup uses the installed
+# service's explicit port override only if it belongs to this installation.
+config() {
+  as_service "$node" --input-type=module - "$app" "$mode" "$port" "$unit" "$marker" <<'JS'
 import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
-process.chdir(process.argv[2])
+const [app,mode,override,unit,marker] = process.argv.slice(2)
+process.chdir(app)
 const env = existsSync('.env') ? parseEnv(readFileSync('.env','utf8')) : {}
+let installed
+if (mode === '--admin-url' && !override && existsSync(unit)) {
+  const lines = readFileSync(unit,'utf8').split('\n')
+  if (lines[0] === marker && lines.includes('WorkingDirectory='+app.replaceAll('%','%%')))
+    installed = lines.find(line=>line.startsWith('Environment=PORT='))?.slice('Environment=PORT='.length)
+}
+const port = override || installed || env.PORT || '3000'
+if (!/^[1-9]\d{0,4}$/.test(port) || Number(port)>65535) throw new Error('Port must be a decimal number from 1 to 65535.')
+const scheme = env.HTTPS === '1' || env.HTTPS_HOST ? 'https' : 'http'
+if (mode !== '--admin-url') {
+  console.log(port,scheme)
+  process.exit(0)
+}
 if (!existsSync('data/admin.key')) throw new Error('Start Kickerboard first.')
 const key = readFileSync('data/admin.key','utf8').trim()
-const port = Number(env.PORT || 3000)
-if (!/^[\w-]{32,100}$/.test(key) || !Number.isInteger(port) || port < 1 || port > 65535)
-  throw new Error('Check data/admin.key and PORT.')
-const scheme = env.HTTPS === '1' || env.HTTPS_HOST ? 'https' : 'http'
+if (!/^[\w-]{32,100}$/.test(key)) throw new Error('Check data/admin.key.')
 // A supplied certificate normally covers its DNS name only. The built-in
 // certificate always covers localhost, including over an SSH tunnel.
 let host = 'localhost'
@@ -137,9 +153,15 @@ if (env.HTTPS_CERT || env.HTTPS_KEY) {
       !host.split('.').every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part)))
     throw new Error('Check HTTPS_HOST, HTTPS_CERT and HTTPS_KEY.')
 }
-console.log(scheme+'://'+host+':'+port+'/#admin/'+key)
+console.log(new URL(scheme+'://'+host+':'+port).origin+'/#admin/'+key)
 JS
-  exit 0
+}
+if [[ $mode == --admin-url ]]; then config; exit 0; fi
+settings=$(config)
+read -r effective_port scheme <<< "$settings"
+[[ $effective_port =~ ^[1-9][0-9]{0,4}$ && $effective_port -le 65535 ]] || fail 'Invalid port.'
+if [[ $scheme == https && $effective_port == 80 ]]; then
+  echo 'Warning: HTTPS is enabled. This will use https://...:80. For standard HTTPS use --port 443.' >&2
 fi
 
 # Unit directives are not shell expressions. Preserve spaces and escape
@@ -157,7 +179,16 @@ After=network-online.target
 
 [Service]
 Type=exec
+# Kickerboard endpoint at install: $scheme $effective_port
 User=$account
+Environment=KICKERBOARD_SERVICE=1
+UNIT
+  if [[ -n $port ]]; then echo "Environment=PORT=$effective_port"; fi
+  if (( effective_port < 1024 )); then
+    echo 'AmbientCapabilities=CAP_NET_BIND_SERVICE'
+    echo 'CapabilityBoundingSet=CAP_NET_BIND_SERVICE'
+  fi
+  cat <<UNIT
 WorkingDirectory=${app//%/%%}
 ExecStart="${node//%/%%}" server.ts
 Restart=on-failure
@@ -166,7 +197,7 @@ KillMode=mixed
 TimeoutStopSec=30s
 UMask=0077
 NoNewPrivileges=yes
-# The normal startup output contains a private admin URL.
+# Older Kickerboard releases print the private admin URL at startup.
 StandardOutput=null
 StandardError=journal
 
@@ -177,7 +208,7 @@ UNIT
 
 if [[ $mode == --dry-run ]]; then render_unit; exit 0; fi
 check_system
-printf 'Installing %s for %s in %s with Node.js %s\n' "$service" "$account" "$app" "$version"
+printf 'Installing %s for %s in %s with Node.js %s (%s port %s)\n' "$service" "$account" "$app" "$version" "$scheme" "$effective_port"
 render_unit | "${privileged[@]}" install -o root -g root -m 0644 /dev/stdin "$unit"
 "${privileged[@]}" systemctl daemon-reload
 "${privileged[@]}" systemctl enable "$service"
@@ -186,5 +217,14 @@ render_unit | "${privileged[@]}" install -o root -g root -m 0644 /dev/stdin "$un
 sleep 2
 systemctl is-active --quiet "$service" || fail "Service is not active. Check sudo journalctl -u $service -n 50."
 echo 'Kickerboard is running and enabled at boot.'
+mdns_unit=${unit%/*}/kickerboard-mdns.service
+if [[ -r $mdns_unit && $scheme == http ]] && systemctl is-active --quiet kickerboard-mdns.service; then
+  alias_name=$(awk '$1 == "ExecStart=/usr/local/libexec/kickerboard-mdns" {print $3; exit}' "$mdns_unit")
+  if [[ $alias_name =~ ^[a-z0-9-]+\.local$ ]]; then
+    suffix=":$effective_port"
+    if [[ $effective_port == 80 ]]; then suffix=''; fi
+    echo "Avahi: http://$alias_name$suffix"
+  fi
+fi
 echo 'Status: systemctl status kickerboard.service'
 echo 'Run this script with --admin-url to display the private link.'

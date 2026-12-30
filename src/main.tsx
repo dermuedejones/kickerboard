@@ -274,8 +274,8 @@ function App() {
       const updated = await result.json()
       if (!result.ok) throw new Error(updated.error)
       if (resource === 'branding') setBranding(updated)
-      else if (!resource.startsWith('auth/')) setData(updated)
-      if (!['state','score','extra-game','game/delete','tournament/delete','branding'].includes(resource)) {
+      else if (!resource.startsWith('auth/') && resource !== 'network/settings') setData(updated)
+      if (!['state','score','extra-game','game/delete','tournament/delete','branding','network/settings'].includes(resource)) {
         const next = (await getSession()).session
         if (!next.admin || next.playerId) forgetAdminKey()
         else if (resource === 'auth/admin') rememberAdminLogin((body as {key:string}).key)

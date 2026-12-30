@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.4** · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.5** · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [Kommandozeile](#kommandozeile) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -70,13 +70,13 @@ bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
 **Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.4/install-systemd.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
 ```
 
-**Admin-Zugang.** Nur `--admin-url` zeigt den geheimen Link im privaten Terminal. Der Dienst verwirft die normale Startausgabe, damit der Link nicht ins Systemprotokoll gelangt. Auf einem Pi ohne Bildschirm kannst du am PC mit `ssh -L 3000:127.0.0.1:3000 benutzer@kickertisch` eine Verbindung zum Pi öffnen. Ersetze Benutzer, Rechnername und gegebenenfalls den Port. Lass die Sitzung offen und öffne den ausgegebenen `localhost`-Link am PC. Bei einem eigenen Zertifikat verwendet der Link dessen DNS-Namen.
+**Admin-Zugang.** Der Installer zeigt den geheimen Link nur mit `--admin-url` im privaten Terminal. Im Systemprotokoll stehen die öffentlichen Adressen ohne Zugangsschlüssel. Auf einem Pi ohne Bildschirm kannst du am PC mit `ssh -L 3000:127.0.0.1:3000 benutzer@kickertisch` eine Verbindung zum Pi öffnen. Ersetze Benutzer, Rechnername und gegebenenfalls den Port. Lass die Sitzung offen und öffne den ausgegebenen `localhost`-Link am PC. Bei einem eigenen Zertifikat verwendet der Link dessen DNS-Namen.
 
 **Betrieb.** Der Dienst arbeitet unter deinem Benutzerkonto mit dem ursprünglichen Startprogramm. In-App-Updates, Backups, `data/`, `.kickerboard/` und `.env` bleiben am selben Platz. Trage dauerhafte Einstellungen wie `PORT`, `HTTPS_HOST` und `BOT_KEY` in die vorhandene `.env` neben `server.ts` ein. Starte nach Änderungen den Dienst neu. Für FFmpeg benötigt das Dienstkonto auch Zugriff auf die jeweiligen Kamera- und Audiogeräte.
 
@@ -90,6 +90,47 @@ bash install-systemd.sh --admin-url
 
 Der Installer speichert den absoluten Node-Pfad, damit der Start ohne Anmeldung und ohne fnm-Shell funktioniert. Führe ihn nach einem Wechsel des Node-Pfads oder nach einem Umzug der App erneut aus. Mit `--dir "$HOME/Kickerboard"` und `--node "$(command -v node)"` kannst du beide Pfade vorgeben. Wenn du das Skript als root aufrufst, gib mit `--user` ein normales Dienstkonto an. Ein fremder Dienst gleichen Namens bleibt geschützt.
 
+### Port 80 und Hauptadresse
+
+**HTTP auf Port 80** ermöglicht den Aufruf über `http://kickerboard.local` ohne Portangabe. Nutze das nur im vertrauten Heimnetz. HTTP ist unverschlüsselt und auf Handys im WLAN funktioniert Web Push damit nicht. Für HTTPS mit Push richte zuerst [HTTPS und Vertrauen in das Zertifikat](#einmalig-das-lokale-zertifikat-einrichten) ein und verwende stattdessen `--port 443`. Eine Portangabe allein schaltet HTTPS weder ein noch aus.
+
+Ein App-Update lässt bestehende systemd-Dienste unverändert. Führe für den Wechsel einmal die neuen Installer als Besitzer der App aus. Das Beispiel verwendet WLAN auf `wlan0` und das eigene Benutzerkonto für den Avahi-Helfer. Prüfe vorher mit `ss -ltn 'sport = :80'`, ob ein anderer Dienst den Port belegt. Der Installer startet Kickerboard neu.
+
+```bash
+cd ~/Kickerboard
+scripts=scripts
+if [ -f .kickerboard/state.json ]; then
+  active=$(node -p "require('./.kickerboard/state.json').active")
+  scripts=".kickerboard/versions/$active/scripts"
+fi
+bash "$scripts/setup-avahi.sh" --service-user "$(id -un)"
+bash "$scripts/install-systemd.sh" --port 80
+node "$scripts/kickerboard.mjs" status
+```
+
+Der Dienst läuft weiterhin unter dem normalen Benutzerkonto. Nur bei Ports unter 1024 erhält er über systemd `CAP_NET_BIND_SERVICE`. Andere Node-Anwendungen bleiben unverändert. Wiederhole `--port 80` bei jeder Neuinstallation des Dienstes. Ohne `--port` gilt wieder `PORT` aus der vorhandenen `.env` oder 3000. Der Installer ändert die Datei nicht. Installiere den Dienst bei einem Wechsel von oder zu einem niedrigen Port erneut.
+
+Öffne die Adresse zunächst auf einem zweiten Gerät im WLAN. Wähle als Hauptleitung unter **Einstellungen → Hauptadresse** den gewünschten Namen, zum Beispiel `kickerboard.local`, und prüfe die Vorschau. Gib nur den Namen ohne Protokoll, Port oder Pfad ein. Nach dem Speichern verwenden neue Spielerlinks, Admin-Einladungen und QR-Codes diese Adresse. Vorhandene Ausdrucke musst du neu erstellen. Die Auswahl richtet keinen DNS-Eintrag ein. Verwende nur einen Namen, den du selbst kontrollierst. Bei HTTPS muss das Zertifikat zum Namen passen.
+
+Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Im Automatikmodus nutzt HTTP einen in der `.env` vorgegebenen `HTTP_HOST` oder den vom neuen Avahi-Helfer bestätigten Namen. Sonst stehen die Netzwerkadressen des Servers zur Verfügung. Beim Aufruf von einem anderen Gerät bleibt ohne bevorzugten Namen die verwendete Browseradresse erhalten. Bei einem Reverse Proxy bleiben Protokoll und Port des externen Aufrufs erhalten.
+
+### Kommandozeile
+
+Die Datei `scripts/kickerboard.mjs` läuft direkt mit Node.js 24 auf dem Server. Du findest sie auch als [Einzeldownload](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/kickerboard.mjs). Nach einem Update verwende für `scripts` den Versionsordner [aus dem Beispiel oben](#port-80-und-hauptadresse).
+
+| Befehl im Kickerboard-Ordner | Ausgabe |
+| --- | --- |
+| `node "$scripts/kickerboard.mjs" status` | Serverversion, Laufzeit, SQLite und Adressen. Auf systemd-Systemen zusätzlich Dienststatus und Autostart für Kickerboard, mDNS und Avahi. |
+| `node "$scripts/kickerboard.mjs" urls` | Netzwerkadressen des laufenden Servers, Hauptadresse zuerst |
+| `node "$scripts/kickerboard.mjs" health` | Lokaler Test von Server und Datenbank, bei Ausfall Rückgabewert 1 |
+| `node "$scripts/kickerboard.mjs" health --json` | Derselbe Test für die automatische Überwachung |
+| `node "$scripts/kickerboard.mjs" admin-url` | Geheimer Zugang aus der lokalen Schlüsseldatei, auch bei gestopptem Server |
+| `node "$scripts/kickerboard.mjs" admin-url --network` | Geheimer Zugang mit der ersten Netzwerkadresse des laufenden Servers |
+
+**Geheime Links nur im privaten Terminal anzeigen.** Wer den Link hat, bekommt die Rechte der Hauptleitung. Prüfe vor dem Öffnen die Zieladresse. Teile den Link und Screenshots davon mit niemandem. Die Statusabfrage sendet keinen Schlüssel. Sie prüft über die lokale Schnittstelle, ob die App und ihre Datenbank antworten. Die Erreichbarkeit im WLAN prüfst du separat von einem anderen Gerät.
+
+Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI berücksichtigt einen mit dem Installer gesetzten Port. Bei einem abweichenden Startport kannst du ihn mit `--port 80` ausdrücklich angeben. Verwende für dauerhaftes HTTPS die Einstellungen der `.env`.
+
 ### WLAN-Adresse mit Avahi
 
 Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Netz bekannt. Wenn der Speedport den Gerätenamen des Pi noch zur Ethernet-Adresse auflöst, kannst du für Kickerboard eine zweite Adresse einrichten. Standardmäßig verweist `kickerboard.local` auf die aktuelle IPv4-Adresse von `wlan0`. Der bisherige Gerätename, der Router, die WLAN-Verbindung und die `.env` bleiben unverändert.
@@ -98,16 +139,31 @@ Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Ne
 2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.4/setup-avahi.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/setup-avahi.sh
 less setup-avahi.sh
 bash setup-avahi.sh --dry-run
 bash setup-avahi.sh
 bash setup-avahi.sh --status
 ```
 
-3. Öffne auf einem zweiten Gerät im gleichen WLAN bei Standardkonfiguration **http://kickerboard.local:3000**. Bei aktiviertem HTTPS passe zuerst den Namen wie unten beschrieben an. Auf Linux kannst du mit `avahi-resolve -4 -n kickerboard.local` testen. Ein normales `nslookup` fragt meist nur den DNS-Server ab und kann trotz funktionierendem mDNS scheitern.
+3. Öffne auf einem zweiten Gerät im gleichen WLAN bei Standardkonfiguration **http://kickerboard.local:3000**, mit `--port 80` **http://kickerboard.local**. Bei aktiviertem HTTPS passe zuerst den Namen wie unten beschrieben an. Auf Linux kannst du mit `avahi-resolve -4 -n kickerboard.local` testen. Ein normales `nslookup` fragt meist nur den DNS-Server ab und kann trotz funktionierendem mDNS scheitern.
 
 Der separate Dienst `kickerboard-mdns.service` startet beim Hochfahren. Er prüft die Adresse regelmäßig, zieht den Eintrag bei Verbindungsverlust zurück und übernimmt bei erneuter Verbindung die neue Adresse. Er wechselt dabei nicht auf Ethernet. Die gewählte Netzwerkkarte bestimmt die IP-Adresse für den Namen. Avahi kann ihn auf allen für Avahi freigegebenen Schnittstellen bekannt machen. Die Auswahl beschränkt den Serverzugriff nicht. Gastnetze mit Client-Isolation, gesperrtes Multicast und Geräte ohne mDNS-Unterstützung können die Verbindung verhindern.
+
+**D-Bus-Fehler bei laufendem Avahi.** Ein bereits gestarteter Avahi-Dienst kann weiterlaufen. Die überarbeitete Skriptversion mit `--check` prüft die Namensabfrage unter deinem Login und über einen kurzlebigen systemd-Dienst mit denselben Schutzoptionen wie der Helfer. Sie benötigt sudo und ändert keine installierten Dienste. Das ursprüngliche Skript aus v1.9.4 kennt diese Option noch nicht. Prüfe mit `bash setup-avahi.sh --help`, welche Fassung du hast.
+
+```bash
+bash setup-avahi.sh --check
+```
+
+Scheitert nur der Test mit `DynamicUser=yes`, kannst du ein vorhandenes normales Linux-Konto auswählen. Verwende möglichst ein eigenes Konto mit wenigen Rechten. Das Beispiel nimmt dein aktuelles Konto und installiert den Helfer nur bei erfolgreicher Prüfung. Ergänze bei Bedarf dieselben Optionen `--name` und `--interface` bei beiden Aufrufen.
+
+```bash
+bash setup-avahi.sh --check --service-user "$(id -un)" &&
+  bash setup-avahi.sh --service-user "$(id -un)"
+```
+
+Wenn bereits die Abfrage unter deinem Login scheitert, prüfe `systemctl status dbus.service avahi-daemon.service` und die Einstellung `enable-dbus` in `/etc/avahi/avahi-daemon.conf`. Eine Änderung des Dienstkontos hilft bei diesem Befund normalerweise nicht.
 
 **HTTPS und QR-Codes.** Für das eingebaute lokale HTTPS setze `HTTPS_HOST=kickerboard.local` in der bestehenden `.env` neben `server.ts`. Lass `HTTPS_KEY` und `HTTPS_CERT` weg. Starte Kickerboard mit `sudo systemctl restart kickerboard.service` oder von Hand neu. Richte auf jedem Gerät das [Vertrauen in die lokale CA](#einmalig-das-lokale-zertifikat-einrichten) ein und öffne **https://kickerboard.local:3000**. Erstelle QR-Codes für diese Adresse neu und aktiviere Push bei Bedarf erneut. Öffentliche Zertifikate gibt es nur für geeignete [öffentliche Namen](#eigene-zertifikate).
 
