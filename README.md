@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.5** · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [Kommandozeile](#kommandozeile) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.6** · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [Kommandozeile](#kommandozeile) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -70,7 +70,7 @@ bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
 **Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/install-systemd.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
@@ -116,7 +116,7 @@ Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Im Automati
 
 ### Kommandozeile
 
-Die Datei `scripts/kickerboard.mjs` läuft direkt mit Node.js 24 auf dem Server. Du findest sie auch als [Einzeldownload](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/kickerboard.mjs). Nach einem Update verwende für `scripts` den Versionsordner [aus dem Beispiel oben](#port-80-und-hauptadresse).
+Die Datei `scripts/kickerboard.mjs` läuft direkt mit Node.js 24 auf dem Server. Du findest sie auch als [Einzeldownload](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/kickerboard.mjs). Nach einem Update verwende für `scripts` den Versionsordner [aus dem Beispiel oben](#port-80-und-hauptadresse).
 
 | Befehl im Kickerboard-Ordner | Ausgabe |
 | --- | --- |
@@ -139,7 +139,7 @@ Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Ne
 2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.5/setup-avahi.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.6/setup-avahi.sh
 less setup-avahi.sh
 bash setup-avahi.sh --dry-run
 bash setup-avahi.sh
@@ -580,7 +580,7 @@ HTTPS_KEY=/etc/kickerboard/tls/privkey.pem
 3. Passe die Beispielpfade an. Unter Windows kannst du etwa `C:/Kicker-Zertifikate/fullchain.pem` und `C:/Kicker-Zertifikate/privkey.pem` verwenden. Der Dienst muss beide PEM-Dateien lesen können. Schütze den privaten Schlüssel vor anderen Nutzern. Automatisiere die Erneuerung mit dem ACME-Client, aktualisiere beide Dateien und starte danach den Dienst mit `sudo systemctl restart kickerboard.service` neu.
 4. Öffne auf den Geräten den vollständigen Namen mit Port, im Beispiel `https://kicker.example.org:3000`. Prüfe, dass keine Warnung erscheint. Erstelle QR-Codes für diese Adresse neu.
 
-Für die Steuerung der direkt angeschlossenen Serverkamera brauchst du lokalen Zugriff über `localhost`. Dafür eignet sich die automatische lokale CA oder ein HTTPS-Reverse-Proxy vor dem lokalen HTTP-Server. Beim Proxy leite den ursprünglichen Host und `X-Forwarded-Proto: https` weiter.
+Für die [Steuerung der Serverkamera](#kamera-am-server-pc-mit-ffmpeg) öffne als Hauptleitung die direkte Adresse im Heimnetz. Zugriffe über einen Reverse Proxy mit Weiterleitungsheadern sind dafür gesperrt. Nutze bei HTTPS einen Namen, der im Serverzertifikat steht.
 
 ## Spielaufruf und Push-Nachrichten
 
@@ -730,9 +730,23 @@ Die Kamera ist per USB angeschlossen oder im Rechner eingebaut, auf dem Kickerbo
    .\Start.ps1
    ```
 
-3. Öffne **auf dem Server-PC** den geheimen Admin-Link aus dem Startfenster mit `localhost` und dem angehängten Schlüssel. Bei automatischem HTTPS beginnt er mit `https://localhost:3000`. Nur lokal kann die Turnierleitung die Server-Kamera suchen, öffnen und freigeben. Die WLAN-Adresse und die Cloud-Vorschau bieten diese Steuerung nicht.
+3. Öffne den geheimen Link der **Hauptleitung** am Handy oder PC im selben privaten Netz. Die [Kommandozeile](#kommandozeile) zeigt ihn mit `admin-url --network` im privaten Terminal an. Prüfe den Zielnamen vor dem Öffnen. Eine Anmeldung auf `localhost` gilt nicht automatisch auf `kickerboard.local`. Am Server selbst funktioniert weiterhin der Link mit `localhost`.
 4. Wähle **Tischkamera → Server-PC → Kameras suchen**. Wähle die Kamera aus und klicke **Vorschau starten**. Die private Vorschau schließt sich nach 60 Sekunden oder beim Verlassen der Kameraansicht.
 5. Prüfe den Bildausschnitt und wähle **Live übertragen**. Beende die Übertragung ausdrücklich mit **Übertragung beenden**. Auch das Turnierende oder das Beenden des Servers schaltet die Übertragung ab.
+
+**Raspberry Pi ohne Bildschirm** · Für die Fernsteuerung verbindest du dich direkt mit dem Pi, zum Beispiel über `kickerboard.local`, die konfigurierte Hauptadresse oder seine private IPv4-Adresse. Verwende den tatsächlichen Port des Dienstes. Befinden sich Handy und Server im privaten IPv4-Netz, kann die Hauptleitung die Kamera steuern. Die App sperrt diese Steuerung bei erkennbaren Proxy-Anfragen und für Spieler mit persönlichen Admin-Rechten im WLAN. Ein aktives Livebild kann die Turnierleitung weiterhin beenden. Das Server-Mikrofon und die Sendelautstärke bleiben auf `localhost` beschränkt.
+
+Bei HTTP im WLAN wählt Kickerboard für die Hauptleitung **Server-PC** vor, wenn der Browser keine eigene Kamera anbietet. Der Pi greift auf die USB-Kamera zu. Das Handy braucht dafür keine Kamerafreigabe. Verwende vorzugsweise [HTTPS](#https-im-heimnetz-ohne-dns). HTTP überträgt das Bild und die Sitzung unverschlüsselt. Gib den Port nicht im Internet frei.
+
+Prüfe bei einer leeren Geräteliste auf dem Pi die FFmpeg-Installation und die Videogeräte.
+
+```bash
+ffmpeg -version
+ls -l /dev/video*
+systemctl show kickerboard.service -p User
+```
+
+Der Dienstbenutzer braucht Lese- und Schreibzugriff auf das Videogerät. Gehört es zur Gruppe `video`, prüfe mit `id BENUTZER` die Gruppen dieses Kontos. Falls die Gruppe fehlt, füge das Konto mit `sudo usermod -aG video BENUTZER` hinzu und starte den Dienst mit `sudo systemctl restart kickerboard` neu. Ersetze `BENUTZER` durch den angezeigten Namen. Die Kamera kann mehrere Einträge haben. Wähle den USB-Videoeingang, der in der Vorschau das Tischbild liefert.
 
 ### Kamera im Browser ohne FFmpeg
 

@@ -14,9 +14,17 @@ async function loaded(page) {
   await page.waitForFunction(() => document.querySelector('.camera-stage img')?.naturalWidth > 0)
 }
 
-test('A private host preview closes on tab change, a published feed outlives the admin browser', async t => {
-  const root = 'scratch/host-dist'
+const root = 'scratch/host-dist'
+test.before(async () => {
   await build({ build: { outDir: root }, logLevel: 'error' })
+})
+
+test('A private host preview closes on tab change, a published feed outlives the admin browser',
+  t => exerciseCamera(t))
+test('The main admin can preview and broadcast the server camera over HTTP at kickerboard.local',
+  t => exerciseCamera(t, 'kickerboard.local'))
+
+async function exerciseCamera(t, httpHostname) {
   const frames = ['anna', 'jonas'].map(name => readFileSync('public/images/' + name + '.jpg'))
   const opened = []
   let probes = 0
@@ -38,8 +46,11 @@ test('A private host preview closes on tab change, a published feed outlives the
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+  const url = 'http://' + (httpHostname || '127.0.0.1') + ':' + server.address().port
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+    args: httpHostname ? ['--no-proxy-server', '--host-resolver-rules=MAP ' + httpHostname + ' 127.0.0.1, MAP * ~NOTFOUND'] : [],
+  })
   t.after(() => browser.close())
   const errors = []
   async function visit(admin = false) {
@@ -48,16 +59,25 @@ test('A private host preview closes on tab change, a published feed outlives the
     page.setDefaultTimeout(10000)
     page.on('pageerror', e => errors.push(e.message))
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()) })
-    await page.goto(admin ? url + '/#admin/' + adminKey : url)
+    page.on('request', r => {
+      if (r.url().endsWith('/api/camera/demo-cup') && ['PUT', 'POST'].includes(r.method()))
+        errors.push('Unexpected browser camera upload')
+    })
+    await page.goto(admin ? url + '/#admin/' + adminKey : url).catch(() => assert.fail('Navigation failed at ' + url))
     await button(page, 'Tischkamera').click()
     return page
   }
 
   const guest = await visit()
   const admin = await visit(true)
+  if (httpHostname) {
+    assert.equal(await admin.evaluate(() => window.isSecureContext), false)
+    assert.equal(await admin.evaluate(() => !!navigator.mediaDevices?.getUserMedia), false)
+  }
   assert.equal(await button(guest, 'Server-PC').count(), 0)
-  await button(admin, 'Server-PC').click()
+  if (!httpHostname) await button(admin, 'Server-PC').click()
   await button(admin, 'Kameras suchen').waitFor()
+  assert.equal(await button(admin, 'Server-PC').getAttribute('aria-pressed'), 'true')
   assert.equal(probes, 0)
   await button(admin, 'Kameras suchen').click()
   await admin.getByLabel('Server-Kamera').selectOption({ label: 'USB-Kamera' })
@@ -69,7 +89,8 @@ test('A private host preview closes on tab change, a published feed outlives the
     await loaded(admin)
     await admin.getByText('Vorschau', { exact: true }).waitFor()
     assert.ok(await picture(admin).isVisible())
-    assert.equal((await guest.request.get(url + '/api/camera/demo-cup')).status(), 204)
+    assert.equal(await guest.evaluate(async () => (await fetch('/api/camera/demo-cup')).status), 204)
+    assert.equal(await admin.evaluate(async () => (await fetch('/api/camera/demo-cup?public=1')).status), 204)
     assert.equal(await picture(guest).getAttribute('src'), null)
   }
   await privatePreview()
@@ -98,9 +119,10 @@ test('A private host preview closes on tab change, a published feed outlives the
   assert.equal(stopped, 1)
   const returning = await visit(true)
   await loaded(returning)
+  if (httpHostname) assert.equal(await button(returning, 'Mikrofone suchen').count(), 0)
   await button(returning, 'Übertragung beenden').click()
   await guest.getByText('Keine Liveübertragung').waitFor()
   assert.equal(await picture(guest).getAttribute('src'), null)
   assert.equal(stopped, 2)
   assert.deepEqual(errors, [])
-})
+}

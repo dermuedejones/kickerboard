@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { captureHostCamera, captureHostMicrophone, listHostCameras, listHostMicrophones, type HostDevice } from './hostCamera.ts'
 import { audioChannel, uploadSamples, type CameraAudio } from './cameraAudio.ts'
+import { directCameraRequest, directLocalRequest } from './networkAccess.ts'
 import type { State } from './types.ts'
 
 const lifetime = 6_000
@@ -35,13 +36,6 @@ type HostFeed = Frame & {
 }
 type Feed = BrowserFeed | HostFeed
 
-// A LAN or proxy client must never be able to turn on a physical host camera.
-export function directLocalRequest(req: IncomingMessage) {
-  return ['::1', '::ffff:127.0.0.1', '127.0.0.1'].includes(req.socket.remoteAddress ?? '')
-    && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(req.headers.host || '')
-    && !Object.keys(req.headers).some(key => /^(forwarded$|x-forwarded-|x-real-ip$|via$)/i.test(key))
-}
-
 // Inspect the JPEG's frame header before sending it to the browsers' decoders.
 function validFrame(bytes: Buffer) {
   if (bytes.length < 16 || bytes.readUInt16BE() !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) return false
@@ -61,7 +55,7 @@ function validFrame(bytes: Buffer) {
   return false
 }
 
-export function createCamera(source = localSource) {
+export function createCamera(source = localSource, knownHost: (host:string)=>boolean = () => false) {
   const feeds = new Map<string, Feed>()
   const errors = new Map<string, string>()
   let devices: HostDevice[] = []
@@ -129,7 +123,7 @@ export function createCamera(source = localSource) {
   }
 
   async function camera(path: string, req: IncomingMessage, res: ServerResponse,
-    state: Pick<State, 'tournaments'>, session: { admin: boolean }, body: Record<string,unknown> = {}) {
+    state: Pick<State, 'tournaments'>, session: { admin: boolean, playerId?:string|null }, body: Record<string,unknown> = {}) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -154,9 +148,10 @@ export function createCamera(source = localSource) {
     const previous = feeds.get(id)
     if (previous?.kind === 'browser' && previous.expires <= Date.now()) remove(id)
     const feed = feeds.get(id)
-    const allowed = session.admin && directLocalRequest(req)
+    const local = session.admin && directLocalRequest(req)
+    const videoAllowed = () => local || (session.admin && session.playerId === null && directCameraRequest(req, knownHost))
     if (route[2] === '/gain') {
-      if (!session.admin || (feed?.kind === 'host' && !allowed) ||
+      if (!session.admin || (feed?.kind === 'host' && !local) ||
         (feed?.kind === 'browser' && req.headers['x-camera-key'] !== feed.key))
         return finish(403, 'Nur die sendende Turnierleitung kann die Lautstärke einstellen.')
       if (!feed?.audio) return finish(409, 'Das Mikrofon ist ausgeschaltet.')
@@ -201,15 +196,19 @@ export function createCamera(source = localSource) {
     }
     if (route[2] === '/host') {
       if (!session.admin) return finish(403, 'Nur für die Turnierleitung.')
+      const allowed = videoAllowed()
       if (req.method === 'GET') {
         const phase = feed?.kind !== 'host' ? 'off' : !feed.preview ? 'live' : allowed ? 'preview' : 'off'
-        const mic = allowed && feed?.kind === 'host' && !feed.preview ? {
+        const mic = local && feed?.kind === 'host' && !feed.preview ? {
           microphone: feed.microphone?.name, audioError: feed.audioError,
         } : {}
-        return json({ allowed, phase, error: allowed ? errors.get(id) : undefined, ...mic })
+        return json({ allowed, phase, error: allowed ? errors.get(id) : undefined, ...mic,
+          ...(allowed && !local ? {videoOnly:true} : {}) })
       }
-      if (!allowed) return finish(403, 'Öffne den Admin-Link mit localhost auf dem Server-PC.')
+      if (!allowed) return finish(403, 'Öffne den Link der Hauptleitung direkt im Heimnetz oder nutze localhost am Server-PC.')
       if (req.method !== 'POST') return finish(405, 'Methode nicht erlaubt.')
+      if (!local && !['list','preview','publish','stop'].includes(String(body?.action)))
+        return finish(403, 'Das Server-Mikrofon lässt sich nur über localhost steuern.')
       switch (body?.action) {
         case 'microphones': {
           if (feed?.kind !== 'host' || feed.preview) return finish(409, 'Starte zuerst die Liveübertragung.')
@@ -284,7 +283,7 @@ export function createCamera(source = localSource) {
       if (feed.kind === 'host' && feed.preview) {
         // The spectator dashboard can share the local administrator's session.
         const publicOnly = new URL(req.url || '/', 'http://localhost').searchParams.has('public', '1')
-        if (!allowed || publicOnly) return finish(204)
+        if (publicOnly || !videoAllowed()) return finish(204)
       }
       res.setHeader('ETag', feed.tag!)
       if (feed.audio?.id) res.setHeader('X-Camera-Audio',feed.audio.id)
@@ -304,6 +303,7 @@ export function createCamera(source = localSource) {
       return void res.end(JSON.stringify({ key }))
     }
     if (req.method === 'DELETE') {
+      if (feed?.kind === 'host' && feed.preview && !videoAllowed()) return finish(204)
       const key = req.headers['x-camera-key']
       if (!key || (feed?.kind === 'browser' && key === feed.key)) remove(id)
       return finish(204)

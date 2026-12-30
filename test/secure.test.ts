@@ -5,6 +5,7 @@ import { request } from 'node:https'
 import test from 'node:test'
 import { createServer } from '../server.ts'
 import { localHttps } from '../src/localHttps.ts'
+import { demoId } from '../src/seed.ts'
 
 test('trusted HTTPS serves the worker and advertises the chosen LAN name for access links', async t=>{
   mkdirSync('scratch',{recursive:true})
@@ -14,7 +15,7 @@ test('trusted HTTPS serves the worker and advertises the chosen LAN name for acc
   const tls=localHttps({args:[],env:{HTTPS_HOST:host},dir,addresses:['192.168.178.44']})!
   const ca=readFileSync(tls.rootPath!)
   const adminKey=crypto.randomUUID()
-  const server=createServer({database:':memory:',root:'public',tls,adminKey})
+  const server=createServer({database:':memory:',root:'public',tls,adminKey,demo:true})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>server.close())
@@ -46,6 +47,8 @@ test('trusted HTTPS serves the worker and advertises the chosen LAN name for acc
   assert.match((await send('/sw.js')).text,/showNotification/)
   assert.equal((await send('/api/auth/admin',{key:adminKey})).status,200)
   assert.ok(cookie)
+  const camera = await send('/api/camera/'+demoId+'/host')
+  assert.deepEqual(JSON.parse(camera.text),{allowed:true,phase:'off',videoOnly:true})
   const info=await send('/api/network')
   assert.deepEqual(JSON.parse(info.text),{origins:['https://'+host+':'+port]})
   assert.equal((await send('/api/network/settings',{hostname:'other.fritz.box',revision:0})).status,400)

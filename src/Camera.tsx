@@ -7,7 +7,7 @@ import { Select, useApp } from './ui'
 import type { Tournament } from './types'
 import './camera.css'
 
-type HostState = { allowed: boolean, phase: 'off' | 'preview' | 'live', error?: string, microphone?: string, audioError?: string }
+type HostState = { allowed: boolean, videoOnly?: boolean, phase: 'off' | 'preview' | 'live', error?: string, microphone?: string, audioError?: string }
 type HostDevice = { id: string, name: string }
 type HostAction = 'list' | 'preview' | 'publish' | 'stop' | 'microphones' | 'mic-on' | 'mic-off'
 
@@ -103,7 +103,7 @@ function useServerCamera(url: string, enabled: boolean) {
       } else {
         setInputs([])
         privatePreview.current = action === 'preview'
-        setInfo({ allowed: true, phase: action === 'publish' ? 'live' : action === 'preview' ? 'preview' : 'off' })
+        setInfo({ allowed: true, videoOnly:info.videoOnly, phase: action === 'publish' ? 'live' : action === 'preview' ? 'preview' : 'off' })
       }
     } catch {
       if (current === operation.current) setError('Keine Antwort von der Server-Kamera. Prüfe die Verbindung zum Server-PC.')
@@ -301,7 +301,7 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
   const request = useRef(0)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [selected, select] = useState('')
-  const [source, setSource] = useState<'browser' | 'server'>('browser')
+  const [choice, setSource] = useState<'browser' | 'server'>()
   const [visible, setVisible] = useState(false)
   const [phase, setPhase] = useState<'off' | 'opening' | 'preview' | 'starting' | 'live'>('off')
   const [error, setError] = useState('')
@@ -316,7 +316,8 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
   const serverLive = host.info?.phase === 'live'
   const local = phase === 'preview' || sending
   const available = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
-  const localhost = location.protocol + '//localhost' + (location.port ? ':' + location.port : '')
+  const source = choice ?? (!available && host.info?.allowed ? 'server' : 'browser')
+  const canControlMic = !!host.info?.allowed && !host.info.videoOnly
 
   // Suspend viewing when the camera tab is hidden. A running broadcast stays on.
   useEffect(() => {
@@ -461,14 +462,15 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
             <button className="btn outline" onClick={findDevices}><Search size={16}/>Kameras suchen</button>}
         </div>
       </> : window.isSecureContext ? <p>Der Browser bietet keinen Kamerazugriff an. Versuche es mit einem aktuellen Browser oder wähle „Server-PC“.</p>
-        : <p>Über die HTTP-Netzwerkadresse erlaubt der Browser keinen Kamerazugriff. Öffne am Server-PC den Admin-Link aus dem Startfenster mit <strong>{localhost}</strong>. Andere Geräte benötigen zum Senden HTTPS.</p>}
+        : <p>Die Kamera dieses Geräts benötigt HTTPS oder localhost. Für die USB-Kamera am Raspberry Pi oder PC wähle <strong>Server-PC</strong>.</p>}
     </div>}
     {idle && admin && !t.finished && source === 'server' && <div className="camera-idle">
       <h3>Kamera am Server-PC</h3>
       {!host.info ? <p>Server wird geprüft …</p> : !host.info.allowed
-        ? <p>Öffne auf dem Server-PC den Admin-Link aus dem Startfenster mit <strong>{localhost}</strong>. Über die Netzwerkadresse kannst du das Livebild ansehen.</p>
+        ? <p>Öffne den Link der Hauptleitung direkt im Heimnetz über die Hauptadresse oder die lokale IP des Servers. Am Server-PC kannst du auch localhost verwenden.</p>
         : <>
-          <p>FFmpeg liest die angeschlossene Kamera direkt am Server-PC. Nach der Freigabe läuft die Übertragung auch bei geschlossenem Browser weiter.</p>
+          <p>FFmpeg liest die Kamera am Raspberry Pi oder PC. Nach der Freigabe läuft das Bild auch bei geschlossenem Browser weiter.</p>
+          {host.info.videoOnly && !window.isSecureContext && <p className="hint small">HTTP ist unverschlüsselt. Nutze nur ein vertrautes Netzwerk.</p>}
           {host.devices.length > 0 && <Select label="Server-Kamera" value={host.selected} onChange={host.select} disabled={!!host.busy}>
             {host.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
           </Select>}
@@ -481,7 +483,8 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
         </>}
     </div>}
     {privateFeed && <div className="camera-controls">
-      <p>{watching ? 'Private Vorschau für 60 Sekunden. Nach der Freigabe sehen alle das Livebild. Du kannst dann ein Mikrofon zuschalten.'
+      <p>{watching ? 'Private Vorschau für 60 Sekunden. Erst nach der Freigabe sehen alle das Livebild.' +
+        (canControlMic ? ' Du kannst dann ein Mikrofon zuschalten.' : ' Das Server-Mikrofon lässt sich nur über localhost einschalten.')
         : 'Warte auf ein Kamerabild vom Server-PC …'}</p>
       <button className="btn outline" disabled={!!host.busy} onClick={() => host.run('stop')}>Schließen</button>
       <button className="btn primary" disabled={!!host.busy || !watching} onClick={() => host.run('publish')}>
@@ -493,7 +496,7 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
         : sending ? 'Lass diese Turnierseite geöffnet. Du kannst zum Spielplan wechseln.'
         : serverLive ? 'Der Server-PC überträgt auch bei geschlossenem Browser weiter.' : 'Livebild vom Kickertisch'}</p>
       {phase === 'preview' && devices.length > 1 && picker}
-      {watching && audio && <CameraSound key={audio} url={url} streamId={audio} monitor={serverLive && host.info?.allowed}/>}
+      {watching && audio && <CameraSound key={audio} url={url} streamId={audio} monitor={serverLive && canControlMic}/>}
       {phase === 'preview' && <>
         <button className="btn outline" onClick={() => stop()}>Schließen</button>
         <button className="btn primary" onClick={() => setPhase('starting')}><Radio size={18}/>Live übertragen</button>
@@ -502,8 +505,8 @@ function CameraPanel({t, admin, active, onMic}: {t: Tournament, admin: boolean, 
         <button className="btn danger" disabled={!!host.busy} onClick={endLive}><Square size={15}/>Übertragung beenden</button>}
     </div>}
     {phase==='live' && publisher && <BrowserMicrophone key={publisher} url={url} publisher={publisher} onMic={setBrowserMic}/>}
-    {serverLive && host.info?.allowed && <ServerMicrophone host={host} audible={!!audio}/>}
-    {admin && ((browserMic && phase==='live' && publisher) || (serverLive && host.info?.allowed && host.info.microphone)) &&
+    {serverLive && canControlMic && <ServerMicrophone host={host} audible={!!audio}/>}
+    {admin && ((browserMic && phase==='live' && publisher) || (serverLive && canControlMic && host.info?.microphone)) &&
       <BroadcastVolume key={'gain-'+publisher} url={url} publisher={publisher} visible={visible && active}/>}
     {!t.finished && (local || watching || admin) && <p className="camera-note">{audio || browserMic ? 'Ton verfügbar' : 'Ohne Ton'} · Keine Aufzeichnung</p>}
   </section>

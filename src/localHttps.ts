@@ -5,6 +5,7 @@ import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { createSecureContext } from 'node:tls'
 import forge from 'node-forge'
+import { privateAddress } from './networkAccess.ts'
 
 type Options = {
   args?: string[]
@@ -16,10 +17,6 @@ type Config = { cert: Buffer, key: Buffer, host: string, lanHosts?: string[], ro
 type Pair = { cert: Buffer, key: Buffer }
 const day = 86_400_000
 const caName = 'Kickerboard Local CA'
-
-function privateAddress(ip: string) {
-  return isIPv4(ip) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
-}
 
 function localAddresses() {
   try {

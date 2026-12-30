@@ -2,6 +2,14 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.6 · 30.12.2026 · Tischkamera im Heimnetz
+
+### Raspberry Pi und Server-PC
+
+- Die Hauptleitung kann eine am Server angeschlossene Kamera direkt im Heimnetz über kickerboard.local, die Hauptadresse oder die private IPv4-Adresse des Servers suchen und steuern. Die Vorschau bleibt bis zur Freigabe privat.
+- Wenn der Browser über HTTP keine eigene Kamera anbietet, öffnet die Tischkamera für die Hauptleitung die Quelle Server-PC. Die Übertragung läuft nach dem Schließen des Tabs weiter.
+- Die Mikrofonsteuerung am Server bleibt auf localhost beschränkt. Die Anleitung erklärt die Einrichtung und die Geräterechte auf dem Raspberry Pi.
+
 ## v1.9.5 · 30.12.2026 · Hauptadresse, Port 80 und Kommandozeile
 
 ### Zugangslinks und QR-Codes

@@ -9,7 +9,8 @@ import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
 import { createNetworkSettings, NetworkError } from './src/networkStore.ts'
 import { httpHost, webOrigin } from './src/networkUrls.ts'
-import { createCamera, directLocalRequest, localSource } from './src/camera.ts'
+import { createCamera, localSource } from './src/camera.ts'
+import { directLocalRequest } from './src/networkAccess.ts'
 import { controlRound, needsLateEntry, queued, reconcile, remainingTime, roundDate } from './src/schedule.ts'
 import { ArtError, generateArt } from './src/art.ts'
 import { BrandingError, createBranding } from './src/branding.ts'
@@ -543,7 +544,7 @@ export function createServer({
   const reactions = createReactions(db)
   const tournamentStats = createTournamentStats(db)
   const push = createPush(db,pushSender)
-  const camera = createCamera(cameraSource)
+  const camera = createCamera(cameraSource, network.cameraHost)
   const load = ():State => JSON.parse(current.get()!.payload as string)
   // Keep the roster available for frequent camera and session checks. Mutating
   // routes always read an independent copy so a rejected edit cannot leak out.
