@@ -686,7 +686,8 @@ export function createServer({
         if (!read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
         if (!version.get()) throw new RequestError(503, 'Datenbank nicht bereit.')
         return response.end(JSON.stringify({app:'kickerboard',status:'ok',version:appVersion,
-          database:'ok',uptimeSeconds:Math.floor(process.uptime()),...networkInfo().sharing}))
+          database:'ok',uptimeSeconds:Math.floor(process.uptime()),activeMatches:liveGoals.activeMatches(),
+          ...networkInfo().sharing}))
       }
       if (read && (pathname === '/api/version' || pathname === '/api/state')) applyDeadlines()
       if (read && pathname === '/api/version') return response.end(JSON.stringify(version.get()))

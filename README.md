@@ -161,6 +161,8 @@ Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im e
 
 Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI berücksichtigt einen mit dem Installer gesetzten Port. Bei einem abweichenden Startport kannst du ihn mit `--port 80` ausdrücklich angeben. Verwende für dauerhaftes HTTPS die Einstellungen der `.env`.
 
+**Pi2help auf demselben Gerät.** Über `GET /api/health` kann der Hub vor einem Neustart prüfen, wie viele Partien gerade live gezählt werden. Das Feld `activeMatches` zählt pro Turnier höchstens eine Partie mit mindestens einem Tor bis zur Bestätigung des Ergebnisses. Die Zahl enthält keine Spieler- oder Spielkennungen. Bei 0:0 und bei manueller Ergebniseingabe kann am Tisch trotzdem gespielt werden. Der Abruf funktioniert nur direkt über die lokale Schnittstelle, zum Beispiel `http://127.0.0.1:80/api/health` bei Port 80.
+
 ### Fernsteuerung per SSH
 
 Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.

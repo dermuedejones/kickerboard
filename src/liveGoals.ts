@@ -31,6 +31,8 @@ export function createLiveGoals(db:DatabaseSync) {
     matchId TEXT NOT NULL, lineup TEXT NOT NULL, goals TEXT NOT NULL
   )`)
   const all = db.prepare('SELECT * FROM live_goals')
+  // Every queue head gets a counter, even before anyone starts scoring.
+  const active = db.prepare("SELECT COUNT(*) AS matches FROM live_goals WHERE goals <> ''")
   const find = db.prepare('SELECT * FROM live_goals WHERE tournamentId = ?')
   const reset = db.prepare(`INSERT OR REPLACE INTO live_goals (tournamentId, matchId, lineup, goals) VALUES (?, ?, ?, '')`)
   const remove = db.prepare('DELETE FROM live_goals WHERE tournamentId = ?')
@@ -96,5 +98,9 @@ export function createLiveGoals(db:DatabaseSync) {
     const [a,b] = scoreOf(row.goals)
     if (score[0]!==a || score[1]!==b) stale()
   }
-  return {sync,read,change,confirm}
+  function activeMatches() {
+    return active.get()!.matches as number
+  }
+
+  return {sync,read,change,confirm,activeMatches}
 }

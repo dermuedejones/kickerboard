@@ -61,6 +61,33 @@ async function setup(t:TestContext,database=':memory:') {
 
 const last=(data:State)=>data.tournaments[0].rounds.at(-1)!.matches.at(-1)!
 
+test('local health counts matches with unconfirmed goals without exposing players or fixtures',async t=>{
+  const {admin,guest}=await setup(t)
+  const data=await admin.state()
+  const cup=data.tournaments[0]
+  data.tournaments.push({...cup,id:'second-cup',name:'Abendrunde',rounds:[
+    {id:'second-round',date:cup.date,matches:[{id:'second-game',a:['demo-jonas'],b:['demo-lena'],score:null}]},
+  ]})
+  const stored=await admin.save(data)
+  async function checkCount(expected:number) {
+    const health=await guest.json<{activeMatches:number}>('health')
+    assert.equal(health.activeMatches,expected)
+    assert.doesNotMatch(JSON.stringify(health),/demo-|second-|Abendrunde|Feierabend-Cup|Jonas Weber|lineup|goals/)
+  }
+  await checkCount(0)
+  let live=await admin.read()
+  for (let i=0;i<5;i++) live=await admin.press(live,'a')
+  await checkCount(1)
+  const other=await admin.json<Counter>('live/second-cup')
+  const scored=await admin.json<Counter>('live/second-cup','POST',{...other,action:'b'})
+  await checkCount(2)
+  await admin.json('live/second-cup','POST',{...scored,action:'undo'})
+  await checkCount(1)
+  assert.deepEqual(await admin.state(),stored)
+  assert.ok((await admin.patch(last(stored),[5,0],live.revision)).ok)
+  await checkCount(0)
+})
+
 test('a late delete cannot discard live goals, and removing another game preserves the live counter',async t=>{
   const {admin,member}=await setup(t)
   const state=await admin.state()
