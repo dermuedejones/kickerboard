@@ -97,9 +97,19 @@ test('automatic sharing keeps the current proxy or VPN origin, including when th
   const proxy = 'https://table.example.org:7456'
   assert.equal(shareChoices(proxy,links,[lan])[0].origin,proxy)
   assert.equal(shareChoices('http://127.0.0.1:3000',unavailable,[lan])[0].origin,lan)
-  assert.deepEqual(shareChoices(dns,unavailable,[]).map(c=>c.origin),[dns,dns,ip])
+  assert.deepEqual(shareChoices(dns,unavailable,[]).map(c=>c.origin),[dns,dns])
   assert.equal(shareChoices(ip,unavailable,[])[0].origin,ip)
   assert.equal(shareChoices(lan,{lan,dns:null,ip},[]).some(c=>c.origin===dns),false)
+})
+
+test('ordinary home DNS and custom ports do not imply a WireGuard endpoint', () => {
+  for (const address of [dns,'https://table.home.arpa:8443','https://10.77.0.1:4433']) {
+    const choices = shareChoices(address,unavailable,[address])
+    assert.equal(choices[0].origin,address)
+    assert.ok(choices.every(c=>c.origin === address && !c.tunnel))
+  }
+  assert.equal(shareChoices('http://localhost:3000',{...unavailable,ip},[])[0].origin,ip)
+  assert.ok(shareChoices(dns,{...unavailable,dns},[]).every(c=>c.origin === dns))
 })
 
 test('public QR links preserve game routes while excluding credentials', () => {
@@ -127,9 +137,9 @@ test('VPN administration requires Kickerboard login and only the owner can issue
   const url = 'http://127.0.0.1:'+await start(server)+'/api/'
   function browser() {
     let cookie = ''
-    return async (path:string,body?:object) => {
+    return async (path:string,body?:object,playerQr=false) => {
       const headers = {
-        cookie,'content-type':'application/json','x-kickerboard-admin-qr':'1',
+        cookie,'content-type':'application/json',[playerQr ? 'x-kickerboard-player-qr' : 'x-kickerboard-admin-qr']:'1',
         'x-forwarded-host':'10.77.0.1:18080','x-forwarded-proto':'http',origin:ip,
       }
       const result = await fetch(url+path,{headers,method:body ? 'POST' : 'GET',body:JSON.stringify(body)})
@@ -145,8 +155,11 @@ test('VPN administration requires Kickerboard login and only the owner can issue
   const info = await (await owner('network')).json()
   assert.deepEqual(info.vpn,{lan,dns,ip})
   assert.ok(!info.origins.includes(lan),'The direct backend has a different port')
+  assert.deepEqual((await (await owner('network',undefined,true)).json()).vpn,{lan,dns,ip})
   advertised = {...advertised,lan:'http://untrusted.example/'}
   assert.equal((await (await owner('network')).json()).vpn.lan,null)
+  assert.deepEqual((await (await owner('network',undefined,true)).json()).vpn,{lan:null,dns,ip})
+  assert.equal((await player('network',undefined,true)).status,403)
   const {token:code} = await (await owner('auth/owner-qr',{})).json()
   assert.equal((await browser()('auth/redeem-owner-qr',{token:code})).status,200)
   const playerId = (await (await owner('state')).json()).players[0].id

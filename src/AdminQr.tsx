@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Ban, ChevronRight, QrCode, ShieldAlert } from 'lucide-react'
-import { AdminAddressPicker, shareAdminAddresses } from './AccessUrl'
+import { AdminAddressPicker, shareAdminAddresses, type AdminAddress } from './AccessUrl'
 import { LoginCard } from './LoginCard'
 import { Dialog, useApp } from './ui'
 
@@ -34,7 +34,7 @@ export function AdminQrButton() {
 function AdminQr() {
   const {session,close} = useApp()
   const owner = session.admin && !session.playerId
-  const [addresses,setAddresses] = useState<string[]>([])
+  const [addresses,setAddresses] = useState<AdminAddress[]>([])
   const [origin,setOrigin] = useState('')
   const [code,setCode] = useState<OwnerCode>()
   const [error,setError] = useState('')
@@ -70,7 +70,7 @@ function AdminQr() {
         const choices = await shareAdminAddresses()
         if (signal.aborted) return
         setAddresses(choices)
-        setOrigin(choices[0])
+        setOrigin(choices[0].origin)
       } catch (e) {
         if (!signal.aborted) setError(message(e))
       }

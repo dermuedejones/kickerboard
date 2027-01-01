@@ -52,9 +52,13 @@ test('VPN players can share the game without admin endpoints or credentials', as
   }
   await tap('Schließen')
   available = false
-  await open()
-  await picker.selectOption(ip)
-  assert.equal(await field.inputValue(),ip+'/#spieler')
+  await tap('Weitere Optionen')
+  await tap('Spiel teilen')
+  await page.locator('img.login-qr').waitFor()
+  assert.ok(await picker.isHidden())
+  assert.equal(await field.inputValue(),dns+'/#spieler')
+  assert.equal(await scanDownload(page,reader),dns+'/#spieler')
+  assert.doesNotMatch(await page.getByRole('dialog').textContent(),/WireGuard|10\.77\.0\.1:18080/)
   assert.deepEqual(restricted,[])
   await tap('Schließen')
 
@@ -73,4 +77,19 @@ test('VPN players can share the game without admin endpoints or credentials', as
   const qr = new URL(await scanDownload(page,reader))
   assert.equal(qr.origin,lan)
   assert.ok(qr.hash.startsWith('#adminqr/') && !qr.hash.includes(adminKey))
+
+  await t.test('A standalone owner keeps the preferred home.arpa origin without a WireGuard destination', async () => {
+    await tap('Schließen')
+    await page.route('**/api/network',route=>route.fulfill({json:{
+      origins:[dns],preferredOrigin:dns,vpn:{lan:null,dns:null,ip:null},
+    }}))
+    await tap('Einstellungen')
+    await tap('Admin-QR-Code')
+    await ownerPicker.waitFor()
+    assert.deepEqual(await ownerPicker.locator('option').evaluateAll(items=>items.map(o=>o.value)),[dns])
+    assert.doesNotMatch(await page.getByRole('dialog').textContent(),/WireGuard|10\.77\.0\.1:18080/)
+    const standalone = new URL(await scanDownload(page,reader))
+    assert.equal(standalone.origin,dns)
+    assert.ok(standalone.hash===qr.hash)
+  })
 })

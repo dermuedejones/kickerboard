@@ -833,14 +833,15 @@ export function createServer({
         if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
         const info = networkInfo()
         const adminQr = !session.playerId && request.headers['x-kickerboard-admin-qr'] === '1'
-        if (!adminQr) return response.end(JSON.stringify(info.sharing))
-        // The proxy port may differ from the backend. For owner credentials
+        const playerQr = request.headers['x-kickerboard-player-qr'] === '1'
+        if (!adminQr && !playerQr) return response.end(JSON.stringify(info.sharing))
+        // The proxy port may differ from the backend. For every login link,
         // accept only LAN names known independently to this Kickerboard.
         const {lan,dns,ip} = await shareAddresses()
         const host = lan && new URL(lan).hostname
         const trusted = host && (network.knownHost(host) ||
           info.adminSharing.origins.some(origin=>new URL(origin).hostname === host))
-        return response.end(JSON.stringify({...info.adminSharing,vpn:{lan:trusted ? lan : null,dns,ip}}))
+        return response.end(JSON.stringify({...(adminQr ? info.adminSharing : info.sharing),vpn:{lan:trusted ? lan : null,dns,ip}}))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {

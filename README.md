@@ -2,7 +2,9 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.8** · [Spiel und Spielerzugang teilen](#spiel-und-spielerzugang-teilen) · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Raspberry Pi per SSH erreichen** · Öffne auf dem Windows-Laptop PowerShell und gib `ssh user@kickerboard.local` ein. Ersetze `user` durch dein Konto auf dem Pi. Der Name `kickerboard.local` muss im Netzwerk erreichbar und der SSH-Dienst auf dem Pi aktiv sein. Prüfe bei der ersten Verbindung den SSH-Fingerabdruck. Bei der Passworteingabe bleiben die Zeichen unsichtbar. Mit `exit` kehrst du zu PowerShell zurück. Für diese direkte Anmeldung reicht der OpenSSH-Client.
+
+**Neu in v1.9.8** · [Spiel und Spielerzugang teilen](#spiel-und-spielerzugang-teilen) · [Fernsteuerung per SSH](#fernsteuerung-per-ssh) · [PowerShell und fnm](#windows-mit-powershell-und-fnm) · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -16,19 +18,32 @@ Du brauchst einen Rechner mit [Node.js ab Version 24](https://nodejs.org/) und e
 
 ### Windows mit PowerShell und fnm
 
-Wenn fnm bereits installiert ist, öffne PowerShell im entpackten Kickerboard-Ordner. Prüfe, welche Node-Versionen verfügbar sind.
+Wenn du Node.js mit fnm verwaltest, öffne **Windows PowerShell** im Ordner mit dem gewünschten Skript. Aktiviere fnm im aktuellen Fenster vor dem ersten Aufruf von `node` oder `fnm use`. Das gilt auch für die Fernsteuerung vom Laptop aus.
 
 ```powershell
+fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
 fnm list
 ```
 
-Fehlt eine Version ab 24, installiere sie einmalig.
+Wähle eine installierte Node-Version ab 24. Bei installierter Version 26 geht etwa `fnm use 26`. Wenn eine passende Version fehlt, installiere sie einmalig mit `fnm install 24`. Für Version 24 sieht die Prüfung so aus.
 
 ```powershell
-fnm install 24
+fnm use 24
+node --version
 ```
 
-Starte die App bei jedem Spielabend mit diesem Befehl.
+**fnm bei jedem PowerShell-Start aktivieren** · Öffne optional das Profil der PowerShell, die du verwendest. Lege es nur an, wenn es fehlt.
+
+```powershell
+if (-not (Test-Path -LiteralPath $PROFILE)) {
+  New-Item -ItemType File -Path $PROFILE -Force | Out-Null
+}
+notepad $PROFILE
+```
+
+Füge nur die Zeile mit `fnm env` einmal ein. Speichere das Profil, öffne PowerShell erneut und prüfe mit `node --version` die aktive Version. Ohne Profil kannst du die Zeile bei Bedarf direkt in jedem neuen Fenster ausführen.
+
+**Server auf Windows starten** · Wenn der Server auf dem Pi läuft, gehe direkt zur [Fernsteuerung](#fernsteuerung-per-ssh). Für den Betrieb auf Windows führe im entpackten Kickerboard-Ordner diesen Befehl aus.
 
 ```powershell
 .\Start.ps1
@@ -70,7 +85,7 @@ bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
 **Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/install-systemd.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
@@ -131,7 +146,7 @@ Der **Spiel-QR-Code richtet keinen Tunnel ein**. Gäste importieren zuerst ihr e
 
 **Admin-Zugang über WireGuard** · Als Hauptleitung kannst du bei [Admin-QR-Codes](#qr-code-für-die-hauptleitung) und [persönlichen Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten) ausdrücklich den WireGuard-Namen oder die IP wählen. Verwende dafür nur einen vertrauenswürdigen Tunnel. Die VPN-Verbindung allein gewährt keine Admin-Rechte. Kickerboard prüft die Anmeldung wie im Heimnetz. Bei einer persönlichen Einladung muss das Zielgerät unter derselben Adresse mit dem passenden Spielerprofil angemeldet sein. Ein Wechsel zwischen DNS-Name und IP öffnet eine andere Browsersitzung.
 
-Wenn du aus dem VPN einen Admin-QR-Code fürs Heimnetz erstellst, nutzt Kickerboard die in Pi2help gespeicherte Adresse des Spiels. So funktioniert beispielsweise `http://kickerboard.local/` über Nginx, auch wenn Kickerboard intern auf Port 3001 läuft. Für einen eigenen Namen trägst du ihn zusätzlich unter **Einstellungen → Hauptadresse** in Kickerboard ein. Unbekannte Zielnamen übernimmt Kickerboard für Admin-Links nicht.
+Wenn du aus dem VPN einen Admin-QR-Code fürs Heimnetz erstellst, nutzt Kickerboard die in Pi2help gespeicherte Adresse des Spiels. So funktioniert beispielsweise `http://kickerboard.local/` über Nginx, auch wenn Kickerboard intern auf Port 3001 läuft. Für einen eigenen Namen trägst du ihn zusätzlich unter **Einstellungen → Hauptadresse** in Kickerboard ein. Kickerboard verwendet die Heimnetzadresse aus Pi2help für persönliche Spieler- und Admin-Links nur dann, wenn der Server den Zielnamen selbst kennt. Ein Hostname mit der Endung `.home.arpa` allein aktiviert keine zusätzlichen WireGuard-Ziele. Ist der Hub nicht erreichbar, bleibt die aktuelle Adresse nutzbar.
 
 Mit Pi2help ab 1.10 auf demselben Pi liest Kickerboard beim Öffnen die erreichbaren Adressen über `http://127.0.0.1:8088/api/vpn-links`. Bei einem anderen Hub-Port setze in der Kickerboard-Datei `.env` zum Beispiel `PI2HELP_PORT=8090` und starte Kickerboard neu. Erlaubt sind Ports von 1024 bis 65535. Kickerboard überträgt dabei weder Anmeldung noch Spielerdaten. Ohne Hub bleibt die bisherige Adressauswahl der Turnierleitung verfügbar.
 
@@ -156,7 +171,7 @@ source ".kickerboard/versions/$active/scripts/init-kb.sh" --install
 kb status
 ```
 
-**Für eine vorhandene Installation ab v1.9.5** genügt auch der [Einzeldownload von init-kb.sh](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/init-kb.sh). Lade ihn herunter, prüfe ihn vor der Ausführung und gib den bisherigen Startordner an.
+**Für eine vorhandene Installation ab v1.9.5** genügt auch der [Einzeldownload von init-kb.sh](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/init-kb.sh). Lade ihn herunter, prüfe ihn vor der Ausführung und gib den bisherigen Startordner an.
 
 ```bash
 source ~/Downloads/init-kb.sh --install --dir "$HOME/Kickerboard"
@@ -176,7 +191,7 @@ Das Skript legt `~/.local/bin/kb` an. Es benötigt kein sudo und verändert wede
 
 Der Kurzbefehl speichert den absoluten Node-Pfad und den ursprünglichen App-Ordner. Auch nach einem Update oder einer Rückkehr zur vorherigen Version verwendet er automatisch die aktive CLI. Wenn du die App verschiebst oder die gewählte Node-Version entfernst, führe die Einrichtung erneut aus. Mit `--node /pfad/zu/node` kannst du die ausführbare Datei auswählen. Mit `bash scripts/init-kb.sh --dry-run` prüfst du die Pfade ohne Installation. Mit `bash scripts/init-kb.sh --uninstall` entfernst du nur den Kurzbefehl. Passe den Skriptpfad bei Bedarf wie oben an.
 
-Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im entpackten Ordner ausführen. Nach einem Update verwende `node ".kickerboard/versions/$active/scripts/kickerboard.mjs" status`. Die [CLI gibt es auch einzeln](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/kickerboard.mjs).
+Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im entpackten Ordner ausführen. Nach einem Update verwende `node ".kickerboard/versions/$active/scripts/kickerboard.mjs" status`. Die [CLI gibt es auch einzeln](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/kickerboard.mjs).
 
 **Geheime Links nur im privaten Terminal anzeigen.** Wer den Link hat, bekommt die Rechte der Hauptleitung. Prüfe vor dem Öffnen die Zieladresse. Teile den Link und Screenshots davon mit niemandem. Die Statusabfrage sendet keinen Schlüssel. Sie prüft über die lokale Schnittstelle, ob die App und ihre Datenbank antworten. Die Erreichbarkeit im WLAN prüfst du separat von einem anderen Gerät.
 
@@ -184,17 +199,27 @@ Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI ber
 
 ### Fernsteuerung per SSH
 
-Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.
+Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.
 
-Öffne auf dem PC den Ordner mit dem Skript. Ersetze `user` durch dein Konto auf dem Pi. Prüfe bei der ersten Verbindung den SSH-Fingerabdruck.
+**Direkter Zugang** · Mit `ssh user@kickerboard.local` öffnest du die Bash auf dem Pi. Ersetze `user` durch dein Konto auf dem Pi. Mit `exit` wechselst du zurück auf den PC.
 
-```sh
+**Fernsteuerung über den Windows-Laptop** · Öffne auf dem Laptop PowerShell im Ordner mit `kb-remote.mjs`. Das Skript stellt die SSH-Verbindung selbst her. Wenn du fnm verwendest, aktiviere es zuerst wie unter [Windows mit PowerShell und fnm](#windows-mit-powershell-und-fnm) beschrieben. Ohne automatische Einrichtung im Profil beginnt jedes neue Fenster mit dieser Zeile.
+
+```powershell
+fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression
+```
+
+Prüfe mit `node --version`, ob Node.js ab 24 aktiv ist. Wähle bei Bedarf mit `fnm use 24` oder `fnm use 26` eine installierte Version. Ersetze auch im folgenden Beispiel `user` durch dein Konto und prüfe bei der ersten Verbindung den SSH-Fingerabdruck.
+
+```powershell
 node kb-remote.mjs setup user@kickerboard.local
 node kb-remote.mjs status
 node kb-remote.mjs
 ```
 
 Der letzte Aufruf öffnet das Auswahlmenü. Die Einrichtung speichert nur Ziel und Ordner auf diesem PC in `~/.config/kickerboard/remote.json`. Passwörter und Schlüssel verwaltet weiterhin SSH. Wenn die Namensauflösung nicht klappt, geht auch `user@192.168.1.40` mit der tatsächlichen IP oder ein Host-Alias aus der SSH-Konfiguration. Der Standardordner ist `~/Kickerboard` auf dem Pi. Bei einer anderen Installation ergänze beim Einrichten z. B. `--dir /srv/Kickerboard`. Verwende den ursprünglichen Startordner. Die aktive Version wird bei jedem Aufruf ermittelt.
+
+**Zwei getrennte Einrichtungen** · `fnm env` aktiviert Node.js für PowerShell auf dem Laptop. `node kb-remote.mjs init` richtet den Befehl `kb` auf dem Pi ein. Den Hinweis `export PATH="$HOME/.local/bin:$PATH"` verwendest du bei Bedarf erst in der Bash auf dem Pi.
 
 | Direktaufruf auf dem PC | Funktion |
 | --- | --- |
@@ -217,7 +242,7 @@ Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Ne
 2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.7/setup-avahi.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/setup-avahi.sh
 less setup-avahi.sh
 bash setup-avahi.sh --dry-run
 bash setup-avahi.sh

@@ -1,7 +1,7 @@
 import { httpHost } from './networkUrls.ts'
 
 export type ShareAddresses = {lan:string|null,dns:string|null,ip:string|null}
-export type ShareChoice = {label:string,origin:string}
+export type ShareChoice = {label:string,origin:string,tunnel?:boolean}
 export const tunnelOrigin = 'http://10.77.0.1:18080'
 
 function isTunnelName(hostname:string) {
@@ -10,6 +10,12 @@ function isTunnelName(hostname:string) {
 
 export function isTunnelHost(hostname:string) {
   return hostname === '10.77.0.1' || isTunnelName(hostname)
+}
+
+// A .home.arpa suffix alone is ordinary home DNS. It does not confirm
+// the presence of a Pi2help tunnel or its other endpoints.
+export function isTunnelOrigin(value:string, hub:ShareAddresses) {
+  return value === hub.dns || value === hub.ip || value === tunnelOrigin
 }
 
 export const unavailable:ShareAddresses = {lan:null,dns:null,ip:null}
@@ -42,21 +48,21 @@ export function validatedAddresses(input:unknown, enabled = true):ShareAddresses
 export function shareChoices(current:string, hub:ShareAddresses, local:string[]):ShareChoice[] {
   const {hostname} = new URL(current)
   const loopback = ['localhost','127.0.0.1','[::1]'].includes(hostname)
-  const vpn = isTunnelHost(hostname)
+  const vpn = isTunnelOrigin(current,hub)
   const lan = new Set<string>()
   if (hub.lan) lan.add(hub.lan)
   for (const address of local) {
-    if (!isTunnelHost(new URL(address).hostname) && (!loopback || address !== current)) lan.add(address)
+    if (!isTunnelOrigin(address,hub) && (!loopback || address !== current)) lan.add(address)
   }
   if (!vpn && !loopback) lan.add(current)
-  const dns = vpn && current !== tunnelOrigin ? current : hub.dns
-  const ip = vpn ? tunnelOrigin : hub.ip
+  const dns = hub.dns
+  const ip = current === tunnelOrigin ? current : hub.ip
   const standalone = !hub.lan && !hub.ip && !hub.dns
-  const automatic = loopback || (!vpn && standalone) ? [...lan][0] || current : current
-  const choices = [{label:'Automatisch',origin:automatic}]
+  const automatic = loopback || (!vpn && standalone) ? [...lan][0] || dns || ip || current : current
+  const choices:ShareChoice[] = [{label:'Automatisch',origin:automatic,tunnel:isTunnelOrigin(automatic,hub)}]
   for (const origin of lan) choices.push({label:'Heimnetz',origin})
-  if (dns) choices.push({label:'WireGuard · DNS',origin:dns})
-  if (ip) choices.push({label:'WireGuard · IP',origin:ip})
+  if (dns) choices.push({label:'WireGuard · DNS',origin:dns,tunnel:true})
+  if (ip) choices.push({label:'WireGuard · IP',origin:ip,tunnel:true})
   return choices
 }
 

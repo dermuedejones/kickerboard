@@ -27,8 +27,12 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   const reader = await createQrReader(browser)
   const admin = await browser.newPage({ baseURL, ...mobile })
   admin.setDefaultTimeout(12000)
-  await admin.route('**/api/network', route => route.fulfill({ json:{ origins:[lan,secondNetwork] } }))
-  await admin.route('**/api/share-addresses',route=>route.fulfill({json:{lan,dns,ip}}))
+  await admin.route('**/api/network', route => {
+    assert.equal(route.request().headers()['x-kickerboard-player-qr'],'1')
+    return route.fulfill({ json:{ origins:[lan,secondNetwork],vpn:{lan,dns,ip} } })
+  })
+  // Public sharing must never select the destination for a personal token.
+  await admin.route('**/api/share-addresses',route=>route.fulfill({json:{lan:'http://untrusted.example'}}))
   await admin.context().grantPermissions(['clipboard-write','clipboard-read'],{ origin:baseURL })
   await admin.addInitScript(() => {
     window.qrArtwork = []

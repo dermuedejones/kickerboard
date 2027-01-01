@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, KeyRound, LogOut, Pause, Play, QrCode, Shield, ShieldCheck, ShieldOff, UserRound, UserRoundCheck, X } from 'lucide-react'
 import { HeaderMenu } from './HeaderMenu'
-import { AccessUrl, AdminAddressPicker, shareAdminAddresses } from './AccessUrl'
+import { AccessUrl, AdminAddressPicker, shareAdminAddresses, type AdminAddress } from './AccessUrl'
 import { LoginCard } from './LoginCard'
 import type { Player, Tournament } from './types'
 import { Actions, Avatar, Confirm, Dialog, Person, Select, useApp } from './ui'
@@ -146,7 +146,7 @@ export function Approvals() {
 
 export function AdminLink({player}:{player:Player}) {
   const {session,show,action} = useApp()
-  const [origins,setOrigins] = useState<string[]>([])
+  const [origins,setOrigins] = useState<AdminAddress[]>([])
   const [origin,setOrigin] = useState(location.origin)
   const [invite,setInvite] = useState<{token:string,expiresAt:number}>()
   const [showCode,setShowCode] = useState(false)
@@ -190,7 +190,7 @@ export function AdminLink({player}:{player:Player}) {
     try {
       const addresses = await shareAdminAddresses()
       setOrigins(addresses)
-      setOrigin(addresses[0])
+      setOrigin(addresses[0].origin)
       const res = await fetch('/api/auth/admin-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({playerId:player.id})})
       const link = await res.json()
       if (!res.ok) throw new Error(link.error)

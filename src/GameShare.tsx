@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AccessUrl, shareAddresses } from './AccessUrl'
 import { LoginCard } from './LoginCard'
-import { gamePath, isTunnelHost, shareChoices, unavailable, validatedAddresses, type ShareAddresses, type ShareChoice } from './shareUrls'
+import { gamePath, shareChoices, unavailable, validatedAddresses, type ShareAddresses, type ShareChoice } from './shareUrls'
 import { Dialog, Select, useApp } from './ui'
 
 async function gameAddresses():Promise<ShareAddresses> {
@@ -14,11 +14,11 @@ async function gameAddresses():Promise<ShareAddresses> {
   return unavailable
 }
 
-export async function gameChoices(admin:boolean) {
+async function gameChoices(admin:boolean) {
   // The VPN must keep the hub's external LAN origin. /api/network may
   // advertise an internal port used only between Nginx and Kickerboard.
-  const [hub,lan] = await Promise.all([gameAddresses(),
-    admin && !isTunnelHost(location.hostname) ? shareAddresses() : []])
+  const hub = await gameAddresses()
+  const lan = admin ? await shareAddresses(hub) : []
   return shareChoices(location.origin,hub,lan)
 }
 
@@ -30,10 +30,10 @@ export function GameQr({choices,path,player}:{
   const url = choice.origin + path
   const title = player ? 'Zugangslink' : 'Spiellink'
   const {hostname} = new URL(choice.origin)
-  const vpn = isTunnelHost(hostname)
+  const vpn = choice.tunnel
   const local = ['localhost','127.0.0.1','[::1]'].includes(hostname)
   return <>
-    {choices.length > 2 && <label className="field">Adresse für {player ? 'den Spielerzugang' : 'das Spiel'}
+    {choices.some(item=>item.origin !== choices[0].origin) && <label className="field">Adresse für {player ? 'den Spielerzugang' : 'das Spiel'}
       <Select label={'Netzwerkadresse für '+title} value={selected} onChange={setSelected}>
         {choices.map(({origin,label},i)=><option key={i || 'auto'} value={i ? origin : ''}>
           {label} · {new URL(origin).host}

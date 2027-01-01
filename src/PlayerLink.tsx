@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Clock3, Infinity as Forever, Link2Off, QrCode, RefreshCw } from 'lucide-react'
-import { GameQr, gameChoices } from './GameShare'
+import { GameQr } from './GameShare'
+import { playerChoices } from './AccessUrl'
 import type { ShareChoice } from './shareUrls'
 import { displayName } from './policy'
 import { Confirm, useApp } from './ui'
@@ -72,7 +73,7 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
     setBusy(true)
     setError('')
     try {
-      const addresses = await gameChoices(true)
+      const addresses = await playerChoices()
       if (!mounted.current) return
       const data = await requestLink(player.id,create?lifetime:undefined)
       if (!mounted.current) return
