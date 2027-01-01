@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Clock3, Infinity as Forever, Link2Off, QrCode, RefreshCw } from 'lucide-react'
-import { AccessUrl, AddressPicker, shareAddresses } from './AccessUrl'
+import { GameQr } from './GameShare'
+import { playerChoices } from './AccessUrl'
+import type { ShareChoice } from './shareUrls'
 import { displayName } from './policy'
 import { Confirm, useApp } from './ui'
 import type { Player } from './types'
-import { LoginCard } from './LoginCard'
 
 type LinkStatus = {active:boolean, expiresAt:number|null}
 type Lifetime = '24h' | 'forever'
@@ -33,14 +34,12 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
   const name = displayName(player)
   const [status,setStatus] = useState<LinkStatus|null>(null)
   const [token,setToken] = useState('')
-  const [addresses,setAddresses] = useState<string[]>([])
-  const [origin,setOrigin] = useState('')
+  const [choices,setChoices] = useState<ShareChoice[]>([])
   const [lifetime,setLifetime] = useState<Lifetime>('24h')
   const [replacing,setReplacing] = useState(false)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const panel = useRef<HTMLElement>(null)
-  const url = token && origin+'/#zugang/'+token
   const mounted = useRef(false)
 
   useEffect(()=>{
@@ -74,7 +73,7 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
     setBusy(true)
     setError('')
     try {
-      const origins = await shareAddresses()
+      const addresses = await playerChoices()
       if (!mounted.current) return
       const data = await requestLink(player.id,create?lifetime:undefined)
       if (!mounted.current) return
@@ -83,8 +82,7 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
         setError('Dieser Link ist nicht mehr aktiv. Du kannst einen neuen erstellen.')
         return
       }
-      setAddresses(origins)
-      setOrigin(origins[0])
+      setChoices(addresses)
       setReplacing(false)
       setToken(data.token)
       onExpand(true)
@@ -105,15 +103,11 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
       action={()=>action('auth/revoke-link',{playerId:player.id},'Zugangslink deaktiviert')}/>)
   }
 
-  return <section className={'player-link'+(url?' sharing':'')} ref={panel} tabIndex={-1} aria-label="Spielerzugang">
-    {url && status ? <>
+  return <section className={'player-link'+(token?' sharing':'')} ref={panel} tabIndex={-1} aria-label="Spielerzugang">
+    {token && status ? <>
       <div className="share-person"><h3>{name}</h3><Validity expiresAt={status.expiresAt}/></div>
-      <AddressPicker title="Zugangslink" addresses={addresses} origin={origin} onChange={setOrigin}/>
-      <LoginCard key={'qr-'+url} url={url} name={name} expiresAt={status.expiresAt}/>
-      <AccessUrl key={'link-'+url} url={url} title="Zugangslink"/>
+      <GameQr choices={choices} path={'/#zugang/'+token} player={{name,expiresAt:status.expiresAt}}/>
       <p className="hint small">Nur persönlich teilen. Die Anmeldung auf einem anderen Gerät beendet die bisherige Sitzung.</p>
-      {['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname) &&
-        <p className="alert">Diese Adresse funktioniert nur auf dem Server-PC. Verbinde ihn mit dem WLAN und öffne den QR-Code erneut.</p>}
     </> : <>
       <h3><QrCode size={18}/>Spielerzugang</h3>
       {status && (!status.active || replacing ? <>
@@ -139,7 +133,7 @@ export function PlayerLink({player,onExpand}:{player:Player,onExpand:(value:bool
       <button type="button" className="text-button" disabled={busy} onClick={()=>back(true)}><RefreshCw size={15}/>Link ersetzen</button>
       <button type="button" className="text-button delete" disabled={busy} onClick={revoke}><Link2Off size={16}/>Zugangslink deaktivieren</button>
     </div>}
-    {url && <div className="actions">
+    {token && <div className="actions">
       <button className="btn quiet" type="button" onClick={()=>back()}><ArrowLeft size={16}/>Zum Profil</button>
       <button className="btn outline" type="button" onClick={close}>Fertig</button>
     </div>}

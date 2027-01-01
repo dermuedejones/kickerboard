@@ -2,6 +2,15 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.8 · 01.01.2027 · Spiel und Spielerzugang im Heimnetz und über WireGuard teilen
+
+### Links und QR-Codes
+
+- Unter Weitere Optionen → Spiel teilen kannst du eine Spielansicht als Link oder QR-Code weitergeben. Der Link enthält keine Anmeldung.
+- Mit Pi2help ab Version 1.10 lassen sich Heimnetz, WireGuard-Name und WireGuard-IP auswählen. Die Auswahl aktualisiert den Link, den QR-Code und die gespeicherte Grafik.
+- Auch persönliche Spielerzugänge unterstützen die Adressauswahl. Der Zugang und seine Gültigkeitsdauer bleiben beim Wechsel erhalten.
+- Die Hauptleitung kann für ihren eigenen Admin-QR-Code und persönliche Admin-Einladungen eine WireGuard-Adresse wählen. Die Anmeldung bei Kickerboard bleibt erforderlich.
+
 ## v1.9.7 · 30.12.2026 · Admin-QR-Code und Fernsteuerung per SSH
 
 ### Hauptleitung

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Bell, ChevronRight, Ellipsis, Info } from 'lucide-react'
+import { Bell, ChevronRight, Ellipsis, Info, QrCode } from 'lucide-react'
+import { GameShare } from './GameShare'
 import { HeaderMenu } from './HeaderMenu'
 import { AboutDialog } from './AboutDialog'
 import { AppearanceButton, ModeButton } from './appearance'
@@ -22,6 +23,9 @@ export function HeaderOptions({management}:{management?:ReactNode}) {
       onClick={() => show(<Dialog title="Benachrichtigungen"><PushPreference/></Dialog>)}>
       <Bell/>Benachrichtigungen<ChevronRight/>
     </button>}
+    <button type="button" aria-haspopup="dialog" onClick={()=>show(<GameShare/>)}>
+      <QrCode/>Spiel teilen<ChevronRight/>
+    </button>
     <button type="button" className="about-option" aria-haspopup="dialog" onClick={() => show(<AboutDialog/>)}>
       <Info/>Über Kickerboard<ChevronRight/>
     </button>

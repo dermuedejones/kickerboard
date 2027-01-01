@@ -95,7 +95,8 @@ test('A player can scan a personal admin QR code, switch admin mode and keep the
   const tile = owner.locator('.player-tile').filter({ hasText: 'Nele Wolf' })
   await tile.click()
   const networks = ['192.168.1.23','10.1.2.34'].map(ip => url.replace('127.0.0.1', ip))
-  await owner.route('**/api/network', route => route.fulfill({ json:{ origins:networks } }))
+  const vpn = {dns:'http://table.home.arpa',ip:'http://10.77.0.1:18080'}
+  await owner.route('**/api/network', route => route.fulfill({ json:{ origins:networks,vpn } }))
   const reveal = button(owner, 'Admin-QR-Code anzeigen')
   const qr = owner.locator('img.login-qr')
   async function noAdminQr() {
@@ -116,6 +117,13 @@ test('A player can scan a personal admin QR code, switch admin mode and keep the
   await reveal.click()
   await qr.waitFor()
   assert.equal(await scanDownload(owner, reader), original.href)
+  for (const address of [vpn.ip,vpn.dns]) {
+    await field(owner, 'Netzwerkadresse für Admin-Link').selectOption(address)
+    await owner.getByText(/vertrauten WireGuard-Tunnel/).waitFor()
+    await qr.waitFor()
+    assert.equal(await field(owner, 'Admin-Link').inputValue(),address+'/'+original.hash)
+    assert.equal(await scanDownload(owner,reader),address+'/'+original.hash)
+  }
   await field(owner, 'Netzwerkadresse für Admin-Link').selectOption(networks[1])
   await qr.waitFor()
   const link = new URL(await scanDownload(owner, reader))

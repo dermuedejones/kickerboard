@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Ban, ChevronRight, QrCode, ShieldAlert } from 'lucide-react'
-import { shareAdminAddresses } from './AccessUrl'
+import { AdminAddressPicker, shareAdminAddresses, type AdminAddress } from './AccessUrl'
 import { LoginCard } from './LoginCard'
-import { Dialog, Select, useApp } from './ui'
+import { Dialog, useApp } from './ui'
 
 type OwnerCode = { id:string, token:string, fromQr:boolean }
 
@@ -34,7 +34,7 @@ export function AdminQrButton() {
 function AdminQr() {
   const {session,close} = useApp()
   const owner = session.admin && !session.playerId
-  const [addresses,setAddresses] = useState<string[]>([])
+  const [addresses,setAddresses] = useState<AdminAddress[]>([])
   const [origin,setOrigin] = useState('')
   const [code,setCode] = useState<OwnerCode>()
   const [error,setError] = useState('')
@@ -70,7 +70,7 @@ function AdminQr() {
         const choices = await shareAdminAddresses()
         if (signal.aborted) return
         setAddresses(choices)
-        setOrigin(choices[0])
+        setOrigin(choices[0].origin)
       } catch (e) {
         if (!signal.aborted) setError(message(e))
       }
@@ -152,11 +152,7 @@ function AdminQr() {
           </div>
         </div>
         {code && origin ? <>
-          <label className="field">Adresse für diesen QR-Code
-            <Select value={origin} onChange={setOrigin} label="Netzwerkadresse für Admin-QR-Code">
-              {addresses.map(address=><option key={address} value={address}>{address}</option>)}
-            </Select>
-          </label>
+          <AdminAddressPicker title="Admin-QR-Code" addresses={addresses} origin={origin} onChange={setOrigin}/>
           <LoginCard key={code.id+origin} kind="owner" url={origin+'/#adminqr/'+code.token} name="Admin" expiresAt={null}/>
         </> : !error && <p className="hint" role="status">QR-Code wird vorbereitet …</p>}
         {code && <button type="button" className="btn outline" onClick={()=>{setError('');setConfirming(true)}}>
