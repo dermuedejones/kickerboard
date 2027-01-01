@@ -100,11 +100,11 @@ export function createNetworkSettings(db:DatabaseSync, tls:TLS, configured?:stri
     if (!save.run(host ?? '',body.revision).changes)
       throw new NetworkError('Die Hauptadresse wurde inzwischen geändert. Öffne die Einstellungen erneut.',409)
   }
-  function cameraHost(host:string) {
+  function knownHost(host:string) {
     if (!covered(host)) return false
     // The default alias also works with a manually installed Avahi service.
     return host === 'kickerboard.local' || host === configured || host === tls?.host ||
       host === (read.get() as RecordData).hostname || host === localName() || host === published(avahiAlias())
   }
-  return {info,update,cameraHost}
+  return {info,update,knownHost}
 }

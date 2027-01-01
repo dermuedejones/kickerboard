@@ -59,9 +59,14 @@ export async function shareAdminAddresses(): Promise<string[]> {
     choices.add(local || tunnel || url.protocol !== location.protocol ? url.origin : externalOrigin(url.hostname))
   }
   if (tunnel && (location.origin === tunnelOrigin || location.origin === vpn.dns)) choices.add(location.origin)
-  if (preferredOrigin) add(preferredOrigin)
-  if (!local && !tunnel) add(location.origin)
-  origins.forEach(add)
+  if (tunnel && vpn.lan) {
+    // Use the LAN proxy's public address, even when the game runs on :3001.
+    add(vpn.lan)
+  } else {
+    if (preferredOrigin) add(preferredOrigin)
+    if (!local && !tunnel) add(location.origin)
+    origins.forEach(add)
+  }
   if (vpn.dns) choices.add(vpn.dns)
   if (vpn.ip || tunnel) choices.add(tunnelOrigin)
   if (!choices.size) throw new Error('Keine Netzwerkadresse gefunden. Verbinde den Server mit dem WLAN oder LAN.')

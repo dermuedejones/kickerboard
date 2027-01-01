@@ -131,6 +131,8 @@ Der **Spiel-QR-Code richtet keinen Tunnel ein**. Gäste importieren zuerst ihr e
 
 **Admin-Zugang über WireGuard** · Als Hauptleitung kannst du bei [Admin-QR-Codes](#qr-code-für-die-hauptleitung) und [persönlichen Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten) ausdrücklich den WireGuard-Namen oder die IP wählen. Verwende dafür nur einen vertrauenswürdigen Tunnel. Die VPN-Verbindung allein gewährt keine Admin-Rechte. Kickerboard prüft die Anmeldung wie im Heimnetz. Bei einer persönlichen Einladung muss das Zielgerät unter derselben Adresse mit dem passenden Spielerprofil angemeldet sein. Ein Wechsel zwischen DNS-Name und IP öffnet eine andere Browsersitzung.
 
+Wenn du aus dem VPN einen Admin-QR-Code fürs Heimnetz erstellst, nutzt Kickerboard die in Pi2help gespeicherte Adresse des Spiels. So funktioniert beispielsweise `http://kickerboard.local/` über Nginx, auch wenn Kickerboard intern auf Port 3001 läuft. Für einen eigenen Namen trägst du ihn zusätzlich unter **Einstellungen → Hauptadresse** in Kickerboard ein. Unbekannte Zielnamen übernimmt Kickerboard für Admin-Links nicht.
+
 Mit Pi2help ab 1.10 auf demselben Pi liest Kickerboard beim Öffnen die erreichbaren Adressen über `http://127.0.0.1:8088/api/vpn-links`. Bei einem anderen Hub-Port setze in der Kickerboard-Datei `.env` zum Beispiel `PI2HELP_PORT=8090` und starte Kickerboard neu. Erlaubt sind Ports von 1024 bis 65535. Kickerboard überträgt dabei weder Anmeldung noch Spielerdaten. Ohne Hub bleibt die bisherige Adressauswahl der Turnierleitung verfügbar.
 
 ### Kommandozeile

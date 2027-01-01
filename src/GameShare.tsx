@@ -15,7 +15,8 @@ async function gameAddresses():Promise<ShareAddresses> {
 }
 
 export async function gameChoices(admin:boolean) {
-  // /api/network is intentionally admin-only and unavailable at the gateway.
+  // The VPN must keep the hub's external LAN origin. /api/network may
+  // advertise an internal port used only between Nginx and Kickerboard.
   const [hub,lan] = await Promise.all([gameAddresses(),
     admin && !isTunnelHost(location.hostname) ? shareAddresses() : []])
   return shareChoices(location.origin,hub,lan)

@@ -9,7 +9,8 @@ import { createQrReader, scanDownload } from './scanDownload.mjs'
 test('VPN players can share the game without admin endpoints or credentials', async t => {
   const root = 'scratch/share-qr-dist'
   await build({build:{outDir:root},logLevel:'error'})
-  const server = createServer({database:':memory:',demo:true,root})
+  const adminKey = crypto.randomUUID()
+  const server = createServer({database:':memory:',demo:true,root,adminKey})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>server.close())
@@ -55,4 +56,21 @@ test('VPN players can share the game without admin endpoints or credentials', as
   await picker.selectOption(ip)
   assert.equal(await field.inputValue(),ip+'/#spieler')
   assert.deepEqual(restricted,[])
+  await tap('Schließen')
+
+  // Owner handoff from the VPN must use the external LAN address, never
+  // graft the WireGuard or private backend port onto the LAN host.
+  await page.route('**/api/network',route=>route.fulfill({json:{
+    origins:[lan+':3001'],preferredOrigin:lan+':3001',vpn:{lan,dns,ip},
+  }}))
+  await page.goto(dns+'/#admin/'+adminKey).catch(()=>assert.fail('Owner login failed'))
+  await tap('Einstellungen')
+  await tap('Admin-QR-Code')
+  const ownerPicker = page.getByLabel('Netzwerkadresse für Admin-QR-Code')
+  await ownerPicker.waitFor()
+  assert.deepEqual(await ownerPicker.locator('option').evaluateAll(items=>items.map(o=>o.value)),[dns,lan,ip])
+  await ownerPicker.selectOption(lan)
+  const qr = new URL(await scanDownload(page,reader))
+  assert.equal(qr.origin,lan)
+  assert.ok(qr.hash.startsWith('#adminqr/') && !qr.hash.includes(adminKey))
 })

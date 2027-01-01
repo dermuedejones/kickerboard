@@ -546,7 +546,7 @@ export function createServer({
   const reactions = createReactions(db)
   const tournamentStats = createTournamentStats(db)
   const push = createPush(db,pushSender)
-  const camera = createCamera(cameraSource, network.cameraHost)
+  const camera = createCamera(cameraSource, network.knownHost)
   const load = ():State => JSON.parse(current.get()!.payload as string)
   // Keep the roster available for frequent camera and session checks. Mutating
   // routes always read an independent copy so a rejected edit cannot leak out.
@@ -834,10 +834,13 @@ export function createServer({
         const info = networkInfo()
         const adminQr = !session.playerId && request.headers['x-kickerboard-admin-qr'] === '1'
         if (!adminQr) return response.end(JSON.stringify(info.sharing))
-        // Only the authenticated owner receives VPN options for admin links.
-        // Never trust the hub to supply the address of the LAN admin UI.
-        const {dns,ip} = await shareAddresses()
-        return response.end(JSON.stringify({...info.adminSharing,vpn:{dns,ip}}))
+        // The proxy port may differ from the backend. For owner credentials
+        // accept only LAN names known independently to this Kickerboard.
+        const {lan,dns,ip} = await shareAddresses()
+        const host = lan && new URL(lan).hostname
+        const trusted = host && (network.knownHost(host) ||
+          info.adminSharing.origins.some(origin=>new URL(origin).hostname === host))
+        return response.end(JSON.stringify({...info.adminSharing,vpn:{lan:trusted ? lan : null,dns,ip}}))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {

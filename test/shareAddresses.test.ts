@@ -110,11 +110,12 @@ test('public QR links preserve game routes while excluding credentials', () => {
 })
 
 test('VPN administration requires Kickerboard login and only the owner can issue QR codes or invites', async t => {
+  let advertised = valid.kickerboard
   const hub = httpServer((req,res)=>{
     assert.equal(req.headers.cookie,undefined)
     assert.equal(req.url,'/api/vpn-links')
     res.writeHead(200,{'content-type':'application/json'})
-    res.end(JSON.stringify(valid))
+    res.end(JSON.stringify({...valid,kickerboard:advertised}))
   })
   t.after(()=>hub[Symbol.asyncDispose]())
   const previous = process.env.PI2HELP_PORT
@@ -142,8 +143,10 @@ test('VPN administration requires Kickerboard login and only the owner can issue
   assert.equal((await owner('auth/owner-qr',{})).status,403)
   assert.equal((await owner('auth/admin',{key:adminKey})).status,200)
   const info = await (await owner('network')).json()
-  assert.deepEqual(info.vpn,{dns,ip})
-  assert.ok(!info.origins.includes(lan),'The hub cannot set the LAN address of the owner QR')
+  assert.deepEqual(info.vpn,{lan,dns,ip})
+  assert.ok(!info.origins.includes(lan),'The direct backend has a different port')
+  advertised = {...advertised,lan:'http://untrusted.example/'}
+  assert.equal((await (await owner('network')).json()).vpn.lan,null)
   const {token:code} = await (await owner('auth/owner-qr',{})).json()
   assert.equal((await browser()('auth/redeem-owner-qr',{token:code})).status,200)
   const playerId = (await (await owner('state')).json()).players[0].id
