@@ -12,6 +12,7 @@ async function networkAddresses(kind:'game'|'player'|'owner') {
   if (!result.ok) throw new Error('Netzwerkadressen konnten nicht geladen werden.')
   const {origins,preferredOrigin,vpn}:{origins:string[],preferredOrigin?:string,vpn?:unknown} = await result.json()
   const hub = validatedAddresses(vpn)
+  if (location.protocol === 'https:' && hub.lan?.startsWith('http:')) hub.lan = null
   // Never treat raw gateway interfaces as trusted destinations. An explicitly
   // configured home DNS name still works on a standalone installation.
   const allowed = (origin:string) => !isTunnelHost(new URL(origin).hostname) ||
@@ -31,16 +32,14 @@ function externalOrigin(hostname:string) {
 }
 
 export async function shareAddresses(hub:ShareAddresses) {
-  if (isTunnelOrigin(location.origin,hub)) return []
+  if (location.origin === hub.shared || isTunnelOrigin(location.origin,hub)) return []
   return localAddresses(await networkAddresses('game'))
 }
 
 export async function playerChoices() {
   const info = await networkAddresses('player')
-  // A login link must never default to an unencrypted LAN proxy from HTTPS.
-  const hub = location.protocol === 'https:' && info.vpn.lan?.startsWith('http:')
-    ? {...info.vpn,lan:null} : info.vpn
-  const addresses = isTunnelOrigin(location.origin,hub) ? [] : localAddresses(info)
+  const hub = info.vpn
+  const addresses = hub.shared || isTunnelOrigin(location.origin,hub) ? [] : localAddresses(info)
   return shareChoices(location.origin,hub,addresses)
 }
 
@@ -56,13 +55,14 @@ function localAddresses({origins:addresses,preferredOrigin}:Awaited<ReturnType<t
   return addresses.length ? addresses : [location.origin]
 }
 
-export type AdminAddress = {origin:string,tunnel:boolean}
+export type AdminAddress = {origin:string,tunnel:boolean,shared:boolean}
 export async function shareAdminAddresses(): Promise<AdminAddress[]> {
   const {origins,preferredOrigin,vpn} = await networkAddresses('owner')
   const loopback = (host:string) => host === 'localhost' || host.endsWith('.localhost') ||
     host === '[::1]' || /^(127|0)\.\d+\.\d+\.\d+$/.test(host)
   const local = loopback(location.hostname)
   const tunnel = isTunnelOrigin(location.origin,vpn)
+  const shared = vpn.shared
   const choices = new Set<string>()
   function add(origin:string) {
     const url = new URL(origin)
@@ -73,12 +73,25 @@ export async function shareAdminAddresses(): Promise<AdminAddress[]> {
       if (origin === preferredOrigin) choices.add(externalOrigin(url.hostname))
       return
     }
-    choices.add(local || tunnel || url.protocol !== location.protocol ? url.origin : externalOrigin(url.hostname))
+    choices.add(local || tunnel || shared || url.protocol !== location.protocol ? url.origin : externalOrigin(url.hostname))
   }
+  // HTTPS is opt-in. Preserve the active HTTPS login, offering the HTTP
+  // route explicitly for guests without the Pi's CA on their device.
+  if (location.protocol === 'https:' && shared) {
+    if (location.origin === vpn.https) choices.add(vpn.https)
+    else if (!local) choices.add(location.origin)
+    else if (vpn.https) choices.add(vpn.https)
+    else origins.filter(origin=>origin.startsWith('https:')).forEach(add)
+    if (!choices.size) throw new Error('Keine HTTPS-Adresse zum sicheren Teilen verfügbar.')
+  }
+  if (shared) choices.add(shared)
+  if (vpn.https) choices.add(vpn.https)
   if (tunnel) choices.add(location.origin)
-  if (tunnel && vpn.lan) {
-    // Use the LAN proxy's public address, even when the game runs on :3001.
-    add(vpn.lan)
+  if (tunnel || shared) {
+    // Keep only verified destinations and never graft port 3001 or a
+    // caller-supplied host onto the public Nginx route.
+    if (vpn.lan) add(vpn.lan)
+    else if (!shared || location.protocol !== 'https:') origins.forEach(add)
   } else {
     if (preferredOrigin) add(preferredOrigin)
     if (!local && !tunnel) add(location.origin)
@@ -87,7 +100,7 @@ export async function shareAdminAddresses(): Promise<AdminAddress[]> {
   if (vpn.dns) choices.add(vpn.dns)
   if (vpn.ip) choices.add(vpn.ip)
   if (!choices.size) throw new Error('Keine Netzwerkadresse gefunden. Verbinde den Server mit dem WLAN oder LAN.')
-  return [...choices].map(origin=>({origin,tunnel:isTunnelOrigin(origin,vpn)}))
+  return [...choices].map(origin=>({origin,tunnel:isTunnelOrigin(origin,vpn),shared:origin === shared || origin === vpn.https}))
 }
 
 export function AdminAddressPicker({addresses,origin,onChange,title}:{
@@ -95,14 +108,18 @@ export function AdminAddressPicker({addresses,origin,onChange,title}:{
 }) {
   const invite = title === 'Admin-Link'
   const vpn = addresses.some(a=>a.origin === origin && a.tunnel)
+  const shared = addresses.some(a=>a.origin === origin && a.shared)
   return <>
     {(!invite || addresses.length > 1) && <label className="field">{invite ? 'Adresse für die Einladung' : 'Adresse für diesen QR-Code'}
       <Select label={'Netzwerkadresse für '+title} value={origin} onChange={onChange}>
-        {addresses.map(({origin:address,tunnel})=><option key={address} value={address}>
-          {tunnel ? 'WireGuard · ' : ''}{address}
+        {addresses.map(({origin:address,tunnel,shared})=><option key={address} value={address}>
+          {shared ? address.startsWith('https:') ? 'LAN + VPN · HTTPS · ' : 'LAN + VPN · ' : tunnel ? 'WireGuard · ' : ''}{address}
         </option>)}
       </Select>
     </label>}
+    {shared && <p className="hint small" role="status">Für das vertraute Heimnetz und WireGuard mit Pi2help-DNS. {origin.startsWith('https:') ?
+      'Das Zielgerät muss dem HTTPS-Zertifikat des Pi vertrauen.' : 'Im Heimnetz ist die Verbindung unverschlüsselt.'}
+      {invite && ' Das Spielerprofil muss unter derselben Adresse angemeldet sein.'}</p>}
     {vpn && <p className="hint small" role="status">Nur im vertrauten WireGuard-Tunnel verwenden. Bewahre den Admin-Zugang wie ein Passwort auf.{invite && ' Das Spielerprofil muss unter derselben Adresse angemeldet sein.'}</p>}
   </>
 }

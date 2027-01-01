@@ -131,8 +131,12 @@ const env = existsSync('.env') ? parseEnv(readFileSync('.env','utf8')) : {}
 let installed
 if (mode === '--admin-url' && !override && existsSync(unit)) {
   const lines = readFileSync(unit,'utf8').split('\n')
-  if (lines[0] === marker && lines.includes('WorkingDirectory='+app.replaceAll('%','%%')))
+  if (lines[0] === marker && lines.includes('WorkingDirectory='+app.replaceAll('%','%%'))) {
     installed = lines.find(line=>line.startsWith('Environment=PORT='))?.slice('Environment=PORT='.length)
+    const dropIn = unit+'.d/90-pi2help-port.conf'
+    if (existsSync(dropIn) && readFileSync(dropIn,'utf8').trim() ===
+        '# Managed by Pi2help move-kickerboard.sh\n[Service]\nEnvironment=PORT=3001') installed = '3001'
+  }
 }
 const port = override || installed || env.PORT || '3000'
 if (!/^[1-9]\d{0,4}$/.test(port) || Number(port)>65535) throw new Error('Port must be a decimal number from 1 to 65535.')

@@ -541,6 +541,16 @@ export function createServer({
     const address = server.address()
     return network.info(address && typeof address !== 'string' ? address.port : 3000)
   }
+  // Credential-bearing links and the private CLI share the same trust check.
+  // Pi2help's shared address is an exact .home.arpa origin advertised over
+  // loopback. Ordinary LAN names still need independent local confirmation.
+  async function loginAddresses(info:ReturnType<typeof networkInfo>) {
+    const links = await shareAddresses()
+    const host = links.lan && new URL(links.lan).hostname
+    const trusted = host && (network.knownHost(host) ||
+      info.adminSharing.origins.some(origin=>new URL(origin).hostname === host))
+    return {...links,lan:trusted ? links.lan : null}
+  }
   const gallery = createGallery(db)
   const liveGoals = createLiveGoals(db)
   const reactions = createReactions(db)
@@ -691,8 +701,11 @@ export function createServer({
         if (!directLocalRequest(request)) throw new RequestError(403, 'Nur direkt auf dem Server verfügbar.')
         if (!read) throw new RequestError(405, 'Nur GET und HEAD sind möglich.')
         if (!version.get()) throw new RequestError(503, 'Datenbank nicht bereit.')
+        const info = networkInfo()
+        // Avoid a recursive request to Pi2help during routine health checks.
+        const links = request.headers['x-kickerboard-links'] === '1' ? await loginAddresses(info) : undefined
         return response.end(JSON.stringify({app:'kickerboard',status:'ok',version:appVersion,
-          database:'ok',uptimeSeconds:Math.floor(process.uptime()),...networkInfo().sharing}))
+          database:'ok',uptimeSeconds:Math.floor(process.uptime()),...info.sharing,links}))
       }
       if (read && (pathname === '/api/version' || pathname === '/api/state')) applyDeadlines()
       if (read && pathname === '/api/version') return response.end(JSON.stringify(version.get()))
@@ -827,7 +840,8 @@ export function createServer({
         if (!session.admin || session.playerId) throw new RequestError(403,'Nur die Hauptleitung darf die Hauptadresse verwalten.')
         if (!read && request.method !== 'POST') throw new RequestError(405,'Nur GET und POST sind möglich.')
         if (!read) network.update(body)
-        return response.end(JSON.stringify(networkInfo().settings))
+        const links = read ? await shareAddresses() : undefined
+        return response.end(JSON.stringify({...networkInfo().settings,sharedOrigin:links?.shared,httpsOrigin:links?.https}))
       }
       if (read && pathname === '/api/network') {
         if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
@@ -835,13 +849,7 @@ export function createServer({
         const adminQr = !session.playerId && request.headers['x-kickerboard-admin-qr'] === '1'
         const playerQr = request.headers['x-kickerboard-player-qr'] === '1'
         if (!adminQr && !playerQr) return response.end(JSON.stringify(info.sharing))
-        // The proxy port may differ from the backend. For every login link,
-        // accept only LAN names known independently to this Kickerboard.
-        const {lan,dns,ip} = await shareAddresses()
-        const host = lan && new URL(lan).hostname
-        const trusted = host && (network.knownHost(host) ||
-          info.adminSharing.origins.some(origin=>new URL(origin).hostname === host))
-        return response.end(JSON.stringify({...(adminQr ? info.adminSharing : info.sharing),vpn:{lan:trusted ? lan : null,dns,ip}}))
+        return response.end(JSON.stringify({...(adminQr ? info.adminSharing : info.sharing),vpn:await loginAddresses(info)}))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {

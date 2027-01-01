@@ -2,6 +2,19 @@
 
 Die neuesten Änderungen stehen oben. Die erste Veröffentlichung fasst die Funktionen und Korrekturen aus der Zeit vor den nummerierten Versionen zusammen.
 
+## v1.9.9 · 01.01.2027 · Eine Spieladresse für Heimnetz und WireGuard
+
+### Links und QR-Codes
+
+- Mit Pi2help ab 1.12 verwenden Spiellinks, Spielerzugänge, Admin-QR-Codes und persönliche Admin-Einladungen die gemeinsame Adresse für LAN und VPN. Im Adressmenü heißt die Auswahl „LAN + VPN“. Voraussetzung sind LAN-DNS und die passende Nginx-Route auf Port 80.
+- Wenn Pi2help für den gemeinsamen Namen HTTPS anbietet, kannst du es auf Geräten mit vertrauenswürdigem Pi-Zertifikat auswählen. Über HTTPS geöffnete Links bleiben standardmäßig bei HTTPS. Die Anmeldungen über HTTP und HTTPS bleiben getrennt.
+- Die direkte Adresse über die WireGuard-IP bleibt als Ausweichmöglichkeit verfügbar. Die gewählten Adressen ändern keine Anmeldung oder Freigabe.
+
+### Raspberry Pi und SSH
+
+- Nach dem Portwechsel mit Pi2help prüft kb den Spielserver auf Port 3001. So funktioniert kb admin-url --network auch dann, wenn Nginx Port 80 übernommen hat.
+- Mit kb urls kannst du die Adressen vorab prüfen. kb admin-url --network shared fordert die gemeinsame HTTP-Adresse an, kb admin-url --network https die HTTPS-Adresse. Die Fernsteuerung kb-remote.mjs unterstützt dieselben Optionen.
+
 ## v1.9.8 · 01.01.2027 · Spiel und Spielerzugang im Heimnetz und über WireGuard teilen
 
 ### Links und QR-Codes

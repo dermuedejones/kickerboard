@@ -27,6 +27,8 @@ node kb-remote.mjs [command] [--target USER@HOST] [--dir /absolute/path]
 ` + commands.map(([key, description])=>'  '+key.padEnd(12)+description).join('\n') + `
   health --json         Machine-readable health check
   admin-url --local     Private recovery link for use on the Pi, even offline
+  admin-url --network [shared|https|lan|vpn|ip]
+                        Use shared HTTP or HTTPS, LAN, VPN DNS or VPN IP
   --port N              Override the application port for status, health or links
   --help                Show this help`
 
@@ -128,12 +130,14 @@ async function menu(target) {
 async function main() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
     target:{type:'string'},dir:{type:'string'},port:{type:'string'},
-    json:{type:'boolean'},local:{type:'boolean'},help:{type:'boolean',short:'h'},
+    json:{type:'boolean'},local:{type:'boolean'},network:{type:'boolean'},help:{type:'boolean',short:'h'},
   }})
   if (values.help || positionals[0]==='help') return console.log(usage)
   let [action] = positionals
   const setup = action === 'setup'
-  if (positionals.length > (setup ? 2 : 1) || (setup && values.target)) throw Error(usage)
+  if (positionals.length > (setup || values.network ? 2 : 1) || (setup && values.target) ||
+      (values.network && (action !== 'admin-url' || values.local ||
+        !['auto','shared','https','lan','vpn','ip'].includes(positionals[1] ?? 'auto')))) throw Error(usage)
   const saved = !setup && !values.target && existsSync(config) ? JSON.parse(readFileSync(config,'utf8')) : {}
   const target = setup ? positionals[1] : values.target ?? saved.target
   const dir = values.dir ?? saved.dir ?? ''
@@ -160,6 +164,7 @@ async function main() {
   if (action === 'admin-url') {
     console.error('Private admin link. Keep this terminal private.')
     if (!values.local) args.push('--network')
+    if (values.network && positionals[1]) args.push(positionals[1])
   }
   const tty = process.stdin.isTTY && ['start','stop','restart','follow'].includes(action)
   const command = 'bash -c '+[remote,'kb-remote',...args].map(quote).join(' ')

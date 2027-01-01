@@ -4,7 +4,7 @@ Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und R
 
 **Raspberry Pi per SSH erreichen** · Öffne auf dem Windows-Laptop PowerShell und gib `ssh user@kickerboard.local` ein. Ersetze `user` durch dein Konto auf dem Pi. Der Name `kickerboard.local` muss im Netzwerk erreichbar und der SSH-Dienst auf dem Pi aktiv sein. Prüfe bei der ersten Verbindung den SSH-Fingerabdruck. Bei der Passworteingabe bleiben die Zeichen unsichtbar. Mit `exit` kehrst du zu PowerShell zurück. Für diese direkte Anmeldung reicht der OpenSSH-Client.
 
-**Neu in v1.9.8** · [Spiel und Spielerzugang teilen](#spiel-und-spielerzugang-teilen) · [Fernsteuerung per SSH](#fernsteuerung-per-ssh) · [PowerShell und fnm](#windows-mit-powershell-und-fnm) · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.9** · [Spiel und Spielerzugang teilen](#spiel-und-spielerzugang-teilen) · [Fernsteuerung per SSH](#fernsteuerung-per-ssh) · [PowerShell und fnm](#windows-mit-powershell-und-fnm) · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -85,7 +85,7 @@ bash ".kickerboard/versions/$active/scripts/install-systemd.sh" --dry-run
 **Einzeldownloads** gibt es ab v1.9.4 auch direkt auf [GitHub](https://github.com/dermuedejones/kickerboard/releases/latest). Lade bei Bedarf nur das gewünschte Skript in den bisherigen Kickerboard-Ordner und prüfe es vor dem Ausführen. Bei einzeln heruntergeladenen Dateien entfällt in den Befehlen der Teil `scripts/`.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/install-systemd.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.9/install-systemd.sh
 less install-systemd.sh
 bash install-systemd.sh
 bash install-systemd.sh --admin-url
@@ -107,6 +107,15 @@ Der Installer speichert den absoluten Node-Pfad, damit der Start ohne Anmeldung 
 
 ### Port 80 und Hauptadresse
 
+**Mit Pi2help und Nginx** übernimmt der Proxy Port 80. Kickerboard läuft nach dem Wechsel mit `move-kickerboard.sh` intern auf Port 3001. Überspringe in diesem Fall die folgende Installation auf Port 80. Ab v1.9.9 lesen `kb` und `install-systemd.sh --admin-url` die systemd-Ergänzung `90-pi2help-port.conf` von Pi2help. Für einen Test mit einer älteren CLI kannst du den internen Port angeben.
+
+```bash
+kb status --port 3001
+kb urls --port 3001
+```
+
+Die frühere CLI liefert mit `kb admin-url --network --port 3001` einen direkten Zugang zum Spielserver. Für Links ohne internen Port aktualisiere Kickerboard und prüfe mit `kb urls` die von Pi2help gemeldeten Adressen. Auf Port 80 nimmt Nginx Spielanfragen an. Die lokale Prüfung `/api/health` bleibt dem Spielserver vorbehalten.
+
 **HTTP auf Port 80** ermöglicht den Aufruf über `http://kickerboard.local` ohne Portangabe. Nutze das nur im vertrauten Heimnetz. HTTP ist unverschlüsselt und auf Handys im WLAN funktioniert Web Push damit nicht. Für HTTPS mit Push richte zuerst [HTTPS und Vertrauen in das Zertifikat](#einmalig-das-lokale-zertifikat-einrichten) ein und verwende stattdessen `--port 443`. Eine Portangabe allein schaltet HTTPS weder ein noch aus.
 
 Ein App-Update lässt bestehende systemd-Dienste unverändert. Führe für den Wechsel einmal die neuen Installer als Besitzer der App aus. Das Beispiel verwendet WLAN auf `wlan0` und das eigene Benutzerkonto für den Avahi-Helfer. Prüfe vorher mit `ss -ltn 'sport = :80'`, ob ein anderer Dienst den Port belegt. Der Installer startet Kickerboard neu.
@@ -127,7 +136,7 @@ Der Dienst läuft weiterhin unter dem normalen Benutzerkonto. Nur bei Ports unte
 
 Öffne die Adresse zunächst auf einem zweiten Gerät im WLAN. Wähle als Hauptleitung unter **Einstellungen → Hauptadresse** den gewünschten Namen, zum Beispiel `kickerboard.local`, und prüfe die Vorschau. Gib nur den Namen ohne Protokoll, Port oder Pfad ein. Nach dem Speichern steht diese Adresse im Heimnetz für Spielerlinks, Admin-Einladungen und QR-Codes bereit. Vorhandene Ausdrucke musst du neu erstellen. Die Auswahl richtet keinen DNS-Eintrag ein. Verwende nur einen Namen, den du selbst kontrollierst. Bei HTTPS muss das Zertifikat zum Namen passen.
 
-Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Im Automatikmodus nutzt HTTP einen in der `.env` vorgegebenen `HTTP_HOST` oder den vom neuen Avahi-Helfer bestätigten Namen. Sonst stehen die Netzwerkadressen des Servers zur Verfügung. Beim Aufruf von einem anderen Gerät bleibt ohne bevorzugten Namen die verwendete Browseradresse erhalten. Bei einem Reverse Proxy bleiben Protokoll und Port des externen Aufrufs erhalten.
+Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Ohne gemeinsame Pi2help-Adresse nutzt HTTP im Automatikmodus einen in der `.env` vorgegebenen `HTTP_HOST` oder den vom Avahi-Helfer bestätigten Namen. Sonst stehen die Netzwerkadressen des Servers zur Verfügung. Beim Aufruf von einem anderen Gerät bleibt ohne bevorzugten Namen die verwendete Browseradresse erhalten. Bei einem Reverse Proxy bleiben Protokoll und Port des externen Aufrufs erhalten.
 
 ### Spiel und Spielerzugang teilen
 
@@ -135,14 +144,20 @@ Unter **Weitere Optionen → Spiel teilen** kannst du die aktuelle Spielansicht 
 
 Wenn mehrere Ziele verfügbar sind, ändert die Auswahl sofort den Link und den QR-Code. Ein bestehender Spielerzugang und sein Ablaufdatum bleiben erhalten.
 
+**Eine Adresse für Heimnetz und WireGuard** gibt es ab Pi2help 1.12 und Kickerboard 1.9.9. Richte in Pi2help unter **Lokale Namen** LAN-DNS und VPN-DNS für denselben Namen ein, zum Beispiel `kickerboard.home.arpa`. Aktiviere die passende Nginx-Route von Port 80 zum Spielserver. Im Heimnetz muss das Zielgerät den Pi nach `.home.arpa` fragen. In WireGuard muss die DNS-Einstellung im Profil aktiv sein. Die gemeinsame Adresse bleibt im LAN verfügbar, wenn WireGuard pausiert. Unter **Einstellungen → Hauptadresse** zeigt Kickerboard die von Pi2help gemeldete Adresse an. Prüfe sie im WLAN und anschließend über Mobilfunk mit aktivem Tunnel.
+
 | Auswahl | Wann passt sie? |
 |---|---|
-| Automatisch | Für Geräte im selben Netz wie dein Browser. Bei Aufruf über den Pi2help-Tunnel bleibt die VPN-Adresse erhalten. Auf dem Server ersetzt eine verfügbare Netzwerkadresse den Namen `localhost`. |
+| Automatisch | Bei HTTP hat die gemeinsame Pi2help-Adresse Vorrang. HTTPS bleibt erhalten. Ohne gemeinsame Adresse bleibt die aktuelle VPN-Adresse erhalten. Auf dem Server ersetzt eine verfügbare Netzwerkadresse den Namen `localhost`. |
+| LAN + VPN | Die gemeinsame HTTP-Adresse ohne Portangabe. Geeignet für Gäste im vertrauten Heimnetz oder im Tunnel. Im LAN ist HTTP unverschlüsselt. |
+| LAN + VPN · HTTPS | Derselbe Name mit HTTPS, wenn Pi2help ein passendes Zertifikat anbietet. Das Zielgerät muss dem Zertifikat vertrauen. |
 | Heimnetz | Für Geräte am selben Router. Prüfe, ob der angezeigte Name oder die IP dort erreichbar ist. |
 | WireGuard · DNS | Für Gäste mit aktivem Pi2help-Tunnel und eingerichteter VPN-Namensauflösung, zum Beispiel `http://kickerboard.home.arpa/`. |
 | WireGuard · IP | Für Gäste ohne VPN-DNS. Die Adresse `http://10.77.0.1:18080/` funktioniert im aktiven Tunnel. |
 
 Der **Spiel-QR-Code richtet keinen Tunnel ein**. Gäste importieren zuerst ihr eigenes WireGuard-Profil und aktivieren es. Anschließend öffnen sie den Spiellink.
+
+HTTP und HTTPS verwenden unter dem gemeinsamen Namen getrennte Anmeldungen. Verwende für ein Spielerprofil und seine persönliche Admin-Einladung dasselbe Protokoll und dieselbe Adresse. Für Geräte mit eingerichtetem Pi-Zertifikat empfiehlt sich HTTPS. Öffne geheime Links nur auf vertrauenswürdigen Geräten und ignoriere keine Zertifikatswarnungen.
 
 **Admin-Zugang über WireGuard** · Als Hauptleitung kannst du bei [Admin-QR-Codes](#qr-code-für-die-hauptleitung) und [persönlichen Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten) ausdrücklich den WireGuard-Namen oder die IP wählen. Verwende dafür nur einen vertrauenswürdigen Tunnel. Die VPN-Verbindung allein gewährt keine Admin-Rechte. Kickerboard prüft die Anmeldung wie im Heimnetz. Bei einer persönlichen Einladung muss das Zielgerät unter derselben Adresse mit dem passenden Spielerprofil angemeldet sein. Ein Wechsel zwischen DNS-Name und IP öffnet eine andere Browsersitzung.
 
@@ -162,7 +177,7 @@ source scripts/init-kb.sh --install
 kb status
 ```
 
-**Nach dem In-App-Update auf v1.9.7** findest du das Skript im aktiven Versionsordner. Die Einrichtung ist nur einmal nötig.
+**Nach einem In-App-Update ab v1.9.7** findest du das Skript im aktiven Versionsordner. Die Einrichtung ist nur einmal nötig.
 
 ```bash
 cd ~/Kickerboard
@@ -171,7 +186,7 @@ source ".kickerboard/versions/$active/scripts/init-kb.sh" --install
 kb status
 ```
 
-**Für eine vorhandene Installation ab v1.9.5** genügt auch der [Einzeldownload von init-kb.sh](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/init-kb.sh). Lade ihn herunter, prüfe ihn vor der Ausführung und gib den bisherigen Startordner an.
+**Für eine vorhandene Installation ab v1.9.5** genügt auch der [Einzeldownload von init-kb.sh](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.9/init-kb.sh). Lade ihn herunter, prüfe ihn vor der Ausführung und gib den bisherigen Startordner an.
 
 ```bash
 source ~/Downloads/init-kb.sh --install --dir "$HOME/Kickerboard"
@@ -187,19 +202,26 @@ Das Skript legt `~/.local/bin/kb` an. Es benötigt kein sudo und verändert wede
 | `kb health` | Lokaler Test von Server und Datenbank, bei Ausfall Rückgabewert 1 |
 | `kb health --json` | Derselbe Test für die automatische Überwachung |
 | `kb admin-url` | Geheimer Zugang aus der lokalen Schlüsseldatei, auch bei gestopptem Server |
-| `kb admin-url --network` | Geheimer Zugang mit der ersten Netzwerkadresse des laufenden Servers |
+| `kb admin-url --network` | Geheimer Zugang. Bei HTTP kommt zuerst die gemeinsame Adresse, dann die bekannte Heimnetzadresse, sonst die direkte Adresse des Spielservers. |
+| `kb admin-url --network shared` | Fordert die gemeinsame HTTP-Adresse von Pi2help an. |
+| `kb admin-url --network https` | Fordert die gemeinsame HTTPS-Adresse für Geräte mit vertrauenswürdigem Pi-Zertifikat an. |
+| `kb admin-url --network lan` | Verwendet die Heimnetzadresse. |
+| `kb admin-url --network vpn` | Verwendet den aktiven WireGuard-DNS-Namen. |
+| `kb admin-url --network ip` | Verwendet die WireGuard-IP mit Port 18080. |
+
+Fehlt die ausdrücklich angeforderte Adresse, zeigt `kb` eine Fehlermeldung. Prüfe zuerst `kb urls`. Wenn die gemeinsame Adresse fehlt, prüfe die DNS- und Proxy-Einstellungen in Pi2help und `PI2HELP_PORT` in der `.env`.
 
 Der Kurzbefehl speichert den absoluten Node-Pfad und den ursprünglichen App-Ordner. Auch nach einem Update oder einer Rückkehr zur vorherigen Version verwendet er automatisch die aktive CLI. Wenn du die App verschiebst oder die gewählte Node-Version entfernst, führe die Einrichtung erneut aus. Mit `--node /pfad/zu/node` kannst du die ausführbare Datei auswählen. Mit `bash scripts/init-kb.sh --dry-run` prüfst du die Pfade ohne Installation. Mit `bash scripts/init-kb.sh --uninstall` entfernst du nur den Kurzbefehl. Passe den Skriptpfad bei Bedarf wie oben an.
 
-Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im entpackten Ordner ausführen. Nach einem Update verwende `node ".kickerboard/versions/$active/scripts/kickerboard.mjs" status`. Die [CLI gibt es auch einzeln](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/kickerboard.mjs).
+Ohne Installation kannst du weiterhin `node scripts/kickerboard.mjs status` im entpackten Ordner ausführen. Nach einem Update verwende `node ".kickerboard/versions/$active/scripts/kickerboard.mjs" status`. Die [CLI gibt es auch einzeln](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.9/kickerboard.mjs).
 
 **Geheime Links nur im privaten Terminal anzeigen.** Wer den Link hat, bekommt die Rechte der Hauptleitung. Prüfe vor dem Öffnen die Zieladresse. Teile den Link und Screenshots davon mit niemandem. Die Statusabfrage sendet keinen Schlüssel. Sie prüft über die lokale Schnittstelle, ob die App und ihre Datenbank antworten. Die Erreichbarkeit im WLAN prüfst du separat von einem anderen Gerät.
 
-Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI berücksichtigt einen mit dem Installer gesetzten Port. Bei einem abweichenden Startport kannst du ihn mit `--port 80` ausdrücklich angeben. Verwende für dauerhaftes HTTPS die Einstellungen der `.env`.
+Mit `--dir "$HOME/Kickerboard"` gibst du den Installationsordner an. Die CLI berücksichtigt einen mit dem Installer gesetzten Port und die Portumstellung durch Pi2help. Mit `--port` gibst du den tatsächlichen Port des Spielservers an, etwa `--port 3001` hinter Nginx. Für eigenständiges HTTPS am Spielserver gelten die Einstellungen der `.env`.
 
 ### Fernsteuerung per SSH
 
-Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.
+Auf deinem **PC** brauchst du Node.js ab Version 24 und den OpenSSH-Client. Das [einzelne Skript kb-remote.mjs](https://github.com/dermuedejones/kickerboard/releases/download/v1.9.9/kb-remote.mjs) läuft in PowerShell, Bash und im macOS-Terminal. In der ZIP liegt es unter `scripts`. Du musst auf dem Pi keinen zusätzlichen Dienst installieren. SSH muss dort bereits eingerichtet sein.
 
 **Direkter Zugang** · Mit `ssh user@kickerboard.local` öffnest du die Bash auf dem Pi. Ersetze `user` durch dein Konto auf dem Pi. Mit `exit` wechselst du zurück auf den PC.
 
@@ -228,6 +250,7 @@ Der letzte Aufruf öffnet das Auswahlmenü. Die Einrichtung speichert nur Ziel u
 | `node kb-remote.mjs health --json` | Prüft Server und Datenbank, auch für Skripte. |
 | `node kb-remote.mjs urls` | Zeigt die öffentlichen Netzwerkadressen. |
 | `node kb-remote.mjs admin-url` | Zeigt den **geheimen** ursprünglichen Admin-Link für das Netzwerk. Mit `--local` erhältst du auch bei gestopptem Server einen Link für den Pi selbst. |
+| `node kb-remote.mjs admin-url --network shared` | Fordert die gemeinsame HTTP-Adresse an. Für diese und die weiteren Optionen `https`, `lan`, `vpn` oder `ip` benötigst du Kickerboard und das Laptop-Skript `kb-remote.mjs` ab v1.9.9. |
 | `node kb-remote.mjs logs` | Zeigt die letzten 80 Journalzeilen, soweit das SSH-Konto sie lesen darf. |
 | `node kb-remote.mjs follow` | Zeigt laufende Meldungen bis Strg+C. |
 | `node kb-remote.mjs restart` | Startet den Dienst neu. Auch `start` und `stop` sind verfügbar. Direkte Befehle werden sofort ausgeführt. |
@@ -242,7 +265,7 @@ Avahi macht Namen mit der Endung `.local` per Multicast DNS (mDNS) im lokalen Ne
 2. Nutze das Skript aus der ZIP unter `scripts/setup-avahi.sh` oder lade es wie im Beispiel einzeln herunter. Die Vorschau zeigt die gewählte IP und den geplanten Dienst. Die Installation nutzt sudo und installiert bei Bedarf die Debian-Pakete `avahi-daemon` und `avahi-utils`. Falls die Paketlisten veraltet sind, führe vorher `sudo apt-get update` aus.
 
 ```bash
-curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.8/setup-avahi.sh
+curl -fLO https://github.com/dermuedejones/kickerboard/releases/download/v1.9.9/setup-avahi.sh
 less setup-avahi.sh
 bash setup-avahi.sh --dry-run
 bash setup-avahi.sh

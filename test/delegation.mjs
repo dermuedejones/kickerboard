@@ -95,7 +95,7 @@ test('A player can scan a personal admin QR code, switch admin mode and keep the
   const tile = owner.locator('.player-tile').filter({ hasText: 'Nele Wolf' })
   await tile.click()
   const networks = ['192.168.1.23','10.1.2.34'].map(ip => url.replace('127.0.0.1', ip))
-  const vpn = {dns:'http://table.home.arpa',ip:'http://10.77.0.1:18080'}
+  const vpn = {dns:'http://table.home.arpa',ip:'http://10.77.0.1:18080',shared:'http://table.home.arpa'}
   await owner.route('**/api/network', route => route.fulfill({ json:{ origins:networks,vpn } }))
   const reveal = button(owner, 'Admin-QR-Code anzeigen')
   const qr = owner.locator('img.login-qr')
@@ -111,15 +111,15 @@ test('A player can scan a personal admin QR code, switch admin mode and keep the
   assert.equal(response.request().postDataJSON().playerId, playerId)
   const { token } = await response.json()
   const original = new URL(await field(owner, 'Admin-Link').inputValue())
-  assert.equal(original.origin, networks[0])
+  assert.equal(original.origin, vpn.shared)
   assert.equal(original.hash, '#mitadmin/' + token)
   assert.ok(await qr.isHidden())
   await reveal.click()
   await qr.waitFor()
   assert.equal(await scanDownload(owner, reader), original.href)
-  for (const address of [vpn.ip,vpn.dns]) {
+  for (const address of [vpn.ip,vpn.shared]) {
     await field(owner, 'Netzwerkadresse für Admin-Link').selectOption(address)
-    await owner.getByText(/vertrauten WireGuard-Tunnel/).waitFor()
+    await owner.getByText(address===vpn.ip ? /vertrauten WireGuard-Tunnel/ : /WireGuard mit Pi2help-DNS/).waitFor()
     await qr.waitFor()
     assert.equal(await field(owner, 'Admin-Link').inputValue(),address+'/'+original.hash)
     assert.equal(await scanDownload(owner,reader),address+'/'+original.hash)
