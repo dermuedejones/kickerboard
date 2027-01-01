@@ -2,7 +2,7 @@
 
 Die Browser-App verwaltet Tischkicker-Turniere, Profile, die Warteschlange und Ranglisten. Alle Geräte, die denselben Server öffnen, nutzen denselben Spielstand. Die Navigation bleibt auf Deutsch.
 
-**Neu in v1.9.7** · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
+**Neu in v1.9.8** · [Spiel und Spielerzugang teilen](#spiel-und-spielerzugang-teilen) · [kb einrichten](#kommandozeile) · [USB-Kamera im Heimnetz steuern](#kamera-am-server-pc-mit-ffmpeg) · [Port 80 und Hauptadresse](#port-80-und-hauptadresse) · [WLAN-Adresse mit Avahi](#wlan-adresse-mit-avahi) · [Autostart auf Raspberry Pi und Debian](#raspberry-pi-und-debian) · [Änderungsprotokoll aller Versionen](src/CHANGELOG.md)
 
 **Admin-Zugang** · [QR-Code für die Hauptleitung](#qr-code-für-die-hauptleitung) · [Persönliche Admin-Einladung](#mitspielen-und-gleichzeitig-verwalten)
 
@@ -110,9 +110,28 @@ node "$scripts/kickerboard.mjs" status
 
 Der Dienst läuft weiterhin unter dem normalen Benutzerkonto. Nur bei Ports unter 1024 erhält er über systemd `CAP_NET_BIND_SERVICE`. Andere Node-Anwendungen bleiben unverändert. Wiederhole `--port 80` bei jeder Neuinstallation des Dienstes. Ohne `--port` gilt wieder `PORT` aus der vorhandenen `.env` oder 3000. Der Installer ändert die Datei nicht. Installiere den Dienst bei einem Wechsel von oder zu einem niedrigen Port erneut.
 
-Öffne die Adresse zunächst auf einem zweiten Gerät im WLAN. Wähle als Hauptleitung unter **Einstellungen → Hauptadresse** den gewünschten Namen, zum Beispiel `kickerboard.local`, und prüfe die Vorschau. Gib nur den Namen ohne Protokoll, Port oder Pfad ein. Nach dem Speichern verwenden neue Spielerlinks, Admin-Einladungen und QR-Codes diese Adresse. Vorhandene Ausdrucke musst du neu erstellen. Die Auswahl richtet keinen DNS-Eintrag ein. Verwende nur einen Namen, den du selbst kontrollierst. Bei HTTPS muss das Zertifikat zum Namen passen.
+Öffne die Adresse zunächst auf einem zweiten Gerät im WLAN. Wähle als Hauptleitung unter **Einstellungen → Hauptadresse** den gewünschten Namen, zum Beispiel `kickerboard.local`, und prüfe die Vorschau. Gib nur den Namen ohne Protokoll, Port oder Pfad ein. Nach dem Speichern steht diese Adresse im Heimnetz für Spielerlinks, Admin-Einladungen und QR-Codes bereit. Vorhandene Ausdrucke musst du neu erstellen. Die Auswahl richtet keinen DNS-Eintrag ein. Verwende nur einen Namen, den du selbst kontrollierst. Bei HTTPS muss das Zertifikat zum Namen passen.
 
 Die Einstellung gilt sofort und bleibt nach einem Neustart erhalten. Im Automatikmodus nutzt HTTP einen in der `.env` vorgegebenen `HTTP_HOST` oder den vom neuen Avahi-Helfer bestätigten Namen. Sonst stehen die Netzwerkadressen des Servers zur Verfügung. Beim Aufruf von einem anderen Gerät bleibt ohne bevorzugten Namen die verwendete Browseradresse erhalten. Bei einem Reverse Proxy bleiben Protokoll und Port des externen Aufrufs erhalten.
+
+### Spiel und Spielerzugang teilen
+
+Unter **Weitere Optionen → Spiel teilen** kannst du die aktuelle Spielansicht als Link kopieren oder den QR-Code als PNG speichern. Der Link öffnet zum Beispiel das gewählte Turnier oder die Rangliste. Er enthält keine Anmeldung. Für einen **persönlichen Zugang** öffnet die Turnierleitung unter **Spieler** das gewünschte Profil und wählt **Zugangslink erstellen** oder **QR-Code anzeigen**. Teile diesen Code nur mit der betreffenden Person.
+
+Wenn mehrere Ziele verfügbar sind, ändert die Auswahl sofort den Link und den QR-Code. Ein bestehender Spielerzugang und sein Ablaufdatum bleiben erhalten.
+
+| Auswahl | Wann passt sie? |
+|---|---|
+| Automatisch | Für Geräte im selben Netz wie dein Browser. Bei Aufruf über den Pi2help-Tunnel bleibt die VPN-Adresse erhalten. Auf dem Server ersetzt eine verfügbare Netzwerkadresse den Namen `localhost`. |
+| Heimnetz | Für Geräte am selben Router. Prüfe, ob der angezeigte Name oder die IP dort erreichbar ist. |
+| WireGuard · DNS | Für Gäste mit aktivem Pi2help-Tunnel und eingerichteter VPN-Namensauflösung, zum Beispiel `http://kickerboard.home.arpa/`. |
+| WireGuard · IP | Für Gäste ohne VPN-DNS. Die Adresse `http://10.77.0.1:18080/` funktioniert im aktiven Tunnel. |
+
+Der **Spiel-QR-Code richtet keinen Tunnel ein**. Gäste importieren zuerst ihr eigenes WireGuard-Profil und aktivieren es. Anschließend öffnen sie den Spiellink.
+
+**Admin-Zugang über WireGuard** · Als Hauptleitung kannst du bei [Admin-QR-Codes](#qr-code-für-die-hauptleitung) und [persönlichen Admin-Einladungen](#mitspielen-und-gleichzeitig-verwalten) ausdrücklich den WireGuard-Namen oder die IP wählen. Verwende dafür nur einen vertrauenswürdigen Tunnel. Die VPN-Verbindung allein gewährt keine Admin-Rechte. Kickerboard prüft die Anmeldung wie im Heimnetz. Bei einer persönlichen Einladung muss das Zielgerät unter derselben Adresse mit dem passenden Spielerprofil angemeldet sein. Ein Wechsel zwischen DNS-Name und IP öffnet eine andere Browsersitzung.
+
+Mit Pi2help ab 1.10 auf demselben Pi liest Kickerboard beim Öffnen die erreichbaren Adressen über `http://127.0.0.1:8088/api/vpn-links`. Bei einem anderen Hub-Port setze in der Kickerboard-Datei `.env` zum Beispiel `PI2HELP_PORT=8090` und starte Kickerboard neu. Erlaubt sind Ports von 1024 bis 65535. Kickerboard überträgt dabei weder Anmeldung noch Spielerdaten. Ohne Hub bleibt die bisherige Adressauswahl der Turnierleitung verfügbar.
 
 ### Kommandozeile
 

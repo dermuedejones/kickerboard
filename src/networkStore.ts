@@ -5,6 +5,7 @@ import { hostname, networkInterfaces } from 'node:os'
 import type { DatabaseSync } from 'node:sqlite'
 import type { localHttps } from './localHttps.ts'
 import { httpHost, webOrigin } from './networkUrls.ts'
+import { isTunnelHost } from './shareUrls.ts'
 
 type TLS = ReturnType<typeof localHttps>
 type RecordData = { hostname:string, revision:number }
@@ -42,7 +43,7 @@ function published(alias?:string) {
 function addresses() {
   try {
     return Object.values(networkInterfaces()).flatMap(items => (items ?? [])
-      .filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address))
+      .filter(n => n.family === 'IPv4' && !n.internal && !isTunnelHost(n.address)).map(n => n.address))
   } catch { return [] }
 }
 

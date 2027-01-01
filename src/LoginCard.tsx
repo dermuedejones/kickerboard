@@ -26,7 +26,7 @@ export function LoginCard({url,name,expiresAt,kind='player'}:{
   }
   if (error) return <p className="alert" role="alert">QR-Code konnte nicht erstellt werden. Bitte versuche es erneut.</p>
   return <div className="login-card">
-    {image ? <img className="login-qr" src={image} alt={kind === 'owner' ? 'QR-Code für die Hauptleitung' : (kind === 'invite' ? 'Admin-QR-Code für ' : 'Anmelde-QR-Code für ')+name}/> :
+    {image ? <img className="login-qr" src={image} alt={kind === 'game' ? 'QR-Code zum Spiel' : kind === 'owner' ? 'QR-Code für die Hauptleitung' : (kind === 'invite' ? 'Admin-QR-Code für ' : 'Anmelde-QR-Code für ')+name}/> :
       <p className="qr-wait" role="status">QR-Code wird erstellt …</p>}
     <button className="btn primary" type="button" disabled={!image} onClick={download}><Download size={17}/>QR-Code speichern</button>
   </div>

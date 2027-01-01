@@ -8,6 +8,7 @@ import { validEncounterSettings } from './src/encounters.ts'
 import { createPush } from './src/push.ts'
 import { localHttps } from './src/localHttps.ts'
 import { createNetworkSettings, NetworkError } from './src/networkStore.ts'
+import { createShareAddresses } from './src/shareAddresses.ts'
 import { httpHost, webOrigin } from './src/networkUrls.ts'
 import { createCamera, localSource } from './src/camera.ts'
 import { directLocalRequest } from './src/networkAccess.ts'
@@ -535,6 +536,7 @@ export function createServer({
   const updatesCheck = createUpdateCheck(db,updateFetch)
   const branding = createBranding(db)
   const network = createNetworkSettings(db, tls, httpHostname)
+  const shareAddresses = createShareAddresses()
   function networkInfo() {
     const address = server.address()
     return network.info(address && typeof address !== 'string' ? address.port : 3000)
@@ -680,6 +682,10 @@ export function createServer({
       response.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
       if (['cross-site', 'same-site'].includes(request.headers['sec-fetch-site'] || '')) {
         throw new RequestError(403, 'Zugriff von einer anderen Seite ist nicht erlaubt.')
+      }
+      if (pathname === '/api/share-addresses') {
+        if (request.method !== 'GET') throw new RequestError(405, 'Nur GET ist möglich.')
+        return response.end(JSON.stringify(await shareAddresses()))
       }
       if (pathname === '/api/health') {
         if (!directLocalRequest(request)) throw new RequestError(403, 'Nur direkt auf dem Server verfügbar.')
@@ -827,7 +833,11 @@ export function createServer({
         if (!session.admin) throw new RequestError(403,'Nur für die Turnierleitung.')
         const info = networkInfo()
         const adminQr = !session.playerId && request.headers['x-kickerboard-admin-qr'] === '1'
-        return response.end(JSON.stringify(adminQr ? info.adminSharing : info.sharing))
+        if (!adminQr) return response.end(JSON.stringify(info.sharing))
+        // Only the authenticated owner receives VPN options for admin links.
+        // Never trust the hub to supply the address of the LAN admin UI.
+        const {dns,ip} = await shareAddresses()
+        return response.end(JSON.stringify({...info.adminSharing,vpn:{dns,ip}}))
       }
       if (cam) return await camera(pathname,request,response,latest,session,body)
       if (request.method === 'POST' && pathname.startsWith('/api/auth/')) {
@@ -997,7 +1007,7 @@ function startServer(worker:boolean) {
   // Only accept application settings. Explicit environment variables win.
   if (existsSync('.env')) {
     const config = parseEnv(readFileSync('.env','utf8'))
-    for (const name of ['BOT_KEY','OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTP_HOST','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT']) {
+    for (const name of ['BOT_KEY','OPENAI_API_KEY','OPENAI_IMAGE_MODEL','PUSH_SUBJECT','HTTPS','HTTP_HOST','HTTPS_HOST','HTTPS_KEY','HTTPS_CERT','PORT','PI2HELP_PORT']) {
       if (config[name]) process.env[name] ??= config[name]
     }
   }

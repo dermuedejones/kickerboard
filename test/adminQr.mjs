@@ -26,10 +26,15 @@ test('Main admin QR opens without a pasted key, supports repeated scans and revo
   const reader = await createQrReader(browser)
   const owner = await browser.newPage({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   owner.setDefaultTimeout(10000)
-  const origins = [lan,https]
-  await owner.route('**/api/network',route=>route.fulfill({json:{origins}}))
+  const origins = ['http://10.77.0.1:18080','http://kickerboard.home.arpa',lan,https]
+  let vpn = {dns:'http://table.home.arpa',ip:'http://10.77.0.1:18080'}
+  await owner.route('**/api/network',route=>{
+    assert.equal(route.request().headers()['x-kickerboard-admin-qr'],'1')
+    return route.fulfill({json:{origins,preferredOrigin:origins[0],vpn}})
+  })
   const leaked = []
   owner.on('request',req=>{
+    if (req.url().endsWith('/api/share-addresses')) leaked.push(true)
     if (req.url().includes(adminKey) || (req.url() !== baseURL+'/api/auth/admin' && req.postData()?.includes(adminKey))) leaked.push(true)
   })
   const access = button(owner,'Admin-QR-Code')
@@ -52,6 +57,14 @@ test('Main admin QR opens without a pasted key, supports repeated scans and revo
     await owner.setViewportSize({width,height:width===320 ? 568 : 844})
     assert.ok(await owner.locator('dialog').evaluate(el=>el.clientWidth>=el.scrollWidth))
   }
+  assert.equal(await picker.locator('option').count(),4)
+  for (const address of [vpn.ip,vpn.dns]) {
+    await picker.selectOption(address)
+    await image.waitFor()
+    await owner.getByText(/vertrauten WireGuard-Tunnel/).waitFor()
+    assert.ok(await scanDownload(owner,reader)===address+decoded.pathname+decoded.hash)
+    assert.ok(await owner.locator('dialog').evaluate(el=>el.clientWidth>=el.scrollWidth))
+  }
   await picker.selectOption(https)
   await image.waitFor()
   assert.ok(await scanDownload(owner,reader)===https+decoded.pathname+decoded.hash)
@@ -63,6 +76,7 @@ test('Main admin QR opens without a pasted key, supports repeated scans and revo
   // A refresh retains the authenticated owner session without the original key.
   // Leave the dropdown visible even if there is just one possible address.
   await owner.reload()
+  vpn = undefined
   origins.pop()
   await open()
   assert.equal(await picker.locator('option').count(),1)

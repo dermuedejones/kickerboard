@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, KeyRound, LogOut, Pause, Play, QrCode, Shield, ShieldCheck, ShieldOff, UserRound, UserRoundCheck, X } from 'lucide-react'
 import { HeaderMenu } from './HeaderMenu'
-import { AccessUrl, AddressPicker, shareAddresses } from './AccessUrl'
+import { AccessUrl, AdminAddressPicker, shareAdminAddresses } from './AccessUrl'
 import { LoginCard } from './LoginCard'
 import type { Player, Tournament } from './types'
 import { Actions, Avatar, Confirm, Dialog, Person, Select, useApp } from './ui'
@@ -188,7 +188,7 @@ export function AdminLink({player}:{player:Player}) {
     setShowCode(false)
     setInvite(undefined)
     try {
-      const addresses = await shareAddresses()
+      const addresses = await shareAdminAddresses()
       setOrigins(addresses)
       setOrigin(addresses[0])
       const res = await fetch('/api/auth/admin-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({playerId:player.id})})
@@ -199,6 +199,7 @@ export function AdminLink({player}:{player:Player}) {
       setError(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Der Admin-Link konnte nicht erstellt werden.')
     } finally {setBusy(false)}
   }
+  if (!session.admin || session.playerId) return null
   return <div className="admin-invite">
     <h3><ShieldCheck size={17}/>{active?'Admin-Zugriff erteilt':'Admin-Zugriff'}</h3>
     <p className="hint small">{active ? 'Dieses Profil kann die Verwaltung in der aktuellen Spielersitzung ein- und ausschalten.' :
@@ -207,7 +208,7 @@ export function AdminLink({player}:{player:Player}) {
     {!active && error && <p className="alert" role="alert">{error}</p>}
     {url && invite && <>
       <p className="hint small">Nur an {displayName(player)} weitergeben. Den Link im Browser mit dem verbundenen Profil öffnen oder unter „Mein Profil“ einfügen.</p>
-      <AddressPicker addresses={origins} origin={origin} onChange={setOrigin} title="Admin-Link"/>
+      <AdminAddressPicker addresses={origins} origin={origin} onChange={setOrigin} title="Admin-Link"/>
       <AccessUrl key={url} url={url} title="Admin-Link"/>
       <button className="text-button" type="button" aria-expanded={showCode} onClick={()=>setShowCode(!showCode)}>
         <QrCode size={16}/>{showCode?'Admin-QR-Code ausblenden':'Admin-QR-Code anzeigen'}

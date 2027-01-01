@@ -1,7 +1,7 @@
 {
   "name": "kickerboard",
   "private": true,
-  "version": "1.9.7",
+  "version": "1.9.8",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {

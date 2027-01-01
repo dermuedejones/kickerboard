@@ -21,12 +21,14 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   const baseURL = 'http://127.0.0.1:' + server.address().port
   const lan = baseURL.replace('127.0.0.1', '192.168.1.23')
   const secondNetwork = baseURL.replace('127.0.0.1','10.1.1.123')
+  const dns = 'http://kickerboard.home.arpa', ip = 'http://10.77.0.1:18080'
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM || '/usr/bin/chromium' })
   t.after(() => browser.close())
   const reader = await createQrReader(browser)
   const admin = await browser.newPage({ baseURL, ...mobile })
   admin.setDefaultTimeout(12000)
   await admin.route('**/api/network', route => route.fulfill({ json:{ origins:[lan,secondNetwork] } }))
+  await admin.route('**/api/share-addresses',route=>route.fulfill({json:{lan,dns,ip}}))
   await admin.context().grantPermissions(['clipboard-write','clipboard-read'],{ origin:baseURL })
   await admin.addInitScript(() => {
     window.qrArtwork = []
@@ -97,7 +99,14 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   await tile.tap()
   assert.equal(await button(dialog, '24 Stunden').getAttribute('aria-pressed'), 'true')
   const daily = await create('24h', 'Zugangslink erstellen')
-  await dialog.getByLabel('Netzwerkadresse für Zugangslink', {exact:true}).selectOption(secondNetwork)
+  const picker = dialog.getByLabel('Netzwerkadresse für Zugangslink', {exact:true})
+  for (const address of [dns, ip]) {
+    await picker.selectOption(address)
+    await qr.waitFor()
+    assert.equal(await field.inputValue(),daily.replace(lan,address))
+    assert.equal(await scanDownload(admin,reader),daily.replace(lan,address))
+  }
+  await picker.selectOption(secondNetwork)
   const changedAddress = daily.replace(lan,secondNetwork)
   await qr.waitFor()
   assert.equal(await scanDownload(admin, reader), changedAddress)
