@@ -26,10 +26,11 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   t.after(() => browser.close())
   const reader = await createQrReader(browser)
   const admin = await browser.newPage({ baseURL, ...mobile })
+  let shared
   admin.setDefaultTimeout(12000)
   await admin.route('**/api/network', route => {
     assert.equal(route.request().headers()['x-kickerboard-player-qr'],'1')
-    return route.fulfill({ json:{ origins:[lan,secondNetwork],vpn:{lan,dns,ip} } })
+    return route.fulfill({ json:{ origins:[lan,secondNetwork],vpn:{lan,dns,ip,shared} } })
   })
   // Public sharing must never select the destination for a personal token.
   await admin.route('**/api/share-addresses',route=>route.fulfill({json:{lan:'http://untrusted.example'}}))
@@ -122,12 +123,17 @@ test('Personal player QR codes can be saved, scanned again, replaced and revoked
   await login(daily)
   await login(daily)
   await admin.setViewportSize({ width:320, height:568 })
+  shared = dns
   await admin.reload()
   await tile.tap()
   await button(dialog, 'QR-Code anzeigen').tap()
   await qr.waitFor()
-  assert.equal(await field.inputValue(), daily)
-  assert.equal(await scanDownload(admin, reader), daily)
+  assert.equal(await field.inputValue(), daily.replace(lan,dns))
+  assert.equal(await scanDownload(admin, reader), daily.replace(lan,dns))
+  assert.match((await picker.locator('option').allTextContents()).join(' '),/LAN \+ VPN/)
+  await picker.selectOption(lan)
+  assert.equal(await scanDownload(admin,reader),daily)
+  shared = undefined
   await button(dialog, 'Link ersetzen').tap()
   await button(dialog, 'Unbegrenzt').tap()
   assert.equal(await button(dialog, 'Unbegrenzt').getAttribute('aria-pressed'), 'true')

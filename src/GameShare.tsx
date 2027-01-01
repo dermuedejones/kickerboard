@@ -18,7 +18,7 @@ async function gameChoices(admin:boolean) {
   // The VPN must keep the hub's external LAN origin. /api/network may
   // advertise an internal port used only between Nginx and Kickerboard.
   const hub = await gameAddresses()
-  const lan = admin ? await shareAddresses(hub) : []
+  const lan = admin && !hub.shared ? await shareAddresses(hub) : []
   return shareChoices(location.origin,hub,lan)
 }
 
@@ -33,13 +33,15 @@ export function GameQr({choices,path,player}:{
   const vpn = choice.tunnel
   const local = ['localhost','127.0.0.1','[::1]'].includes(hostname)
   return <>
-    {choices.some(item=>item.origin !== choices[0].origin) && <label className="field">Adresse für {player ? 'den Spielerzugang' : 'das Spiel'}
+    {choices.some(item=>item.shared || item.origin !== choices[0].origin) && <label className="field">Adresse für {player ? 'den Spielerzugang' : 'das Spiel'}
       <Select label={'Netzwerkadresse für '+title} value={selected} onChange={setSelected}>
         {choices.map(({origin,label},i)=><option key={i || 'auto'} value={i ? origin : ''}>
           {label} · {new URL(origin).host}
         </option>)}
       </Select>
     </label>}
+    {choice.shared && <p className="hint small">Eine Adresse für beide Netze. Verwende zu Hause den Pi als DNS-Server und unterwegs WireGuard mit VPN-DNS. {choice.origin.startsWith('https:') ?
+      'Das Zielgerät muss dem HTTPS-Zertifikat des Pi vertrauen.' : 'Im Heimnetz ist die Verbindung unverschlüsselt.'}</p>}
     {vpn && <p className="hint small">Vor dem Öffnen WireGuard verbinden.{hostname !== '10.77.0.1' && ' Falls der Name nicht funktioniert, wähle die IP-Adresse.'}</p>}
     {local && <p className="alert">Diese Adresse funktioniert nur auf dem Server-PC. Öffne Kickerboard über die Adresse im Heimnetz.</p>}
     <LoginCard key={'qr-'+url} url={url} name={player?.name ?? 'Mitspielen'} expiresAt={player?.expiresAt ?? null}

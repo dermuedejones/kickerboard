@@ -4,7 +4,7 @@ import { createServer as httpServer, type Server } from 'node:http'
 import test from 'node:test'
 import { createServer } from '../server.ts'
 import { createShareAddresses } from '../src/shareAddresses.ts'
-import { gamePath, shareChoices, tunnelOrigin } from '../src/shareUrls.ts'
+import { gamePath, shareChoices, tunnelOrigin, validatedAddresses } from '../src/shareUrls.ts'
 
 const lan = 'https://kickerboard.local:8443'
 const dns = 'http://table-2.home.arpa'
@@ -112,6 +112,79 @@ test('ordinary home DNS and custom ports do not imply a WireGuard endpoint', () 
   assert.ok(shareChoices(dns,{...unavailable,dns},[]).every(c=>c.origin === dns))
 })
 
+test('one verified shared origin serves both networks, including LAN with the tunnel paused', () => {
+  for (const enabled of [false,true]) {
+    const links = validatedAddresses({...valid.kickerboard,shared:dns+'/'},enabled)
+    assert.equal(links.shared,dns)
+    for (const current of [ip,dns,'http://127.0.0.1:3001','http://kickerboard.local','http://other.example']) {
+      const choices = shareChoices(current,links,[])
+      assert.equal(choices[0].origin,dns)
+      assert.equal(choices[0].tunnel,false)
+      assert.equal(choices[0].shared,true)
+      assert.equal(choices[1].label,'LAN + VPN')
+      assert.equal(choices[1].origin,dns)
+      assert.ok(choices.slice(2).every(choice=>choice.origin !== dns))
+      assert.ok(!choices.some(choice=>choice.origin === 'http://other.example'))
+    }
+    assert.equal(shareChoices(lan,links,[])[0].origin,lan,'HTTPS must stay on HTTPS')
+  }
+  for (const shared of [ip,lan,dns+':3001/',dns+'/#admin/token',dns+'/other',dns+'?a=1',
+    'https://table-2.home.arpa/','http://play.home.arpa/','http://x@table-2.home.arpa/','http://another.example/']) {
+    assert.equal(validatedAddresses({...valid.kickerboard,shared}).shared,undefined)
+  }
+})
+
+test('shared HTTPS requires a matching shared HTTP route and remains opt-in for guests', () => {
+  const https = 'https://table-2.home.arpa'
+  const pair = {shared:dns+'/',https:https+'/'}
+  const links = validatedAddresses(pair,false)
+  assert.equal(links.https,https)
+  for (const [current,automatic] of [[ip,dns],[dns,dns],[https,https],[lan,lan]]) {
+    const choices = shareChoices(current,links,[])
+    assert.equal(choices[0].origin,automatic)
+    assert.equal(choices[0].shared,current!==lan)
+    assert.deepEqual(choices.slice(1).filter(c=>c.shared).map(c=>c.origin),[dns,https])
+  }
+  assert.equal(validatedAddresses({https}).https,undefined)
+  const local = 'https://localhost:3001'
+  assert.equal(shareChoices(local,validatedAddresses({...pair,dns,ip}),[])[0].origin,https)
+  assert.equal(shareChoices(local,validatedAddresses({shared:dns,dns,ip}),[])[0].origin,local)
+  for (const untrusted of [dns,lan,https+':8443',https+'/login',https+'?x=3',https+'/#token',
+    'https://x@table-2.home.arpa/','https://other.home.arpa','https://example.net']) {
+    assert.equal(validatedAddresses({...pair,https:untrusted}).https,undefined)
+  }
+})
+
+test('Pi2help HTTPS and HTTP retain independent Kickerboard sessions on the same host',async t=>{
+  const adminKey = crypto.randomUUID()
+  const server = createServer({database:':memory:',adminKey})
+  const url = 'http://127.0.0.1:'+await start(server)+'/api/'
+  t.after(()=>server[Symbol.asyncDispose]())
+  const call = (protocol:string,cookie='',action='session',body?:object)=>{
+    const host = new URL(dns).host
+    const headers = {cookie,'x-forwarded-host':host,'x-forwarded-proto':protocol,
+      'content-type':'application/json',origin:protocol+'://'+host}
+    return fetch(url+action,{headers,method:body ? 'POST' : 'GET',body:JSON.stringify(body)})
+  }
+  const login = await call('http','','auth/admin',{key:adminKey})
+  const http = login.headers.getSetCookie()[0].split(';')[0]
+  assert.ok(http.startsWith('kicker_session='))
+  const anonymous = await call('https',http)
+  assert.equal((await anonymous.json()).session.admin,false)
+  assert.ok(anonymous.headers.getSetCookie().some(c=>c.startsWith('__Host-kicker_guest=') && c.endsWith('; Secure')))
+  const secure = await call('https',http,'auth/admin',{key:adminKey})
+  const set = secure.headers.getSetCookie()[0]
+  assert.ok(/^__Host-kicker_session=.+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/.test(set))
+  const https = set.split(';')[0]
+  assert.equal((await (await call('http',https)).json()).session.admin,false)
+  const both = http+'; '+https
+  assert.equal((await (await call('https',both)).json()).session.admin,true)
+  const logout = await call('https',both,'auth/logout',{})
+  assert.ok(logout.headers.getSetCookie().some(c=>c.startsWith('__Host-kicker_session=;') && c.endsWith('Max-Age=0; Secure')))
+  assert.equal((await (await call('https',both)).json()).session.admin,false)
+  assert.equal((await (await call('http',both)).json()).session.admin,true)
+})
+
 test('public QR links preserve game routes while excluding credentials', () => {
   assert.equal(gamePath(new URL(lan+'/index.html#turnier/cup_1')),'/index.html#turnier/cup_1')
   for (const kind of ['admin','adminqr','mitadmin','zugang']) {
@@ -120,7 +193,7 @@ test('public QR links preserve game routes while excluding credentials', () => {
 })
 
 test('VPN administration requires Kickerboard login and only the owner can issue QR codes or invites', async t => {
-  let advertised = valid.kickerboard
+  let advertised:typeof valid.kickerboard & {shared?:string} = valid.kickerboard
   const hub = httpServer((req,res)=>{
     assert.equal(req.headers.cookie,undefined)
     assert.equal(req.url,'/api/vpn-links')
@@ -159,6 +232,11 @@ test('VPN administration requires Kickerboard login and only the owner can issue
   advertised = {...advertised,lan:'http://untrusted.example/'}
   assert.equal((await (await owner('network')).json()).vpn.lan,null)
   assert.deepEqual((await (await owner('network',undefined,true)).json()).vpn,{lan:null,dns,ip})
+  advertised = {...advertised,shared:dns+'/'}
+  for (const playerQr of [true,false]) {
+    const supplied = (await (await owner('network',undefined,playerQr)).json()).vpn
+    assert.deepEqual(supplied,{lan:null,dns,ip,shared:dns})
+  }
   assert.equal((await player('network',undefined,true)).status,403)
   const {token:code} = await (await owner('auth/owner-qr',{})).json()
   assert.equal((await browser()('auth/redeem-owner-qr',{token:code})).status,200)

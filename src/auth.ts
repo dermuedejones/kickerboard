@@ -119,17 +119,29 @@ export function createAuth(db: DatabaseSync, adminKey: string) {
       : digest(token).toString('hex')
   }
 
+  // Browsers send HTTP cookies over HTTPS too and refuse to replace a
+  // Secure cookie from HTTP. Keep the two Pi2help routes independent.
+  // Existing standalone HTTPS installations retain their cookie names.
+  function secureProxy(req:IncomingMessage) {
+    const host = req.headers['x-forwarded-host']
+    return req.headers['x-forwarded-proto'] === 'https' && typeof host === 'string' &&
+      /^[a-z0-9-]{1,63}\.home\.arpa(?::443)?$/i.test(host) &&
+      ['::1','::ffff:127.0.0.1','127.0.0.1'].includes(req.socket?.remoteAddress ?? '')
+  }
+
   function current(req: IncomingMessage) {
     const fresh = issued.get(req)
     if (fresh) return fresh
     const cookies = req.headers.cookie
-    const login = cookies?.match(/(?:^|;\s*)kicker_session=([^;]+)/)?.[1]
+    const secure = secureProxy(req)
+    const login = cookies?.match(secure ? /(?:^|;\s*)__Host-kicker_session=([^;]+)/ : /(?:^|;\s*)kicker_session=([^;]+)/)?.[1]
     if (login) return sessionId(login)
-    const guest = cookies?.match(/(?:^|;\s*)kicker_guest=([^;]+)/)?.[1]
+    const guest = cookies?.match(secure ? /(?:^|;\s*)__Host-kicker_guest=([^;]+)/ : /(?:^|;\s*)kicker_guest=([^;]+)/)?.[1]
     return guest ? 'guest:' + digest(guest).toString('hex') : ''
   }
 
   function setCookie(req:IncomingMessage, res:ServerResponse, name:string, token:string, lifetime:number) {
+    if (secureProxy(req)) name = '__Host-' + name
     const https = (req.socket && 'encrypted' in req.socket && req.socket.encrypted)
       || req.headers['x-forwarded-proto'] === 'https'
     res.setHeader('Set-Cookie', `${name}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${lifetime / 1000}${https ? '; Secure' : ''}`)

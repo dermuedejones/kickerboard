@@ -1,7 +1,7 @@
 import { httpHost } from './networkUrls.ts'
 
-export type ShareAddresses = {lan:string|null,dns:string|null,ip:string|null}
-export type ShareChoice = {label:string,origin:string,tunnel?:boolean}
+export type ShareAddresses = {lan:string|null,dns:string|null,ip:string|null,shared?:string,https?:string}
+export type ShareChoice = {label:string,origin:string,tunnel?:boolean,shared?:boolean}
 export const tunnelOrigin = 'http://10.77.0.1:18080'
 
 function isTunnelName(hostname:string) {
@@ -15,7 +15,7 @@ export function isTunnelHost(hostname:string) {
 // A .home.arpa suffix alone is ordinary home DNS. It does not confirm
 // the presence of a Pi2help tunnel or its other endpoints.
 export function isTunnelOrigin(value:string, hub:ShareAddresses) {
-  return value === hub.dns || value === hub.ip || value === tunnelOrigin
+  return value !== hub.shared && (value === hub.dns || value === hub.ip || value === tunnelOrigin)
 }
 
 export const unavailable:ShareAddresses = {lan:null,dns:null,ip:null}
@@ -35,16 +35,24 @@ function origin(value:unknown, dns = false) {
 
 export function validatedAddresses(input:unknown, enabled = true):ShareAddresses {
   if (!input || typeof input !== 'object') return unavailable
-  const {lan,dns,ip} = input as Record<string,unknown>
+  const {lan,dns,ip,shared,https} = input as Record<string,unknown>
+  const common = origin(shared,true)
+  const tunnel = enabled ? origin(dns,true) : null
+  const address = common && (!tunnel || common === tunnel) ? common : undefined
+  const secure = address?.replace(/^http:/,'https:')
   return {
     lan:origin(lan),
-    dns:enabled ? origin(dns,true) : null,
+    // The local hub has checked the exact hostname and port-80 proxy route.
+    // A LAN answer remains useful while WireGuard is paused.
+    ...(address && {shared:address}),
+    ...(secure && (https === secure || https === secure+'/') && {https:secure}),
+    dns:tunnel,
     ip:enabled && (ip === tunnelOrigin || ip === tunnelOrigin + '/') ? tunnelOrigin : null,
   }
 }
 
-// Keep the browser's external origin through a reverse proxy and when the
-// hub is unavailable. Standalone installations retain their saved preference.
+// Prefer the same origin in both networks, preserving HTTPS by default.
+// Standalone installations retain their saved preference.
 export function shareChoices(current:string, hub:ShareAddresses, local:string[]):ShareChoice[] {
   const {hostname} = new URL(current)
   const loopback = ['localhost','127.0.0.1','[::1]'].includes(hostname)
@@ -54,14 +62,28 @@ export function shareChoices(current:string, hub:ShareAddresses, local:string[])
   for (const address of local) {
     if (!isTunnelOrigin(address,hub) && (!loopback || address !== current)) lan.add(address)
   }
-  if (!vpn && !loopback) lan.add(current)
+  if (!vpn && !loopback && !hub.shared) lan.add(current)
   const dns = hub.dns
   const ip = current === tunnelOrigin ? current : hub.ip
-  const standalone = !hub.lan && !hub.ip && !hub.dns
-  const automatic = loopback || (!vpn && standalone) ? [...lan][0] || dns || ip || current : current
-  const choices:ShareChoice[] = [{label:'Automatisch',origin:automatic,tunnel:isTunnelOrigin(automatic,hub)}]
+  const standalone = !hub.lan && !hub.ip && !hub.dns && !hub.shared
+  const fallback = loopback || (!vpn && standalone) ? [...lan][0] || dns || ip || current : current
+  let automatic = hub.shared || fallback
+  if (current.startsWith('https:')) {
+    const secure = loopback ? hub.https ?? [...lan].find(value=>value.startsWith('https:')) : undefined
+    automatic = secure || (fallback.startsWith('https:') ? fallback : current)
+  }
+  const choices:ShareChoice[] = [{label:'Automatisch',origin:automatic,tunnel:isTunnelOrigin(automatic,hub),
+    shared:automatic === hub.shared || automatic === hub.https}]
+  if (hub.shared) {
+    lan.delete(hub.shared)
+    choices.push({label:'LAN + VPN',origin:hub.shared,shared:true})
+  }
+  if (hub.https) {
+    lan.delete(hub.https)
+    choices.push({label:'LAN + VPN · HTTPS',origin:hub.https,shared:true})
+  }
   for (const origin of lan) choices.push({label:'Heimnetz',origin})
-  if (dns) choices.push({label:'WireGuard · DNS',origin:dns,tunnel:true})
+  if (dns && dns !== hub.shared) choices.push({label:'WireGuard · DNS',origin:dns,tunnel:true})
   if (ip) choices.push({label:'WireGuard · IP',origin:ip,tunnel:true})
   return choices
 }

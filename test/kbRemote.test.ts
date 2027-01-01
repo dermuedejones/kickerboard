@@ -61,6 +61,11 @@ test('Remote setup saves only the address and folder, connects on demand and fol
   writeFileSync(join(active,'kickerboard.mjs'),'console.log(JSON.stringify(process.argv.slice(2)))')
   assert.deepEqual(JSON.parse(ok('health','--json')),['health','--dir',app,'--json'])
   assert.deepEqual(JSON.parse(ok('admin-url')),['admin-url','--dir',app,'--network'])
+  assert.deepEqual(JSON.parse(ok('admin-url','--network')),['admin-url','--dir',app,'--network'])
+  for (const mode of ['shared','https','lan','vpn','ip']) {
+    assert.deepEqual(JSON.parse(ok('admin-url','--network',mode,'--port','3001')),
+      ['admin-url','--dir',app,'--port','3001','--network',mode])
+  }
   writeFileSync(join(active,'kickerboard.mjs'),'process.exitCode = 7')
   assert.equal(run('status').status,7)
   writeFileSync(join(app,'.kickerboard/state.json'),JSON.stringify({active:'../../outside'}))
@@ -93,6 +98,8 @@ test('Remote control rejects invalid commands and SSH targets without connecting
     ['setup','-bad'],['setup','user@host;'],['status','--target=-V'],
     ['urls','--dir','relative'],['shell'],['health','--port','0'],
     ['restart','extra'],['stop','--json'],['status','--local'],
+    ['status','--network'],['admin-url','--network','--local'],['admin-url','--network','other.example.org'],
+    ['admin-url','--network','shared;uname'],['setup','user@table.local','--network'],
   ]) assert.equal(run(...args).status,1)
   assert.ok(!existsSync(join(home,'connected')))
 })

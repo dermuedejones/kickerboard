@@ -75,4 +75,16 @@ test('Owner can save a hostname, share it by admin QR and restore automatic addr
   await page.getByText('Hauptadresse gespeichert').waitFor()
   await open()
   assert.equal(await input.inputValue(),'')
+
+  await tap('Schließen')
+  await page.route('**/api/network/settings',async route=>{
+    const response = await route.fetch({url:'http://'+loopback+'/api/network/settings'})
+    const settings = await response.json()
+    await route.fulfill({response,json:{...settings,sharedOrigin:'http://kickerboard.home.arpa'}})
+  })
+  await open()
+  await page.getByText('Automatisch · LAN + VPN',{exact:true}).waitFor()
+  await page.getByText('http://kickerboard.home.arpa',{exact:true}).waitFor()
+  await page.getByText('Vorschau · Heimnetz',{exact:true}).waitFor()
+  assert.ok(await page.getByRole('dialog').evaluate(el=>el.scrollWidth <= el.clientWidth))
 })

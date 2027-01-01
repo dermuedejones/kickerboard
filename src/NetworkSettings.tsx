@@ -11,6 +11,8 @@ type Settings = {
   port:number
   automaticOrigin:string
   automaticPreferred:boolean
+  sharedOrigin?:string
+  httpsOrigin?:string
   suggestions:string[]
 }
 
@@ -75,13 +77,21 @@ function NetworkSettings() {
     issue = error instanceof Error ? error.message : 'Bitte prüfe den Hostnamen.'
   }
   const preview = previewOrigin(settings,hostname)
+  const shared = location.protocol === 'http:' ? settings.sharedOrigin :
+    location.origin === settings.httpsOrigin ? settings.httpsOrigin : undefined
   const disabled = busy || !!issue || hostname === settings.hostname
-  return <Dialog title="Hauptadresse" hint="Diese Adresse gilt auf allen Geräten für neue Zugangslinks und QR-Codes.">
+  return <Dialog title="Hauptadresse" hint={shared ? 'Pi2help verwaltet die gemeinsame Adresse für Links und QR-Codes.' : 'Diese Adresse gilt auf allen Geräten für neue Zugangslinks und QR-Codes.'}>
     <form className="network-settings" onSubmit={async event=>{
       event.preventDefault()
       if (disabled) return
       await action('network/settings',{hostname,revision:settings.revision},'Hauptadresse gespeichert')
     }}>
+      {shared && <>
+        <div className="network-preview">
+          <Link2 size={20}/><div><span>Automatisch · LAN + VPN</span><output>{shared}</output></div>
+        </div>
+        <p className="hint small">Den gemeinsamen Namen änderst du in Pi2help unter „Lokale Namen“. Hier legst du die separate Adresse für das Heimnetz fest.</p>
+      </>}
       <div className="network-label">
         <label htmlFor="network-host">Haupt-Hostname</label>
         <button type="button" className="text-button" disabled={busy || !input} onClick={()=>setInput('')}>
@@ -100,7 +110,7 @@ function NetworkSettings() {
       <div className="network-preview">
         <Link2 size={20}/>
         <div>
-          <span>Vorschau{!input.trim() && ' · Automatisch'}</span>
+          <span>{shared ? 'Vorschau · Heimnetz' : 'Vorschau'}{!input.trim() && !shared && ' · Automatisch'}</span>
           <output aria-label="Vorschau der Hauptadresse">{issue ? '–' : preview || 'Adresse des aktuellen Geräts'}</output>
         </div>
       </div>
